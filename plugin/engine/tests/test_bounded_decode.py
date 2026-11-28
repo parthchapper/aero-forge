@@ -1,10 +1,12 @@
 """U5: bounded decode. The genome stays [0, 1]^D; each gene maps into its resolved range."""
 
 import numpy as np
+import pytest
 
 from aeroforge.bounds import Bounds, bounds_from
 from aeroforge.control_notes import design_panel_count
 from aeroforge.controls import Setting, table
+from aeroforge.facet_ends import FacetError
 from aeroforge.genetable import Genes, gene_table, random_genomes, shape_of, unpack
 from aeroforge.genome import decode
 from aeroforge.models import Adjust, Requirements
@@ -189,3 +191,24 @@ def test_a_typed_root_is_never_moved_for_the_upsweep(req: Requirements) -> None:
     for row in rows:
         d = decode(row, req, Adjust(bounds=bounds))
         assert not any("roots of [1" in n or (", 1" in n and "moved forward" in n) for n in d.notes)
+
+
+@pytest.mark.slow
+def test_gate_faceted_40_panels_canard_or_tandem_obey_on_100_genomes(req: Requirements) -> None:
+    """The plan's U5 gate at decode level: every design is faceted, canard or tandem, and has 40
+    panels (or says why not in a note). The 10-finalist search version is too slow on faceted
+    bodies with pods (CHANGELOG, Known issues)."""
+    bounds = _faceted_forty()
+    met = 0
+    for row in random_genomes(np.random.default_rng(SEED), 100):
+        try:
+            d = decode(row, req, Adjust(bounds=bounds))
+        except (DecodeError, FacetError):  # a refused candidate is not a delivered design
+            continue
+        assert d.family.layout in ("canard", "tandem")
+        assert d.family.shape.style == "faceted"
+        if design_panel_count(d) == 40:
+            met += 1
+        else:
+            assert any("body_panel_count" in n for n in d.notes)
+    assert met >= 50, met

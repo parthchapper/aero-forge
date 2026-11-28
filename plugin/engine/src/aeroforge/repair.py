@@ -98,13 +98,12 @@ def _move_roots_forward(
     specs: dict[int, SurfaceGenes], lay: Layout, ctx: Context, state: State
 ) -> State | None:
     """State with the roots that end too far aft moved forward (a flat-panel body, #52), or None
-    when none can move: all typed by a control, or the cap root_forward_max_frac is spent."""
+    when none can move: all typed by a control, or already moved once."""
     cap, back = number("root_forward_max_frac"), dict(state.root_back)
     moved = {}
     for i, late in late_roots(specs, lay, ctx).items():
-        room = cap - back.get(i, 0.0)
-        if i not in state.locked_roots and room > 1e-9:
-            moved[i] = min(late, room)
+        if i not in state.locked_roots and i not in back:  # once: a second move may not converge
+            moved[i] = min(late, cap)
     if not moved:
         return None
     new = {i: back.get(i, 0.0) + m for i, m in moved.items()} | {
@@ -119,8 +118,8 @@ def _move_roots_forward(
 def _rise_start(specs: dict[int, SurfaceGenes], lay: Layout, ctx: Context, state: State) -> State:
     """State with the tail upsweep starting at the earliest station that lifts no body-hosted root
     chord out of the body. When none does on a flat-panel body, the roots that end furthest aft
-    move forward (up to root_forward_max_frac); only then is the upsweep dropped (flat tail). A
-    smooth body keeps the 0.3 rule (drop): its decode is a frozen baseline."""
+    move forward (once each, up to root_forward_max_frac); only then is the upsweep dropped
+    (flat tail). A smooth body keeps the 0.3 rule (drop): its decode is a frozen baseline."""
     old = state.rise_x_frac
     rear = 1.0 if ctx.body.facets is None else rise_start_frac(specs, lay, ctx)
     if rear >= number("rise_start_max_frac") or (old is not None and rear <= old):

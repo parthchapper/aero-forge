@@ -108,7 +108,8 @@ def test_every_knob_filter_and_check_control_changes_its_setting_or_is_noted_as_
     for c in table().values():
         if c.is_brief_field or c.target.startswith("gene:") or c.target == "panel_count":
             continue
-        rc = resolve_controls(_brief(controls={c.name: _typed_value(c)}))
+        extra = {"body_panel_count": 40} if c.name == "panel_count_exact" else {}
+        rc = resolve_controls(_brief(controls={c.name: _typed_value(c), **extra}))
         if c.live and c.name in KNOB_FIELDS:
             field = KNOB_FIELDS[c.name]
             assert getattr(rc.knobs, field) != getattr(plain.knobs, field), c.name
