@@ -12,8 +12,9 @@ from aeroforge.brief import BriefError, load_brief
 from aeroforge.checks import evaluate
 from aeroforge.derive import InfeasibleError, derive
 from aeroforge.genome import DecodeError, decode
-from aeroforge.models import Design, Requirements
+from aeroforge.models import Adjust, Design, Requirements
 from aeroforge.reference import ReferenceError, encode, reference_genome
+from aeroforge.resolve import bounds_of
 
 EXIT_OK, EXIT_CHECK_FAILED = 0, 1
 BRIEF_FILE, REQUIREMENTS_FILE, CHECK_FILE = "brief.yaml", "requirements.json", "check.json"
@@ -105,7 +106,7 @@ def check_cmd(spec_path: Path, tier: int) -> tuple[Summary, int]:
     req = _requirements(folder / REQUIREMENTS_FILE)
     try:
         genome = _design_genome(spec_path)
-        decode(genome, req)
+        decode(genome, req, Adjust(bounds=bounds_of(b)))
     except (ReferenceError, DecodeError) as exc:
         raise SpecError(f"{spec_path}: {exc}") from exc
     try:

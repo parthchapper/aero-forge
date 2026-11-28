@@ -14,6 +14,7 @@ from aeroforge.constants import knob, number
 from aeroforge.descriptor import DESC_SIZE, body_top_share, novelty
 from aeroforge.genetable import genome_length
 from aeroforge.genome import random_genomes
+from aeroforge.resolve import Knobs, as_knobs, default_knobs
 
 BatchFn = Callable[[np.ndarray], Sequence[Candidate]]
 RANDOM_SEED, REFINE, EXPLORE, CROSS = "random", "refine", "explore", "isoline"
@@ -47,6 +48,7 @@ class Run:
     budget: int
     seed: int
     randomness: float
+    knobs: Knobs | None = None  # resolved controls; None = the knobs of `randomness` alone
 
 
 @dataclass(frozen=True)
@@ -61,6 +63,7 @@ class SearchResult:
     d_min: float
     s_min: float
     randomness: float
+    knobs: Knobs | None = None
 
 
 def objective(c: Candidate) -> float:
@@ -165,12 +168,14 @@ def _spend(
         )
 
 
-def novelty_band(r: float) -> tuple[float, float]:
-    """Novelty band [bottom, top] in units of d_min at randomness r (user, novelty plan)."""
-    return knob("knob_novelty_band_bottom", r), knob("knob_novelty_band_top", r)
+def novelty_band(r: float | Knobs) -> tuple[float, float]:
+    """Novelty band [bottom, top] in units of d_min at randomness r, or of the resolved knobs
+    (user, novelty plan; controls novelty_band_bottom / _top)."""
+    k = as_knobs(r)
+    return k.band_bottom, k.band_top
 
 
-def band_gap(novelty_value: float, d_min: float, r: float) -> float:
+def band_gap(novelty_value: float, d_min: float, r: float | Knobs) -> float:
     """Distance of a novelty from the band [lo, hi] x d_min, 0 inside (user Deviation §9)."""
     lo, hi = novelty_band(r)
     return max(lo * d_min - novelty_value, novelty_value - hi * d_min, 0.0)
@@ -181,13 +186,15 @@ def total_violation(c: Candidate) -> float:
     return c.report.violation if c.report is not None else float("inf")
 
 
-def over_bomb_cap(c: Candidate) -> bool:
-    """The body takes more of the top-down shadow than bomb_cap allows (U4); a candidate without a
-    descriptor counts as over, so it never qualifies."""
-    return c.desc is None or body_top_share(np.array(c.desc)) > number("bomb_cap")
+def over_bomb_cap(c: Candidate, cap: float | None = None) -> bool:
+    """The body takes more of the top-down shadow than bomb_cap allows (U4; `cap` is the resolved
+    control, never above its ceiling); a candidate without a descriptor counts as over, so it
+    never qualifies."""
+    limit = number("bomb_cap") if cap is None else cap
+    return c.desc is None or body_top_share(np.array(c.desc)) > limit
 
 
-def qualifies(s: Scored, d_min: float, s_min: float, r: float) -> bool:
+def qualifies(s: Scored, d_min: float, s_min: float, r: float | Knobs) -> bool:
     """SPEC §9 filter with the passable bar (§14.3), the novelty band (user Deviation §9) and the
     bomb cap (U4)."""
     c = s.candidate
@@ -195,7 +202,7 @@ def qualifies(s: Scored, d_min: float, s_min: float, r: float) -> bool:
         c.passable
         and c.style >= s_min
         and band_gap(s.novelty, d_min, r) == 0.0
-        and not over_bomb_cap(c)
+        and not over_bomb_cap(c, as_knobs(r).bomb_cap)
     )
 
 
@@ -223,34 +230,39 @@ def _rank01(values: np.ndarray) -> np.ndarray:
     return ranks / (n - 1)
 
 
-def _spread(ranked: Sequence[Scored], d_min: float) -> list[Scored]:
-    """Greedy finalists in rank order, each at least d_min (descriptor distance) from every
+def _spread(ranked: Sequence[Scored], gap: float) -> list[Scored]:
+    """Greedy finalists in rank order, each at least `gap` (descriptor distance) from every
     finalist already chosen, so the critic sees designs that differ from each other."""
     chosen: list[Scored] = []
     for s in ranked:
         x = np.array(s.candidate.desc)
-        if all(np.linalg.norm(x - np.array(c.candidate.desc)) >= d_min for c in chosen):
+        if all(np.linalg.norm(x - np.array(c.candidate.desc)) >= gap for c in chosen):
             chosen.append(s)
         if len(chosen) == int(number("search_finalists")):
             break
     return chosen
 
 
-def select(evaluated: Sequence[Scored], d_min: float, s_min: float, r: float) -> list[Scored]:
+def select(
+    evaluated: Sequence[Scored], d_min: float, s_min: float, r: float | Knobs
+) -> list[Scored]:
     """Finalists (user, novelty plan step 8): qualifiers ranked by
-    w(r) z(novelty) + (1 - w(r)) z(style), z = rank-normalised among the qualifiers, then spread
-    at least d_min apart. Drag, power and energy margins are not in the ranking."""
+    w z(novelty) + (1 - w) z(style), z = rank-normalised among the qualifiers, then spread
+    at least finalist_spread x d_min apart. Drag, power and energy are not in the ranking."""
     good = _unique([s for s in evaluated if qualifies(s, d_min, s_min, r)])
     if not good:
         return []
-    w = knob("knob_rank_novelty_weight", r)
+    k = as_knobs(r)
+    w = k.rank_weight
     score = w * _rank01(np.array([s.novelty for s in good]))
     score += (1.0 - w) * _rank01(np.array([s.candidate.style for s in good]))
     order = sorted(range(len(good)), key=lambda i: (-score[i], good[i].index))
-    return _spread([good[i] for i in order], d_min)
+    return _spread([good[i] for i in order], k.spread * d_min)
 
 
-def fallback(evaluated: Sequence[Scored], d_min: float, s_min: float, r: float) -> list[Scored]:
+def fallback(
+    evaluated: Sequence[Scored], d_min: float, s_min: float, r: float | Knobs
+) -> list[Scored]:
     """Nothing qualified: closest candidates (under the bomb cap, passable, styled, near the band,
     least violation)."""
     checked = [s for s in evaluated if s.candidate.report is not None]
@@ -258,7 +270,7 @@ def fallback(evaluated: Sequence[Scored], d_min: float, s_min: float, r: float) 
     def key(s: Scored) -> tuple[float, ...]:
         c = s.candidate
         return (
-            float(over_bomb_cap(c)),
+            float(over_bomb_cap(c, as_knobs(r).bomb_cap)),
             -float(c.passable),
             -float(c.style >= s_min),
             band_gap(s.novelty, d_min, r),
@@ -286,7 +298,8 @@ def search(run: Run, evaluate: BatchFn) -> SearchResult:
     first, first_lineages = first_batch(run, rng)
     scheduler = Scheduler(archive, _emitters(archive, run, rng, first))
     evaluated: list[Scored] = []
-    s_min, r = number("s_min"), run.randomness
+    r = run.knobs or default_knobs(run.randomness)
+    s_min = r.s_min
     _spend(scheduler, run, evaluate, evaluated, run.budget, first_lineages)
     finalists, doubled = select(evaluated, run.d_min, s_min, r), False
     if not finalists:
@@ -295,5 +308,13 @@ def search(run: Run, evaluate: BatchFn) -> SearchResult:
         finalists = select(evaluated, run.d_min, s_min, r)
     picked = finalists or fallback(evaluated, run.d_min, s_min, r)
     return SearchResult(
-        tuple(evaluated), tuple(picked), len(evaluated), doubled, not finalists, run.d_min, s_min, r
+        tuple(evaluated),
+        tuple(picked),
+        len(evaluated),
+        doubled,
+        not finalists,
+        run.d_min,
+        s_min,
+        run.randomness,
+        r,
     )

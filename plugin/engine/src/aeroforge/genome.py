@@ -7,7 +7,6 @@ import numpy as np
 from aeroforge.align import strict_family
 from aeroforge.assemble import Context, solve_layout
 from aeroforge.body_align import next_shape, uncoarsened
-from aeroforge.bounds import Bounds
 from aeroforge.coarse_fallback import coarse_body_fails
 from aeroforge.constants import number
 from aeroforge.facet_ends import FacetError
@@ -207,15 +206,10 @@ def _give_up_coarse(fam: Family, state: State, why: str) -> State:
     return replace(state, body_shape=snap, notes=(*state.notes, *snap.notes))
 
 
-def decode(
-    genome: np.ndarray,
-    req: Requirements,
-    adjust: Adjust = NO_ADJUST,
-    bounds: Bounds | None = None,
-) -> Design:
-    """Decode a genome (with balance adjustments) into a complete, invariant-satisfying Design;
-    `bounds` are the resolved control ranges (None: the full ranges, as references use)."""
-    v = unpack(genome, bounds)
+def decode(genome: np.ndarray, req: Requirements, adjust: Adjust = NO_ADJUST) -> Design:
+    """Decode a genome (with balance adjustments) into a complete, invariant-satisfying Design,
+    inside the control bounds the adjustments carry (None: the full ranges, as references use)."""
+    v = unpack(genome, adjust.bounds)
     fam = strict_family(v, family_of(v))
     state = initial_state(v, fam, adjust)
     for _ in range(int(number("decode_max_passes"))):

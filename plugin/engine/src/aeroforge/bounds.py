@@ -4,18 +4,19 @@ A control narrows a gene without changing the genome length: a float gene's u in
 lo' + u (hi' - lo'); a choice gene's u picks among the allowed labels only. None means the full
 ranges (references, the baseline and d_min always decode with None)."""
 
-from dataclasses import dataclass, field
+from pydantic import BaseModel, ConfigDict, Field
 
 from aeroforge.constants import number
 from aeroforge.controls import Setting, table
 
 
-@dataclass(frozen=True)
-class Bounds:
+class Bounds(BaseModel):
     """Resolved gene ranges and choices of one run, by gene name, plus the body panel count."""
 
-    num: dict[str, tuple[float, float]] = field(default_factory=dict)
-    pick: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    num: dict[str, tuple[float, float]] = Field(default_factory=dict)
+    pick: dict[str, tuple[str, ...]] = Field(default_factory=dict)
     panel_count: int | None = None
     panel_exact: bool = False
 
@@ -56,4 +57,4 @@ def bounds_from(settings: dict[str, Setting]) -> Bounds | None:
                 num[gene] = _gene_range(name, s)
     if not (num or pick or count):
         return None
-    return Bounds(num, pick, count, exact)
+    return Bounds(num=num, pick=pick, panel_count=count, panel_exact=exact)

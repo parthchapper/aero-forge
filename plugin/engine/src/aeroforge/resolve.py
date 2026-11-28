@@ -5,6 +5,7 @@ Precedence, highest first (controls.yaml `precedence`): user (a tagged entry or 
 range). Pure: no I/O."""
 
 from dataclasses import dataclass, replace
+from functools import lru_cache
 
 from aeroforge.bounds import Bounds, bounds_from
 from aeroforge.brief import effective_randomness, resolve
@@ -100,6 +101,37 @@ def _brief_row(c: Control, b: Brief, full: Brief, r: float, flag: bool) -> Resol
     return Resolved(c, "-" if value is None else str(value), BRIEF if given else DEFAULT, note)
 
 
+def _knob_values(
+    settings: dict[str, Setting], r: float, a: float | None, budget: int | None
+) -> dict[str, tuple[float, str]]:
+    """Each live knob's value and source by control name (the budget flag outranks the brief)."""
+    values = {}
+    for name in KNOB_FIELDS:
+        flagged = name == "search_budget" and budget is not None
+        c = table()[name]
+        values[name] = (float(budget), USER) if flagged else _knob(c, settings.get(name), r, a)
+    return values
+
+
+def _knobs(values: dict[str, tuple[float, str]]) -> Knobs:
+    """Knobs from resolved values; refuses a band whose bottom is above its top."""
+    k = Knobs(**{f: values[n][0] for n, f in KNOB_FIELDS.items()})
+    k = replace(k, accept_other_max=int(k.accept_other_max), budget=int(k.budget))
+    ceiling = table()["bomb_cap"].hi
+    if not 0.0 < k.bomb_cap <= ceiling:  # the cap is never switched off, by any control
+        raise ControlError(f"bomb_cap {k.bomb_cap:g} must be above 0 and at most {ceiling:g}")
+    if k.band_bottom > k.band_top:
+        raise ControlError(
+            f"novelty_band_bottom {k.band_bottom:g} is above novelty_band_top {k.band_top:g}"
+        )
+    return k
+
+
+def default_knobs(r: float) -> Knobs:
+    """The knobs of a run with no controls at randomness r (the 0.3 behaviour)."""
+    return _knobs(_knob_values({}, r, None, None))
+
+
 def _settings(b: Brief) -> dict[str, Setting]:
     fields = frozenset(type(b).model_fields)
     return {n: entry(n, raw, fields) for n, raw in sorted((b.controls or {}).items())}
@@ -121,19 +153,8 @@ def resolve_controls(
     """Resolve every control of brief b; `randomness` and `budget` are CLI flags (user source)."""
     r = effective_randomness(b, randomness)
     settings = _settings(b)
-    values: dict[str, tuple[float, str]] = {}
-    for name in KNOB_FIELDS:
-        c = table()[name]
-        typed = settings.get(name)
-        flagged = name == "search_budget" and budget is not None
-        values[name] = (float(budget), USER) if flagged else _knob(c, typed, r, b.alienness)
-    knobs = Knobs(**{f: values[n][0] for n, f in KNOB_FIELDS.items()})
-    knobs = replace(knobs, accept_other_max=int(knobs.accept_other_max), budget=int(knobs.budget))
-    if knobs.band_bottom > knobs.band_top:
-        raise ControlError(
-            f"novelty_band_bottom {knobs.band_bottom:g} is above novelty_band_top "
-            f"{knobs.band_top:g}"
-        )
+    values = _knob_values(settings, r, b.alienness, budget)
+    knobs = _knobs(values)
     full = resolve(b)
     rows = []
     for c in table().values():
@@ -148,3 +169,27 @@ def resolve_controls(
     if "panel_count_exact" in settings and "body_panel_count" not in settings:
         notes += ("panel_count_exact: needs body_panel_count; no effect",)
     return ResolvedControls(tuple(rows), bounds_from(settings), knobs, r, notes)
+
+
+@lru_cache(maxsize=8)
+def _bounds_cached(brief_json: str) -> Bounds | None:
+    return bounds_from(_settings(Brief.model_validate_json(brief_json)))
+
+
+def bounds_of(b: Brief) -> Bounds | None:
+    """Gene bounds of brief b (cached: every candidate asks)."""
+    return _bounds_cached(b.model_dump_json())
+
+
+def as_knobs(r_or_knobs: "float | Knobs") -> Knobs:
+    """Knobs as given, or those of a run with no controls at randomness r."""
+    return r_or_knobs if isinstance(r_or_knobs, Knobs) else default_knobs(r_or_knobs)
+
+
+def controls_payload(rc: ResolvedControls) -> list[dict[str, str]]:
+    """Controls of a run that are not at their default (and every live knob), for finalists.json
+    and report.md: name, value text, source, note."""
+    keep = [r for r in rc.rows if r.source != DEFAULT or r.control.name in KNOB_FIELDS]
+    return [
+        {"name": r.control.name, "value": r.shown, "source": r.source, "note": r.note} for r in keep
+    ]

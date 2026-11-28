@@ -35,6 +35,7 @@ from aeroforge.physics_cli import (
 from aeroforge.reference import reference_genome, reference_names
 from aeroforge.render import render_png
 from aeroforge.report import Novelty, report_md
+from aeroforge.resolve import bounds_of
 from aeroforge.search_cli import (
     FINALISTS_FILE,
     VERIFIED_FILE,
@@ -220,9 +221,10 @@ def _history_ids(path: Path) -> list[str]:
 
 
 def plain_desc(genome: np.ndarray, folder: Path) -> np.ndarray:
-    """Descriptor of the plain decoded genome under the dir's requirements."""
-    _, req = load_folder(folder)
-    x = decoded_desc(genome, req)
+    """Descriptor of the plain decoded genome under the dir's requirements, decoded inside the
+    brief's control bounds (the same space the search scored it in)."""
+    b, req = load_folder(folder)
+    x = decoded_desc(genome, req, bounds_of(b))
     if x is None:
         raise SpecError(f"{folder / GENOME_FILE}: genome does not decode")
     return np.array(x, dtype=float)

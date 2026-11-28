@@ -1,13 +1,12 @@
 """U5: bounded decode. The genome stays [0, 1]^D; each gene maps into its resolved range."""
 
 import numpy as np
-import pytest
 
 from aeroforge.bounds import Bounds, bounds_from
 from aeroforge.controls import Setting, table
-from aeroforge.genetable import gene_table, random_genomes, shape_of, unpack
+from aeroforge.genetable import Genes, gene_table, random_genomes, shape_of, unpack
 from aeroforge.genome import decode
-from aeroforge.models import Requirements
+from aeroforge.models import Adjust, Requirements
 from aeroforge.reference import BASELINE, reference_genome
 
 SEED = 20261125
@@ -31,7 +30,7 @@ def _random_setting(name: str, rng: np.random.Generator) -> Setting:
         return Setting(choices=tuple(rng.choice(c.choices, size=k, replace=False)))
     a, b = np.sort(rng.uniform(c.lo, c.hi, size=2))
     if c.form == "count":
-        a, b = int(round(a)), int(round(b))
+        a, b = round(a), round(b)
     return Setting(lo=float(a), hi=float(b) if rng.random() < 0.7 else float(a))
 
 
@@ -42,7 +41,7 @@ def _random_bounds(rng: np.random.Generator) -> Bounds:
     return bounds
 
 
-def _inside(v, bounds: Bounds) -> None:
+def _inside(v: Genes, bounds: Bounds) -> None:
     for gene, (lo, hi) in bounds.num.items():
         assert lo - 1e-12 <= v.num[gene] <= hi + 1e-12, gene
     for gene, labels in bounds.pick.items():
@@ -73,23 +72,34 @@ def test_a_pinned_choice_and_a_pinned_count_decode_to_exactly_their_values() -> 
 
 def test_a_count_range_reaches_both_ends_and_never_leaves_it() -> None:
     bounds = bounds_from({"body_stations": Setting(lo=2, hi=5)})
-    seen = {shape_of(unpack(row, bounds)).stations for row in np.linspace(0, 1, 101)[:, None] * np.ones(len(gene_table()))}
+    seen = {
+        shape_of(unpack(row, bounds)).stations
+        for row in np.linspace(0, 1, 101)[:, None] * np.ones(len(gene_table()))
+    }
     assert seen == {2, 3, 4, 5}
 
 
 def test_a_choice_list_keeps_only_those_labels_and_all_of_them_are_reachable() -> None:
     bounds = bounds_from({"layout": Setting(choices=("canard", "tandem"))})
-    labels = {unpack(row, bounds).pick["layout"] for row in random_genomes(np.random.default_rng(SEED), 200)}
+    labels = {
+        unpack(row, bounds).pick["layout"]
+        for row in random_genomes(np.random.default_rng(SEED), 200)
+    }
     assert labels == {"canard", "tandem"}
 
 
 def test_a_narrowed_gene_stays_inside_its_range() -> None:
     bounds = bounds_from({"s0_aspect_ratio": Setting(lo=10.0, hi=12.0)})
-    values = [unpack(r, bounds).num["s0_aspect_ratio"] for r in random_genomes(np.random.default_rng(SEED), N)]
-    assert 10.0 <= min(values) and max(values) <= 12.0 and max(values) - min(values) > 1.0
+    values = [
+        unpack(r, bounds).num["s0_aspect_ratio"]
+        for r in random_genomes(np.random.default_rng(SEED), N)
+    ]
+    assert min(values) >= 10.0 and max(values) <= 12.0 and max(values) - min(values) > 1.0
 
 
-def test_invariant_13_every_gene_inside_its_resolved_bounds_under_random_bounds(population: int) -> None:
+def test_invariant_13_every_gene_inside_its_resolved_bounds_under_random_bounds(
+    population: int,
+) -> None:
     rng = np.random.default_rng(SEED)
     genomes = random_genomes(rng, population)
     for row in genomes:
@@ -108,12 +118,13 @@ def test_a_typed_slot_gene_beats_the_layout_preset_and_says_so() -> None:
 
 def test_references_decode_with_the_full_ranges_whatever_a_run_narrows(req: Requirements) -> None:
     g = reference_genome(BASELINE)
-    assert decode(g, req) == decode(g, req, bounds=None)
+    assert decode(g, req) == decode(g, req, Adjust(bounds=None))
 
 
 def test_bounded_decode_is_deterministic_and_obeys_the_bounds(req: Requirements) -> None:
     rng = np.random.default_rng(SEED)
     for row in random_genomes(rng, 8):
         bounds = _random_bounds(rng)
-        first, again = decode(row, req, bounds=bounds), decode(row, req, bounds=bounds)
+        adjust = Adjust(bounds=bounds)
+        first, again = decode(row, req, adjust), decode(row, req, adjust)
         assert first == again

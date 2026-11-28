@@ -12,6 +12,7 @@ from typing import TypeVar
 import numpy as np
 
 from aeroforge.aero import AeroError
+from aeroforge.bounds import Bounds
 from aeroforge.checks import CheckError, CheckReport, evaluate
 from aeroforge.constants import constant, number
 from aeroforge.descriptor import DescriptorError, desc
@@ -19,6 +20,7 @@ from aeroforge.edges import soft_style_bonus
 from aeroforge.finish import LayoutError
 from aeroforge.genome import DecodeError, decode
 from aeroforge.models import Adjust, Brief, Design, Requirements
+from aeroforge.resolve import bounds_of
 from aeroforge.style import features, packaged_model, score
 
 _T = TypeVar("_T")
@@ -68,10 +70,13 @@ class Candidate:
         return float(sum(max(0.0, -c.margin) for c in self.report.checks if c.id in bar))
 
 
-def decoded_desc(genome: np.ndarray, req: Requirements) -> tuple[float, ...] | None:
-    """Descriptor of the decoded genome, None when it does not decode."""
+def decoded_desc(
+    genome: np.ndarray, req: Requirements, bounds: Bounds | None = None
+) -> tuple[float, ...] | None:
+    """Descriptor of the genome decoded inside the control bounds (None: the full ranges, as
+    references use), None when it does not decode."""
     try:
-        return tuple(float(v) for v in desc(decode(genome, req)))
+        return tuple(float(v) for v in desc(decode(genome, req, Adjust(bounds=bounds))))
     except CANDIDATE_ERRORS:
         return None
 
@@ -81,7 +86,8 @@ def _checked(
 ) -> tuple[Candidate, Design | None]:
     """Candidate and the delivered (prepared) design at the tier."""
     g = tuple(float(v) for v in genome)
-    x = decoded_desc(genome, req)
+    bounds = bounds_of(brief)
+    x = decoded_desc(genome, req, bounds)
     if x is None:
         return Candidate(g, None, 0.0, None, None, "genome does not decode"), None
     try:
@@ -93,6 +99,7 @@ def _checked(
         fin_scale=report.fin_scale,
         add_fin=report.added_fin,
         incidence_deg=report.incidence_deg,
+        bounds=bounds,
     )
     style = min(1.0, score(features(design), packaged_model()) + soft_style_bonus(design))
     return Candidate(g, x, style, report, adjust, None), design
@@ -141,10 +148,12 @@ def evaluate_candidate(genome: np.ndarray, brief: Brief, req: Requirements, tier
     )
 
 
-def pool_desc(genome: np.ndarray, req: Requirements) -> tuple[float, ...] | None:
+def pool_desc(
+    genome: np.ndarray, req: Requirements, bounds: Bounds | None = None
+) -> tuple[float, ...] | None:
     """decoded_desc under candidate_timeout_s (None when it does not decode or takes too long)."""
     return run_limited(
-        lambda: decoded_desc(genome, req), number("candidate_timeout_s"), lambda: None
+        lambda: decoded_desc(genome, req, bounds), number("candidate_timeout_s"), lambda: None
     )
 
 

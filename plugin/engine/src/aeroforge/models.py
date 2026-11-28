@@ -12,6 +12,7 @@ from pydantic import (
     model_validator,
 )
 
+from aeroforge.bounds import Bounds
 from aeroforge.controls import ControlError, check_controls
 
 Vec3 = tuple[float, float, float]
@@ -108,7 +109,8 @@ class Adjust(Frozen):
     """Decode adjustments found by the balance (user Deviations, step 3 gate r3).
 
     body_shift_m moves body0 with its boxes and props along +x relative to the surfaces;
-    fin_scale multiplies every fin surface's area past the step-2 fin cap.
+    fin_scale multiplies every fin surface's area past the step-2 fin cap; bounds carry the run's
+    resolved controls to every decode that takes the adjustments.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
@@ -117,6 +119,7 @@ class Adjust(Frozen):
     fin_scale: PositiveFloat = 1.0
     add_fin: bool = False
     incidence_deg: float = 0.0
+    bounds: Bounds | None = None  # U5: resolved control ranges; None = the full ranges (references)
 
 
 class BodyShape(Frozen):

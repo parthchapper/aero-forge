@@ -139,7 +139,7 @@ def _search_parsers(sub: argparse._SubParsersAction) -> None:
     search.add_argument(
         "--randomness", type=float, default=None, help="0 safe .. 1 wild; overrides the brief"
     )
-    search.add_argument("--budget", type=int, default=int(number("search_budget")))
+    search.add_argument("--budget", type=int, default=None, help="default: the brief, else 5,000")
     search.add_argument("--history", type=Path, default=DEFAULT_HISTORY)
     search.add_argument("--workers", type=int, default=workers)
     verify = sub.add_parser("verify", help="design dir -> check.json per finalist")
@@ -364,7 +364,8 @@ def _run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
 
 def _search_run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
     """Dispatch search, verify and demo; counts must be positive."""
-    if args.workers < 1 or getattr(args, "budget", 1) < 1 or getattr(args, "runs", 1) < 1:
+    budget = getattr(args, "budget", 1)
+    if args.workers < 1 or (budget is not None and budget < 1) or getattr(args, "runs", 1) < 1:
         raise InputError("--workers, --budget and --runs must be >= 1")
     if args.cmd == "search":
         summary = search_cmd(
