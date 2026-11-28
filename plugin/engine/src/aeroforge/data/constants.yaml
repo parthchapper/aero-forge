@@ -321,3 +321,5 @@ desc2_directions_max: {value: 40, unit: count, source: "U4 ASSUMED body face dir
 desc2_crease_ref_deg: {value: 90.0, unit: deg, source: "U4 ASSUMED mean crease angle between neighbouring body sheets that maps to 1 (a right-angle box edge)"}
 desc2_pods_max: {value: 2, unit: count, source: "U4: pod instances that map to 1 (a mirrored pod pair)"}
 bomb_cap: {value: 0.45, unit: "-", source: "plan U4: finalists need body_top_share (body shadow / total shadow seen from above, pods included) <= this; U6 ties it to alienness"}
+finalist_spread: {value: 1.0, unit: d_min, source: "U5: minimum descriptor distance between chosen finalists in units of d_min; 1.0 is the spread used since step 8 (control finalist_spread, range 0.5-3 from plan U5)"}
+count_gene_eps: {value: 1.0e-6, unit: "-", source: "U5 ASSUMED: a count control [a, b] maps onto the floor-read gene range [a, b + 1 - eps], so u = 1 reads b; eps must exceed facet_geom_tol_m (the lift _count adds)"}

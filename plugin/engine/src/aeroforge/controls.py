@@ -28,6 +28,7 @@ class Control:
     target: str
     form: str
     status: str
+    single: bool
     unit: str
     default: str
     lo: float | None
@@ -92,6 +93,7 @@ def table() -> dict[str, Control]:
             target=r["target"],
             form=r["form"],
             status=r["status"],
+            single=bool(r.get("single", False)),
             unit=r.get("unit", "-"),
             default=str(r["default"]),
             lo=float(r["lo"]) if "lo" in r else None,
@@ -121,6 +123,8 @@ def _range(c: Control, raw: object) -> tuple[float, float]:
         raise ControlError(f"{c.name}: lo {lo:g} is above hi {hi:g}")
     if c.form == "count" and (lo != int(lo) or hi != int(hi)):
         raise ControlError(f"{c.name}: expected whole numbers, got {raw!r}")
+    if c.single and lo != hi:
+        raise ControlError(f"{c.name}: takes one value, got {raw!r}")
     if c.lo is not None and (lo < c.lo or hi > c.hi):
         raise ControlError(f"{c.name}: {raw!r} is outside {c.lo:g} to {c.hi:g} {c.unit}")
     return lo, hi
