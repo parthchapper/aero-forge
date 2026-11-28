@@ -11,7 +11,7 @@ import yaml
 from aeroforge.bounds import Bounds, bounds_from
 from aeroforge.brief import brief_requirements
 from aeroforge.controls import Control, Setting, table
-from aeroforge.genetable import genome_length, gene_table, random_genomes
+from aeroforge.genetable import gene_table, genome_length, random_genomes
 from aeroforge.genome import decode
 from aeroforge.models import Adjust, Design, Requirements
 from aeroforge.repair import DecodeError
@@ -152,5 +152,7 @@ def test_a_brief_requirement_field_changes_the_resolved_brief() -> None:
 
 
 def test_bounds_object_round_trips_through_json() -> None:
-    b = bounds_from({"fam_sweep_deg": Setting(lo=10.0, hi=20.0), "layout": Setting(choices=("canard",))})
+    b = bounds_from(
+        {"fam_sweep_deg": Setting(lo=10.0, hi=20.0), "layout": Setting(choices=("canard",))}
+    )
     assert Bounds.model_validate_json(b.model_dump_json()) == b

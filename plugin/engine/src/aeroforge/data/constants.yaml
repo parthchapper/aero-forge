@@ -323,3 +323,5 @@ desc2_pods_max: {value: 2, unit: count, source: "U4: pod instances that map to 1
 bomb_cap: {value: 0.45, unit: "-", source: "plan U4: finalists need body_top_share (body shadow / total shadow seen from above, pods included) <= this; U6 ties it to alienness"}
 finalist_spread: {value: 1.0, unit: d_min, source: "U5: minimum descriptor distance between chosen finalists in units of d_min; 1.0 is the spread used since step 8 (control finalist_spread, range 0.5-3 from plan U5)"}
 count_gene_eps: {value: 1.0e-6, unit: "-", source: "U5 ASSUMED: a count control [a, b] maps onto the floor-read gene range [a, b + 1 - eps], so u = 1 reads b; eps must exceed facet_geom_tol_m (the lift _count adds)"}
+rise_root_te_max_frac: {value: 0.85, unit: "-", source: "U5 ASSUMED: a root chord of a flat-panel body that would block the tail upsweep is moved forward until its trailing edge is at most this share of the body length, leaving a tail to rise over (#52)"}
+root_forward_max_frac: {value: 0.3, unit: "-", source: "U5 ASSUMED: most a decoder may move a root forward for the tail upsweep, as a share of the body length (beyond it the upsweep is dropped, as before)"}

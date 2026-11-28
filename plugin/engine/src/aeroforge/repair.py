@@ -9,7 +9,7 @@ from aeroforge.constants import number
 from aeroforge.genetable import Genes, surface_count
 from aeroforge.models import Adjust, Family, Spar
 from aeroforge.planform import SurfaceGenes, fit_tc
-from aeroforge.rise import rise_start_frac, root_over_rise
+from aeroforge.rise import late_roots, rise_start_frac, root_over_rise
 from aeroforge.shift import Growth, growth
 
 
@@ -33,6 +33,8 @@ class State:
     rise_x_frac: float | None
     body_shape: BodySnap | None  # strict alignment: the body's end shape so far
     body_min_length_m: float
+    root_back: tuple[tuple[int, float], ...]  # #52: roots moved forward [share of body length]
+    locked_roots: frozenset[int]  # surfaces whose root_x_frac a control typed: never moved
     shift: Growth
     notes: tuple[str, ...]
 
@@ -55,6 +57,10 @@ def initial_state(v: Genes, fam: Family, adjust: Adjust) -> State:
         rise_x_frac=None,
         body_shape=initial_shape(fam),
         body_min_length_m=0.0,
+        root_back=(),
+        locked_roots=frozenset(
+            i for i in range(n) if adjust.bounds and adjust.bounds.typed(f"s{i}_root_x_frac")
+        ),
         shift=Growth(0.0, 0.0, adjust.body_shift_m),
         notes=(*v.notes, *strict_notes(v, fam), *fam.facet_notes),
     )
@@ -88,13 +94,38 @@ def _root_fixes(specs: dict[int, SurfaceGenes], lay: Layout, ctx: Context, state
     )
 
 
+def _move_roots_forward(
+    specs: dict[int, SurfaceGenes], lay: Layout, ctx: Context, state: State
+) -> State | None:
+    """State with the roots that end too far aft moved forward (a flat-panel body, #52), or None
+    when none can move: all typed by a control, or the cap root_forward_max_frac is spent."""
+    cap, back = number("root_forward_max_frac"), dict(state.root_back)
+    moved = {}
+    for i, late in late_roots(specs, lay, ctx).items():
+        room = cap - back.get(i, 0.0)
+        if i not in state.locked_roots and room > 1e-9:
+            moved[i] = min(late, room)
+    if not moved:
+        return None
+    new = {i: back.get(i, 0.0) + m for i, m in moved.items()} | {
+        i: v for i, v in back.items() if i not in moved
+    }
+    note = f"roots of {sorted(moved)} moved forward so the tail upsweep keeps its angle"
+    return replace(
+        state, root_back=tuple(sorted(new.items())), rise_x_frac=None, notes=(*state.notes, note)
+    )
+
+
 def _rise_start(specs: dict[int, SurfaceGenes], lay: Layout, ctx: Context, state: State) -> State:
     """State with the tail upsweep starting at the earliest station that lifts no body-hosted root
-    chord out of the body; dropped (flat tail) when none leaves a tail to rise over or the start
-    is already there. A smooth body keeps the 0.3 rule (drop): its decode is a frozen baseline."""
+    chord out of the body. When none does on a flat-panel body, the roots that end furthest aft
+    move forward (up to root_forward_max_frac); only then is the upsweep dropped (flat tail). A
+    smooth body keeps the 0.3 rule (drop): its decode is a frozen baseline."""
     old = state.rise_x_frac
     rear = 1.0 if ctx.body.facets is None else rise_start_frac(specs, lay, ctx)
     if rear >= number("rise_start_max_frac") or (old is not None and rear <= old):
+        if ctx.body.facets is not None and (moved := _move_roots_forward(specs, lay, ctx, state)):
+            return moved
         notes = (*state.notes, "tail upsweep dropped: a root chord sits on the rising tail cone")
         return replace(state, flat_tail=True, notes=notes)
     notes = (

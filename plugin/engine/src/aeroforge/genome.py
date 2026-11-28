@@ -73,7 +73,7 @@ def _spec(v: Genes, fam: Family, state: State, i: int, targets: set[int]) -> Sur
         index=i,
         host=_host(v, state, i),
         mirrored=mirrored,
-        root_x_frac=v.num[p + "root_x_frac"],
+        root_x_frac=v.num[p + "root_x_frac"] - dict(state.root_back).get(i, 0.0),
         root_z_frac=v.num[p + "root_z_frac"],
         weight=v.num[p + "area_weight"],
         aspect_ratio=v.num[p + "aspect_ratio"],

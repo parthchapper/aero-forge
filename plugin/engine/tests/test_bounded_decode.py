@@ -178,3 +178,14 @@ def test_the_panel_plan_is_cached_per_shape_and_count() -> None:
     a = plan_for_count(40, shape, False)
     b = plan_for_count(40, shape, False)
     assert a == b and plan_for_count.cache_info().hits == 1
+
+
+def test_a_typed_root_is_never_moved_for_the_upsweep(req: Requirements) -> None:
+    """#52: the decoder moves late roots forward, but not a root a control typed."""
+    bounds = bounds_from(
+        {"body_style": Setting(choices=("faceted",)), "s1_root_x_frac": Setting(lo=0.93, hi=0.93)}
+    )
+    rows = random_genomes(np.random.default_rng(SEED), 10)
+    for row in rows:
+        d = decode(row, req, Adjust(bounds=bounds))
+        assert not any("roots of [1" in n or (", 1" in n and "moved forward" in n) for n in d.notes)
