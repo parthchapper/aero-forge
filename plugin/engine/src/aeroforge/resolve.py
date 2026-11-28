@@ -11,7 +11,8 @@ from aeroforge.bounds import Bounds, bounds_from
 from aeroforge.brief import effective_randomness, resolve
 from aeroforge.constants import load_table, number
 from aeroforge.controls import BRIEF, USER, Control, ControlError, Setting, entry, table
-from aeroforge.models import Brief
+from aeroforge.models import BodyShape, Brief
+from aeroforge.panel_control import plan_for_count
 
 DEFAULT, RANDOMNESS, ALIENNESS = "default", "randomness", "alienness"
 KNOB_FIELDS = {
@@ -168,6 +169,7 @@ def resolve_controls(
     notes = tuple(f"{x.control.name}: {x.note}" for x in rows if x.note)
     if "panel_count_exact" in settings and "body_panel_count" not in settings:
         notes += ("panel_count_exact: needs body_panel_count; no effect",)
+    _exact_count_reachable(settings)
     return ResolvedControls(tuple(rows), bounds_from(settings), knobs, r, notes)
 
 
@@ -193,3 +195,19 @@ def controls_payload(rc: ResolvedControls) -> list[dict[str, str]]:
     return [
         {"name": r.control.name, "value": r.shown, "source": r.source, "note": r.note} for r in keep
     ]
+
+
+def _exact_count_reachable(settings: dict[str, Setting]) -> None:
+    """validate: an exact body panel count must be reachable by some panel plan (a plain
+    reference body; strict alignment limits the end styles), else say which counts are."""
+    count, exact = settings.get("body_panel_count"), settings.get("panel_count_exact")
+    if count is None or exact is None or not exact.flag or count.lo is None:
+        return
+    strict = "strict" in settings.get("edge_alignment", Setting()).choices
+    plan, ok = plan_for_count(int(count.lo), BodyShape(style="faceted"), strict)
+    if not ok:
+        raise ControlError(
+            f"body_panel_count {int(count.lo)} cannot be met exactly"
+            f"{' with strict edge alignment' if strict else ''}: the nearest plan has "
+            f"{plan.sides} sides, {plan.stations} stations"
+        )

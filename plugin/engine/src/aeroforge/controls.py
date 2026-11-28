@@ -126,7 +126,7 @@ def _range(c: Control, raw: object) -> tuple[float, float]:
     if c.single and lo != hi:
         raise ControlError(f"{c.name}: takes one value, got {raw!r}")
     if c.lo is not None and (lo < c.lo or hi > c.hi):
-        raise ControlError(f"{c.name}: {raw!r} is outside {c.lo:g} to {c.hi:g} {c.unit}")
+        raise ControlError(f"{c.name}: {raw!r} is outside {c.lo:g} to {c.hi:g}")
     return lo, hi
 
 

@@ -112,6 +112,7 @@ def _adopt(folder: Path, fid: str, design: Design) -> None:
         "randomness": payload_randomness(payload, folder / FINALISTS_FILE),
         "genome": entry["genome"],
         "adjust": adjust,
+        "controls": payload.get("controls", []),
     }
     write_json(folder / GENOME_FILE, genome)
 
@@ -285,7 +286,15 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
     novelty = design_novelty(genome, folder, history, folder.name)
     name = str(gen.get("finalist") or folder.name)
     text = report_md(
-        b, req, design, report, novelty, int(gen["seed"]), float(gen["randomness"]), name
+        b,
+        req,
+        design,
+        report,
+        novelty,
+        int(gen["seed"]),
+        float(gen["randomness"]),
+        name,
+        gen.get("controls"),
     )
     (folder / REPORT_FILE).write_text(text, encoding="utf-8", newline="\n")
     names = [m.name for m in read_glb(glb_path)]

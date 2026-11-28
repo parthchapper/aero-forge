@@ -10,11 +10,12 @@ from pydantic import ValidationError
 from aeroforge.aero import AeroError
 from aeroforge.brief import BriefError, load_brief
 from aeroforge.checks import evaluate
+from aeroforge.controls import ControlError
 from aeroforge.derive import InfeasibleError, derive
 from aeroforge.genome import DecodeError, decode
 from aeroforge.models import Adjust, Design, Requirements
 from aeroforge.reference import ReferenceError, encode, reference_genome
-from aeroforge.resolve import bounds_of
+from aeroforge.resolve import bounds_of, resolve_controls
 
 EXIT_OK, EXIT_CHECK_FAILED = 0, 1
 BRIEF_FILE, REQUIREMENTS_FILE, CHECK_FILE = "brief.yaml", "requirements.json", "check.json"
@@ -30,7 +31,17 @@ class SpecError(ValueError):
 def validate_cmd(brief_path: Path) -> tuple[Summary, int]:
     """Exit 0 when the brief validates (BriefError otherwise)."""
     b = load_brief(brief_path)
-    return {"cmd": "validate", "brief": str(brief_path), "valid": True, "launch": b.launch}, EXIT_OK
+    try:
+        rc = resolve_controls(b)
+    except ControlError as exc:
+        raise BriefError(f"{brief_path}: {exc}") from exc
+    return {
+        "cmd": "validate",
+        "brief": str(brief_path),
+        "valid": True,
+        "launch": b.launch,
+        "notes": list(rc.notes),
+    }, EXIT_OK
 
 
 def derive_cmd(brief_path: Path, out: Path | None) -> tuple[Summary, int]:
