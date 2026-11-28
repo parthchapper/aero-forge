@@ -1,12 +1,13 @@
 """Genome table and decode(genome, req) -> Design (SPEC §4, §5)."""
 
-from dataclasses import dataclass, replace
+from dataclasses import replace
 
 import numpy as np
 
-from aeroforge.align import strict_family, strict_notes
-from aeroforge.assemble import Context, Layout, host_name, solve_layout, surface_area
-from aeroforge.body_align import BodySnap, initial_shape, next_shape, uncoarsened
+from aeroforge.align import strict_family
+from aeroforge.assemble import Context, solve_layout
+from aeroforge.body_align import next_shape, uncoarsened
+from aeroforge.bounds import Bounds
 from aeroforge.coarse_fallback import coarse_body_fails
 from aeroforge.constants import number
 from aeroforge.facet_ends import FacetError
@@ -14,61 +15,14 @@ from aeroforge.finish import FIN_CAP_NOTE, finish_design
 from aeroforge.genetable import Genes, family_of, surface_count, unpack
 from aeroforge.genetable import random_genomes as random_genomes  # re-export
 from aeroforge.layout import boxes_in_wing
-from aeroforge.models import Adjust, Body, Design, Family, Requirements, Spar
-from aeroforge.planform import SurfaceGenes, added_fin_spec, fit_tc
+from aeroforge.models import Adjust, Body, Design, Family, Requirements
+from aeroforge.planform import SurfaceGenes, added_fin_spec
 from aeroforge.pod_fit import pod_y_bounds, prop_diameter
 from aeroforge.prop_end import PROP_COUNT, centre_body_for_prop
-from aeroforge.rise import rise_start_frac, root_over_rise
-from aeroforge.shift import Anchor, Growth, growth
+from aeroforge.repair import DecodeError, State, initial_state, repair, shift_repair
+from aeroforge.shift import Anchor
 
 NO_ADJUST = Adjust()
-
-
-class DecodeError(RuntimeError):
-    """The decode repair loop could not reach a valid design."""
-
-
-@dataclass(frozen=True)
-class State:
-    """Decode repair state; every change is monotone so the loop terminates."""
-
-    body_on: bool
-    pods_on: bool
-    active: frozenset[int]
-    tc: tuple[float, ...]
-    s0_taper: float
-    joins_off: frozenset[int]
-    rehosted: frozenset[int]
-    wing_boxes: bool
-    flat_tail: bool
-    rise_x_frac: float | None
-    body_shape: BodySnap | None  # strict alignment: the body's end shape so far
-    body_min_length_m: float
-    shift: Growth
-    notes: tuple[str, ...]
-
-
-def _initial_state(v: Genes, fam: Family, adjust: Adjust) -> State:
-    """Repair state straight from the genes."""
-    n = surface_count()
-    active = frozenset([0] + [i for i in range(1, n) if v.pick[f"s{i}_active"] == "on"])
-    active |= {n} if adjust.add_fin else set()
-    return State(
-        body_on=v.pick["body_on"] == "on",
-        pods_on=v.pick["pods_on"] == "on",
-        active=active,
-        tc=(fam.tc,) * (n + 1),
-        s0_taper=fam.taper,
-        joins_off=frozenset(range(n)) if fam.edge_alignment == "strict" else frozenset(),
-        rehosted=frozenset(),
-        wing_boxes=fam.box_layout == "wing_root",
-        flat_tail=False,
-        rise_x_frac=None,
-        body_shape=initial_shape(fam),
-        body_min_length_m=0.0,
-        shift=Growth(0.0, 0.0, adjust.body_shift_m),
-        notes=(*strict_notes(v, fam), *fam.facet_notes),
-    )
 
 
 def _host(v: Genes, state: State, i: int) -> str:
@@ -159,132 +113,6 @@ def prop_pattern(v: Genes, state: State) -> str:
     return pattern if (state.pods_on or pattern == "centre") else "centre"
 
 
-def _root_fixes(specs: dict[int, SurfaceGenes], lay: Layout, ctx: Context, state: State) -> State:
-    """Roots without room: a bare surface0 gets a body, pod roots move to the centre, body0
-    grows (up to body_grow_max_ref_frac) or else the crowded root is dropped."""
-    hosts = {i: host_name(specs[i], ctx, lay.pod) for i in (*lay.long_roots, *lay.crowded_roots)}
-    if "surface0" in hosts.values():
-        return replace(
-            state, body_on=True, notes=(*state.notes, "body forced on: no room for a root")
-        )
-    on_pod = {i for i, h in hosts.items() if h == "pod"}
-    lengths = [lay.planforms[i].root_chord_m for i in lay.long_roots if hosts[i] == "body0"]
-    cap = number("body_grow_max_ref_frac") * ctx.req.ref_length_m
-    drop = set()
-    for i in (i for i in lay.crowded_roots if ctx.body is not None and hosts[i] == "body0"):
-        chord = lay.planforms[i].root_chord_m
-        grown = ctx.body.length_m + chord * (1 + 2 * number("surface_gap_chord_frac"))
-        if grown <= cap:
-            lengths.append(grown)
-        else:
-            drop.add(i)
-    return replace(
-        state,
-        rehosted=state.rehosted | on_pod,
-        active=state.active - drop,
-        body_min_length_m=max([state.body_min_length_m, *lengths]),
-        notes=(*state.notes, f"roots moved, body grown or dropped (no room): {sorted(hosts)}"),
-    )
-
-
-def _rise_start(specs: dict[int, SurfaceGenes], lay: Layout, ctx: Context, state: State) -> State:
-    """State with the tail upsweep starting at the earliest station that lifts no body-hosted root
-    chord out of the body; dropped (flat tail) when none leaves a tail to rise over or the start
-    is already there. A smooth body keeps the 0.3 rule (drop): its decode is a frozen baseline."""
-    old = state.rise_x_frac
-    rear = 1.0 if ctx.body.facets is None else rise_start_frac(specs, lay, ctx)
-    if rear >= number("rise_start_max_frac") or (old is not None and rear <= old):
-        notes = (*state.notes, "tail upsweep dropped: a root chord sits on the rising tail cone")
-        return replace(state, flat_tail=True, notes=notes)
-    notes = (
-        *state.notes,
-        f"tail upsweep starts at {rear:.0%} of the body: no root chord sits on the rise",
-    )
-    return replace(state, rise_x_frac=rear, notes=notes)
-
-
-def _repair(
-    specs: dict[int, SurfaceGenes], lay: Layout, ctx: Context, state: State
-) -> State | dict[int, tuple[float, Spar]]:
-    """Next repair state, or the spar fits when the layout is final."""
-    if ctx.body is not None and ctx.body.tail_upsweep_deg > 0.0 and root_over_rise(specs, lay, ctx):
-        return _rise_start(specs, lay, ctx, state)
-    if lay.failed_joins:
-        return replace(
-            state,
-            joins_off=state.joins_off | set(lay.failed_joins),
-            notes=(*state.notes, f"joins dropped (too swept): {sorted(lay.failed_joins)}"),
-        )
-    if lay.pod_failed:
-        return replace(
-            state, pods_on=False, notes=(*state.notes, "pods dropped: no room on surface0")
-        )
-    if lay.long_roots or lay.crowded_roots:
-        return _root_fixes(specs, lay, ctx, state)
-    total = sum(surface_area(lay.planforms[i], g)[1] for i, g in specs.items())
-    if abs(total - ctx.lifting_area_m2) > number("area_check_rel_tol") * ctx.lifting_area_m2:
-        joined = {i for i, g in specs.items() if g.join_target is not None}
-        return replace(
-            state,
-            joins_off=state.joins_off | joined,
-            notes=(*state.notes, "joins dropped: area solve"),
-        )
-    small = [
-        i
-        for i, g in specs.items()
-        if i
-        and surface_area(lay.planforms[i], g)[0] < number("min_area_share") * ctx.lifting_area_m2
-    ]
-    if small:
-        return replace(
-            state,
-            active=state.active - set(small),
-            notes=(*state.notes, f"dropped small surfaces {small}"),
-        )
-    fits: dict[int, tuple[float, Spar]] = {}
-    for i, g in specs.items():
-        fit = fit_tc(g, lay.planforms[g.index])
-        if fit is None:
-            return _no_spar(state, i)
-        fits[i] = fit
-    return fits
-
-
-def _no_spar(state: State, i: int) -> State:
-    """Drop a surface no tube fits; surface0 instead gets a larger tip chord."""
-    if i:
-        return replace(
-            state,
-            active=state.active - {i},
-            notes=(*state.notes, f"surface{i} dropped: no spar fits"),
-        )
-    if state.s0_taper >= 1.0:
-        raise DecodeError("surface0 cannot carry the smallest spar even untapered at tc_max")
-    taper = min(1.0, state.s0_taper + number("taper_step"))
-    return replace(state, s0_taper=taper, notes=(*state.notes, "surface0 taper raised for spar"))
-
-
-def _shift_repair(
-    specs: dict[int, SurfaceGenes], lay: Layout, ctx: Context, state: State
-) -> State | None:
-    """Next state when the shifted body0 must grow (or the shift shrink) to hold its roots."""
-    if ctx.anchor is None or ctx.body is None:
-        return None
-    roots = [
-        (specs[i].root_x_frac, pf.sections[0].chord_m)
-        for i, pf in lay.planforms.items()
-        if host_name(specs[i], ctx, lay.pod) == ctx.body.name
-    ]
-    g = growth(roots, ctx.anchor.length_m, state.shift.shift_m, ctx.req)
-    old = state.shift
-    if max(g.front_m - old.front_m, g.rear_m - old.rear_m, abs(g.shift_m - old.shift_m)) <= 1e-9:
-        return None
-    capped = g.shift_m != old.shift_m
-    notes = (*state.notes, f"body shift capped at {g.shift_m:.4f} m") if capped else state.notes
-    keep = Growth(max(g.front_m, old.front_m), max(g.rear_m, old.rear_m), g.shift_m)
-    return replace(state, shift=keep, notes=notes)
-
-
 def design_area_m2(v: Genes, req: Requirements) -> float:
     """Lifting area S = wing_area_scale x S_min [m^2], held to the span limit: S stops growing where
     the span would force the aspect ratio under derive_min_aspect_ratio (never below S_min)."""
@@ -355,10 +183,10 @@ def _attempt(
     )
     specs = surface_specs(v, fam, state)
     lay = solve_layout(specs, ctx)
-    grown = _shift_repair(specs, lay, ctx, state)
+    grown = shift_repair(specs, lay, ctx, state)
     if grown is not None:
         return grown
-    result = _repair(specs, lay, ctx, state)
+    result = repair(specs, lay, ctx, state)
     if isinstance(result, State):
         return result
     if body is None or state.wing_boxes:
@@ -379,11 +207,17 @@ def _give_up_coarse(fam: Family, state: State, why: str) -> State:
     return replace(state, body_shape=snap, notes=(*state.notes, *snap.notes))
 
 
-def decode(genome: np.ndarray, req: Requirements, adjust: Adjust = NO_ADJUST) -> Design:
-    """Decode a genome (with balance adjustments) into a complete, invariant-satisfying Design."""
-    v = unpack(genome)
+def decode(
+    genome: np.ndarray,
+    req: Requirements,
+    adjust: Adjust = NO_ADJUST,
+    bounds: Bounds | None = None,
+) -> Design:
+    """Decode a genome (with balance adjustments) into a complete, invariant-satisfying Design;
+    `bounds` are the resolved control ranges (None: the full ranges, as references use)."""
+    v = unpack(genome, bounds)
     fam = strict_family(v, family_of(v))
-    state = _initial_state(v, fam, adjust)
+    state = initial_state(v, fam, adjust)
     for _ in range(int(number("decode_max_passes"))):
         coarse = state.body_shape is not None and state.body_shape.shape.coarseness > 0.0
         try:

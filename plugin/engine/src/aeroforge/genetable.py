@@ -5,6 +5,7 @@ from functools import cache
 
 import numpy as np
 
+from aeroforge.bounds import Bounds
 from aeroforge.coarse import coarse_family, level
 from aeroforge.coarse_prior import weighted
 from aeroforge.constants import load_table, number
@@ -33,6 +34,7 @@ class Genes:
 
     num: dict[str, float]
     pick: dict[str, str]
+    notes: tuple[str, ...] = ()  # control notes: a typed gene kept over a layout preset
 
 
 @cache
@@ -73,26 +75,41 @@ def surface_count() -> int:
     return sum(1 for g in gene_table() if g.name.endswith("_root_x_frac"))
 
 
-def _apply_layout(num: dict[str, float], pick: dict[str, str]) -> None:
+def _apply_layout(
+    num: dict[str, float], pick: dict[str, str], bounds: Bounds | None
+) -> tuple[str, ...]:
     """A named layout replaces the slot roles of s1-s3 (data/layouts.yaml): choice genes take its
     labels, float genes its value shifted by layout_tune_frac of the gene's own offset from the
-    range middle, so the slot genes still fine-tune it. `free` changes nothing."""
+    range middle, so the slot genes still fine-tune it. `free` changes nothing. A gene a control
+    narrows keeps the control's value (a typed value outranks the preset, SPEC §4); the notes say
+    which presets it beat."""
     name = pick["layout"]
     if name == "free":
-        return
+        return ()
     tune = number("layout_tune_frac")
     rows = {g.name: g for g in gene_table()}
+    kept = []
     for key, value in load_table("layouts")["layouts"][name].items():
         gene = rows[key]
         if gene.kind == "choice":
-            pick[key] = str(value)
+            new = str(value)
         else:
             shifted = float(value) + tune * (num[key] - (gene.lo + gene.hi) / 2)
-            num[key] = float(np.clip(shifted, gene.lo, gene.hi))
+            new = float(np.clip(shifted, gene.lo, gene.hi))
+        if bounds is not None and bounds.typed(key):
+            if new != (pick if gene.kind == "choice" else num)[key]:
+                kept.append(f"control {key} kept over the {name} layout preset")
+        elif gene.kind == "choice":
+            pick[key] = new
+        else:
+            num[key] = new
+    return tuple(kept)
 
 
-def unpack(genome: np.ndarray) -> Genes:
-    """Map u in [0,1]^D to physical gene values and choice labels."""
+def unpack(genome: np.ndarray, bounds: Bounds | None = None) -> Genes:
+    """Map u in [0,1]^D to physical gene values and choice labels, inside the resolved control
+    bounds when given: a float gene reads lo' + u (hi' - lo'), a choice gene picks among the
+    allowed labels (SPEC §5 invariant 13)."""
     arr = np.asarray(genome, dtype=float)
     if arr.shape != (genome_length(),) or not np.all(np.isfinite(arr)):
         raise GenomeError(f"genome must be a finite vector of length {genome_length()}")
@@ -102,11 +119,12 @@ def unpack(genome: np.ndarray) -> Genes:
     pick: dict[str, str] = {}
     for gene, u in zip(gene_table(), arr, strict=True):
         if gene.kind == "choice":
-            pick[gene.name] = gene.choices[min(int(u * len(gene.choices)), len(gene.choices) - 1)]
+            labels = (bounds.pick.get(gene.name) if bounds else None) or gene.choices
+            pick[gene.name] = labels[min(int(u * len(labels)), len(labels) - 1)]
         else:
-            num[gene.name] = gene.lo + float(u) * (gene.hi - gene.lo)
-    _apply_layout(num, pick)
-    return Genes(num, pick)
+            lo, hi = bounds.num.get(gene.name, (gene.lo, gene.hi)) if bounds else (gene.lo, gene.hi)
+            num[gene.name] = lo + float(u) * (hi - lo)
+    return Genes(num, pick, _apply_layout(num, pick, bounds))
 
 
 def _count(value: float, lo: int, hi: int) -> int:

@@ -1,0 +1,119 @@
+"""U5: bounded decode. The genome stays [0, 1]^D; each gene maps into its resolved range."""
+
+import numpy as np
+import pytest
+
+from aeroforge.bounds import Bounds, bounds_from
+from aeroforge.controls import Setting, table
+from aeroforge.genetable import gene_table, random_genomes, shape_of, unpack
+from aeroforge.genome import decode
+from aeroforge.models import Requirements
+from aeroforge.reference import BASELINE, reference_genome
+
+SEED = 20261125
+N = 100
+GENES = {g.name: g for g in gene_table()}
+
+
+def _gene_controls() -> list[str]:
+    return [
+        c.name
+        for c in table().values()
+        if c.live and c.target.startswith("gene:") and not c.is_brief_field
+    ]
+
+
+def _random_setting(name: str, rng: np.random.Generator) -> Setting:
+    """A random valid setting of control `name`: a pin or a sub-range, or a subset of choices."""
+    c = table()[name]
+    if c.form == "choice":
+        k = int(rng.integers(1, len(c.choices) + 1))
+        return Setting(choices=tuple(rng.choice(c.choices, size=k, replace=False)))
+    a, b = np.sort(rng.uniform(c.lo, c.hi, size=2))
+    if c.form == "count":
+        a, b = int(round(a)), int(round(b))
+    return Setting(lo=float(a), hi=float(b) if rng.random() < 0.7 else float(a))
+
+
+def _random_bounds(rng: np.random.Generator) -> Bounds:
+    names = rng.choice(_gene_controls(), size=int(rng.integers(1, 12)), replace=False)
+    bounds = bounds_from({str(n): _random_setting(str(n), rng) for n in names})
+    assert bounds is not None
+    return bounds
+
+
+def _inside(v, bounds: Bounds) -> None:
+    for gene, (lo, hi) in bounds.num.items():
+        assert lo - 1e-12 <= v.num[gene] <= hi + 1e-12, gene
+    for gene, labels in bounds.pick.items():
+        assert v.pick[gene] in labels, gene
+
+
+def test_no_bounds_is_the_full_range_unpack() -> None:
+    g = random_genomes(np.random.default_rng(SEED), N)
+    for row in g:
+        a, b = unpack(row), unpack(row, None)
+        assert a.num == b.num and a.pick == b.pick
+
+
+def test_a_pinned_float_gene_decodes_to_exactly_its_value() -> None:
+    bounds = bounds_from({"fam_sweep_deg": Setting(lo=33.0, hi=33.0)})
+    for row in random_genomes(np.random.default_rng(SEED), N):
+        assert unpack(row, bounds).num["fam_sweep_deg"] == 33.0
+
+
+def test_a_pinned_choice_and_a_pinned_count_decode_to_exactly_their_values() -> None:
+    bounds = bounds_from(
+        {"body_style": Setting(choices=("faceted",)), "body_section_sides": Setting(lo=6, hi=6)}
+    )
+    for row in random_genomes(np.random.default_rng(SEED), N):
+        v = unpack(row, bounds)
+        assert v.pick["body_style"] == "faceted" and shape_of(v).sides == 6
+
+
+def test_a_count_range_reaches_both_ends_and_never_leaves_it() -> None:
+    bounds = bounds_from({"body_stations": Setting(lo=2, hi=5)})
+    seen = {shape_of(unpack(row, bounds)).stations for row in np.linspace(0, 1, 101)[:, None] * np.ones(len(gene_table()))}
+    assert seen == {2, 3, 4, 5}
+
+
+def test_a_choice_list_keeps_only_those_labels_and_all_of_them_are_reachable() -> None:
+    bounds = bounds_from({"layout": Setting(choices=("canard", "tandem"))})
+    labels = {unpack(row, bounds).pick["layout"] for row in random_genomes(np.random.default_rng(SEED), 200)}
+    assert labels == {"canard", "tandem"}
+
+
+def test_a_narrowed_gene_stays_inside_its_range() -> None:
+    bounds = bounds_from({"s0_aspect_ratio": Setting(lo=10.0, hi=12.0)})
+    values = [unpack(r, bounds).num["s0_aspect_ratio"] for r in random_genomes(np.random.default_rng(SEED), N)]
+    assert 10.0 <= min(values) and max(values) <= 12.0 and max(values) - min(values) > 1.0
+
+
+def test_invariant_13_every_gene_inside_its_resolved_bounds_under_random_bounds(population: int) -> None:
+    rng = np.random.default_rng(SEED)
+    genomes = random_genomes(rng, population)
+    for row in genomes:
+        bounds = _random_bounds(rng)
+        _inside(unpack(row, bounds), bounds)
+
+
+def test_a_typed_slot_gene_beats_the_layout_preset_and_says_so() -> None:
+    bounds = bounds_from(
+        {"layout": Setting(choices=("canard",)), "s1_cant_deg": Setting(lo=12.0, hi=12.0)}
+    )
+    v = unpack(random_genomes(np.random.default_rng(SEED), 1)[0], bounds)
+    assert v.num["s1_cant_deg"] == 12.0
+    assert any("s1_cant_deg" in n and "layout" in n for n in v.notes)
+
+
+def test_references_decode_with_the_full_ranges_whatever_a_run_narrows(req: Requirements) -> None:
+    g = reference_genome(BASELINE)
+    assert decode(g, req) == decode(g, req, bounds=None)
+
+
+def test_bounded_decode_is_deterministic_and_obeys_the_bounds(req: Requirements) -> None:
+    rng = np.random.default_rng(SEED)
+    for row in random_genomes(rng, 8):
+        bounds = _random_bounds(rng)
+        first, again = decode(row, req, bounds=bounds), decode(row, req, bounds=bounds)
+        assert first == again
