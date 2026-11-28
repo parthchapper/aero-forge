@@ -21,7 +21,7 @@ def design_panel_count(d: Design) -> int | None:
     return panel_count(plan, section_polygon(shape, plan.sides))
 
 
-def _effective(v: Genes, d: Design) -> dict[str, str]:
+def effective_labels(v: Genes, d: Design) -> dict[str, str]:
     """The labels the finished design has where the decoder may differ from the genes: whether a
     body, pods and each surface are present, and the body style."""
     eff = dict(v.pick)
@@ -45,7 +45,7 @@ def _holds(eff: dict[str, str], v: Genes, gene: str, cond: object) -> bool:
 
 def _needs_note(c: Control, v: Genes, d: Design) -> str | None:
     """A note when no group of the control's `needs` holds (it cannot act on this design)."""
-    eff = _effective(v, d)
+    eff = effective_labels(v, d)
     if not c.needs or any(all(_holds(eff, v, g, x) for g, x in grp.items()) for grp in c.needs):
         return None
     want = " or ".join(", ".join(f"{g} {x}" for g, x in grp.items()) for grp in c.needs)
@@ -84,6 +84,23 @@ def _surface_notes(d: Design, v: Genes, bounds: Bounds, req: Requirements) -> li
     return out
 
 
+def _body_notes(d: Design, v: Genes, bounds: Bounds, req: Requirements) -> list[str]:
+    """Body length is a lower bound (the box fit may lengthen it); the propeller pattern falls
+    back to the centre without pods: say so when the control did not get its way."""
+    out = []
+    body = next((b for b in d.bodies if b.name == "body0"), None)
+    want = v.num["body_length_frac"] * req.ref_length_m
+    if bounds.typed("body_length_frac") and body is not None and abs(body.length_m - want) > 1e-6:
+        out.append(
+            f"control body_length_frac is a lower bound: the body is {body.length_m:.3f} m, "
+            f"asked {want:.3f} m (box fit, roots or motor plates)"
+        )
+    pods = any(b.name.startswith("pod") for b in d.bodies)
+    if bounds.typed("prop_pattern") and v.pick["prop_pattern"] != "centre" and not pods:
+        out.append("control prop_pattern overridden by the decoder: no pods, one centre motor")
+    return out
+
+
 def _panel_notes(d: Design, bounds: Bounds) -> list[str]:
     """The panel count the body really has against the one asked for (exact refuses)."""
     want, got = bounds.panel_count, design_panel_count(d)
@@ -105,5 +122,8 @@ def with_control_notes(d: Design, v: Genes, bounds: Bounds | None, req: Requirem
     live = [c for c in named if _needs_note(c, v, d) is None]
     for c in live:
         notes += _beaten(c, d)
-    notes += _surface_notes(d, v, bounds, req) + _panel_notes(d, bounds)
+        if c.always_note:
+            notes.append(f"control {c.name}: {c.always_note}")
+    notes += _surface_notes(d, v, bounds, req) + _body_notes(d, v, bounds, req)
+    notes += _panel_notes(d, bounds)
     return d.model_copy(update={"notes": (*d.notes, *dict.fromkeys(notes))}) if notes else d

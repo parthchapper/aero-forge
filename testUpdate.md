@@ -2666,3 +2666,27 @@ candidate repeats the decode many times, so it is very slow, not a loop in the p
 - 21:29:55 PASSED tests/test_internals.py::test_report_gives_the_three_shadow_measures (0.3 s)
 - 21:29:56 PASSED tests/test_internals.py::test_report_nearest_reference_is_no_closer_than_the_search_novelty (0.9 s)
 - 21:29:57 PASSED tests/test_internals.py::test_scanline_rasterisation_matches_the_box_test (0.4 s)
+
+## run 2026-11-28 21:30:11: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_controls_gate.py
+- 21:30:33 PASSED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[0] (19.1 s)
+- 21:30:47 FAILED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[1] (13.5 s)
+- 21:30:56 FAILED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[2] (9.1 s)
+- 21:31:23 FAILED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[3] (26.8 s)
+- 21:31:25 FAILED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[4] (1.8 s)
+- 21:31:38 FAILED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[5] (13.5 s)
+
+## run 2026-11-28 21:32:14: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_controls_gate.py
+- 21:32:31 PASSED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[0] (15.1 s)
+- 21:32:41 FAILED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[1] (9.4 s)
+- 21:32:48 PASSED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[2] (7.1 s)
+- 21:33:10 FAILED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[3] (21.2 s)
+- 21:33:21 FAILED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[4] (11.3 s)
+- 21:33:35 PASSED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[5] (14.3 s)
+
+## run 2026-11-28 21:34:18: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_controls_gate.py
+- 21:34:38 PASSED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[0] (17.3 s)
+- 21:34:48 PASSED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[1] (9.7 s)
+- 21:34:56 PASSED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[2] (8.4 s)
+- 21:35:23 PASSED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[3] (27.3 s)
+- 21:35:32 PASSED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[4] (8.6 s)
+- 21:35:42 PASSED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[5] (10.5 s)

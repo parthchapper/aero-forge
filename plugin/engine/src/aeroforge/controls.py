@@ -37,6 +37,7 @@ class Control:
     aliases: dict[str, str]
     needs: tuple[dict[str, Any], ...]
     overridden_by: tuple[str, ...]
+    always_note: str
     cues: tuple[str, ...]
     meaning: str
     effect: str
@@ -102,6 +103,7 @@ def table() -> dict[str, Control]:
             aliases={str(k): str(v) for k, v in r.get("aliases", {}).items()},
             needs=tuple(r.get("needs", ())),
             overridden_by=tuple(r.get("overridden_by", ())),
+            always_note=str(r.get("always_note", "")),
             cues=tuple(r.get("cues", ())),
             meaning=r["meaning"],
             effect=r["effect"],

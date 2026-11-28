@@ -10,8 +10,10 @@ import yaml
 
 from aeroforge.bounds import Bounds, bounds_from
 from aeroforge.brief import brief_requirements
+from aeroforge.control_notes import effective_labels
 from aeroforge.controls import Control, Setting, table
-from aeroforge.genetable import gene_table, genome_length, random_genomes
+from aeroforge.facet_ends import FacetError
+from aeroforge.genetable import gene_table, genome_length, random_genomes, unpack
 from aeroforge.genome import decode
 from aeroforge.models import Adjust, Design, Requirements
 from aeroforge.repair import DecodeError
@@ -26,16 +28,15 @@ def _gene_controls() -> list[Control]:
     return [c for c in table().values() if c.live and c.target.startswith("gene:")]
 
 
-def _far_setting(c: Control, raw: np.ndarray) -> Setting:
-    """A pin of control c far from what the genome would decode to without it."""
-    g = GENES[c.target.split(":", 1)[1]]
-    u = raw[[x.name for x in gene_table()].index(g.name)]
+def _far_setting(c: Control, raw: np.ndarray, plain: Design) -> Setting:
+    """A pin of control c far from the value the genome has without it (after the layout)."""
+    gene = c.target.split(":", 1)[1]
+    v = unpack(raw)
     if c.form == "choice":
-        here = g.choices[min(int(u * len(g.choices)), len(g.choices) - 1)]
+        here = effective_labels(v, plain).get(gene, v.pick[gene])
         other = [x for x in c.choices if x != here]
         return Setting(choices=(other[-1],))
-    lo, hi = c.lo, c.hi
-    value = hi if (g.lo + u * (g.hi - g.lo)) < (lo + hi) / 2 else lo
+    value = c.hi if v.num[gene] < (c.lo + c.hi) / 2 else c.lo
     return Setting(lo=value, hi=value)
 
 
@@ -55,11 +56,11 @@ def _check(c: Control, base: list[tuple[np.ndarray, Design]]) -> list[str]:
     req: Requirements = brief_requirements("stub")
     bad = []
     for k, (genome, plain) in enumerate(base):
-        setting = _far_setting(c, genome)
+        setting = _far_setting(c, genome, plain)
         bounds = bounds_from({c.name: setting})
         try:
             d = decode(genome, req, Adjust(bounds=bounds))
-        except DecodeError:
+        except (DecodeError, FacetError):
             continue  # refused with a reason: not silent
         said = any(f"control {c.name}" in n or c.name in n for n in d.notes)
         if _geometry(d) == _geometry(plain) and not said:
