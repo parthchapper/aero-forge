@@ -42,7 +42,7 @@ class Control:
 
     @property
     def live(self) -> bool:
-        """True when the engine applies it now (else it is accepted and noted, takes effect later)."""
+        """True when applied now (else accepted and noted; it takes effect in a later step)."""
         return self.status == "live"
 
     @property
@@ -159,7 +159,7 @@ def _setting(c: Control, raw: object) -> Setting:
 
 
 def entry(name: str, raw: object, brief_fields: frozenset[str] | set[str]) -> Setting:
-    """Setting of one `controls` entry: a bare value, or {value, source: user|brief, from: words}."""
+    """Setting of a `controls` entry: a bare value, or {value, source: user|brief, from: words}."""
     if name in brief_fields:
         raise ControlError(f"{name}: is a brief field, write it in the brief, not under controls")
     rows = table()
