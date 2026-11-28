@@ -9,12 +9,14 @@ from aeroforge.assemble import Context, solve_layout
 from aeroforge.body_align import next_shape, uncoarsened
 from aeroforge.coarse_fallback import coarse_body_fails
 from aeroforge.constants import number
+from aeroforge.control_notes import design_panel_count, with_control_notes
 from aeroforge.facet_ends import FacetError
 from aeroforge.finish import FIN_CAP_NOTE, finish_design
 from aeroforge.genetable import Genes, family_of, surface_count, unpack
 from aeroforge.genetable import random_genomes as random_genomes  # re-export
 from aeroforge.layout import boxes_in_wing
 from aeroforge.models import Adjust, Body, Design, Family, Requirements
+from aeroforge.panel_control import panel_family
 from aeroforge.planform import SurfaceGenes, added_fin_spec
 from aeroforge.pod_fit import pod_y_bounds, prop_diameter
 from aeroforge.prop_end import PROP_COUNT, centre_body_for_prop
@@ -206,12 +208,12 @@ def _give_up_coarse(fam: Family, state: State, why: str) -> State:
     return replace(state, body_shape=snap, notes=(*state.notes, *snap.notes))
 
 
-def decode(genome: np.ndarray, req: Requirements, adjust: Adjust = NO_ADJUST) -> Design:
-    """Decode a genome (with balance adjustments) into a complete, invariant-satisfying Design,
-    inside the control bounds the adjustments carry (None: the full ranges, as references use)."""
-    v = unpack(genome, adjust.bounds)
-    fam = strict_family(v, family_of(v))
+def _settle(
+    v: Genes, fam: Family, req: Requirements, adjust: Adjust, notes: tuple[str, ...]
+) -> Design:
+    """Run the repair loop of one family to a finished design."""
     state = initial_state(v, fam, adjust)
+    state = replace(state, notes=(*state.notes, *notes))
     for _ in range(int(number("decode_max_passes"))):
         coarse = state.body_shape is not None and state.body_shape.shape.coarseness > 0.0
         try:
@@ -226,3 +228,23 @@ def decode(genome: np.ndarray, req: Requirements, adjust: Adjust = NO_ADJUST) ->
             return outcome
         state = outcome
     raise DecodeError("decode repair loop did not settle")
+
+
+def decode(genome: np.ndarray, req: Requirements, adjust: Adjust = NO_ADJUST) -> Design:
+    """Decode a genome (with balance adjustments) into a complete, invariant-satisfying Design,
+    inside the control bounds the adjustments carry (None: the full ranges, as references use).
+    A motor can change the end styles of the body after the panel plan was chosen; the plan is
+    then chosen again for the ends the motor left, once, and the closer count is kept."""
+    v = unpack(genome, adjust.bounds)
+    base = strict_family(v, family_of(v))
+    fam, notes = panel_family(base, adjust.bounds)
+    design = _settle(v, fam, req, adjust, notes)
+    want = adjust.bounds.panel_count if adjust.bounds is not None else None
+    got = design_panel_count(design)
+    if want is not None and got is not None and got != want:
+        ends = (design.family.shape.nose, design.family.shape.tail)
+        fam, notes = panel_family(base, adjust.bounds, ends)
+        again = _settle(v, fam, req, adjust, notes)
+        if abs((design_panel_count(again) or 0) - want) < abs(got - want):
+            design = again
+    return with_control_notes(design, v, adjust.bounds, req)

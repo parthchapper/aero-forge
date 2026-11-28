@@ -3,11 +3,13 @@
 import numpy as np
 
 from aeroforge.bounds import Bounds, bounds_from
+from aeroforge.control_notes import design_panel_count
 from aeroforge.controls import Setting, table
 from aeroforge.genetable import Genes, gene_table, random_genomes, shape_of, unpack
 from aeroforge.genome import decode
 from aeroforge.models import Adjust, Requirements
 from aeroforge.reference import BASELINE, reference_genome
+from aeroforge.repair import DecodeError
 
 SEED = 20261125
 N = 100
@@ -128,3 +130,51 @@ def test_bounded_decode_is_deterministic_and_obeys_the_bounds(req: Requirements)
         adjust = Adjust(bounds=bounds)
         first, again = decode(row, req, adjust), decode(row, req, adjust)
         assert first == again
+
+
+def _faceted_forty(**extra: Setting) -> Bounds:
+    pins = {
+        "body_style": Setting(choices=("faceted",)),
+        "body_panel_count": Setting(lo=40, hi=40),
+        "layout": Setting(choices=("canard", "tandem")),
+        **extra,
+    }
+    bounds = bounds_from(pins)
+    assert bounds is not None
+    return bounds
+
+
+def test_the_panel_count_control_gives_the_count_or_says_why_not(req: Requirements) -> None:
+    bounds = _faceted_forty()
+    for row in random_genomes(np.random.default_rng(SEED), 12):
+        d = decode(row, req, Adjust(bounds=bounds))
+        got = design_panel_count(d)
+        if got is None:
+            assert any("body_panel_count" in n for n in d.notes)
+        elif got != 40:
+            assert any("nearest reachable count" in n for n in d.notes)
+
+
+def test_an_exact_panel_count_is_met_exactly_or_the_decode_refuses(req: Requirements) -> None:
+    bounds = _faceted_forty(panel_count_exact=Setting(flag=True))
+    met = 0
+    for row in random_genomes(np.random.default_rng(SEED), 12):
+        try:
+            d = decode(row, req, Adjust(bounds=bounds))
+        except DecodeError as exc:
+            assert "exact" in str(exc)
+            continue
+        assert design_panel_count(d) in (40, None)
+        met += design_panel_count(d) == 40
+    assert met >= 3
+
+
+def test_the_panel_plan_is_cached_per_shape_and_count() -> None:
+    from aeroforge.models import BodyShape
+    from aeroforge.panel_control import plan_for_count
+
+    shape = BodyShape(style="faceted", sides=7, stations=3)
+    plan_for_count.cache_clear()
+    a = plan_for_count(40, shape, False)
+    b = plan_for_count(40, shape, False)
+    assert a == b and plan_for_count.cache_info().hits == 1

@@ -163,6 +163,7 @@ class Family(Frozen):
     body_width_ratio: float
     body_tail_upsweep_deg: float
     body_rise_x_frac: float | None = None  # decoder: where the tail upsweep starts (None: default)
+    body_panels_fixed: bool = False  # U5: body_panel_count is set, so body coarsening is off
     box_layout: BoxLayout
     layout: LayoutName
     shape: BodyShape = BodyShape()

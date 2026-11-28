@@ -202,18 +202,26 @@ def panel_count(plan: PanelPlan, polygon: np.ndarray) -> int:
     return lateral + end_panel_count(polygon, plan.nose) + end_panel_count(polygon, plan.tail)
 
 
-def panel_plan(count: int, wish: PanelPlan, shape: BodyShape) -> tuple[PanelPlan, bool]:
-    """The plan with `count` panels nearest the wish (sides, stations, breaks, ends), and whether
-    the count is exact; when none is, the plan with the nearest count."""
+def panel_plan(
+    count: int,
+    wish: PanelPlan,
+    shape: BodyShape,
+    genes_only: bool = False,
+    noses: tuple[str, ...] = NOSES,
+    tails: tuple[str, ...] = TAILS,
+) -> tuple[PanelPlan, bool]:
+    """The plan with `count` panels nearest the wish, and whether the count is exact (else the
+    nearest). `genes_only`: plans the genes express (one tail break); `noses`, `tails`: ends."""
     best: tuple[tuple[object, ...], PanelPlan] | None = None
     for k in range(3, int(number("facet_max_sides")) + 1):
         poly = section_polygon(shape, k)
-        ends = {s: end_panel_count(poly, s) for s in (*NOSES, *TAILS)}
+        ends = {s: end_panel_count(poly, s) for s in (*noses, *tails)}
         for s in range(1, int(number("facet_max_stations")) + 1):
-            for nose, tail in product(NOSES, TAILS):
+            for nose, tail in product(noses, tails):
                 if s < 1 + (nose == "blunt") + (tail == "flat"):
                     continue
-                fits = len(break_stations(PanelPlan(k, s, 0, nose, tail), shape.max_section_x_frac))
+                free = break_stations(PanelPlan(k, s, 0, nose, tail), shape.max_section_x_frac)
+                fits = int(bool(free) and free[0] == s - 1) if genes_only else len(free)
                 for b in range(fits + 1):
                     n = k * (s - 1 + b) + ends[nose] + ends[tail]
                     miss = abs(k - wish.sides) + abs(s - wish.stations) + abs(b - wish.breaks)
