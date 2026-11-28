@@ -1,6 +1,6 @@
 """Frozen pydantic models shared by the engine (SI units, degrees, SPEC §4 frame)."""
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
@@ -11,6 +11,8 @@ from pydantic import (
     PositiveFloat,
     model_validator,
 )
+
+from aeroforge.controls import ControlError, check_controls
 
 Vec3 = tuple[float, float, float]
 TipStyle = Literal["square", "rounded", "raked"]
@@ -55,12 +57,23 @@ class Brief(Frozen):
     efficiency_floor: PositiveFloat | None = None
     seed: NonNegativeInt | None = None
     randomness: UnitInterval | None = None  # search randomness r; None = constants.yaml default
+    alienness: UnitInterval | None = None  # U5: accepted; its knob table takes effect in U6
+    controls: dict[str, Any] | None = None  # U5: control name -> value, [lo, hi] or choices
 
     @model_validator(mode="after")
     def _one_mission(self) -> "Brief":
         """Exactly one of endurance_min and range_km."""
         if (self.endurance_min is None) == (self.range_km is None):
             raise ValueError("give exactly one of endurance_min and range_km")
+        return self
+
+    @model_validator(mode="after")
+    def _controls_valid(self) -> "Brief":
+        """Unknown names, out-of-range values, lo > hi and brief-field duplicates are rejected."""
+        try:
+            check_controls(self.controls, frozenset(type(self).model_fields))
+        except ControlError as exc:
+            raise ValueError(str(exc)) from exc
         return self
 
 
