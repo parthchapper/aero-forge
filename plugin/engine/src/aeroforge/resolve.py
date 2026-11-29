@@ -90,9 +90,9 @@ def _show(v: float) -> str:
 def _brief_row(c: Control, b: Brief, full: Brief, r: float, flag: bool) -> Resolved:
     """A brief field: the brief's value (source brief) or the filled default."""
     if c.name == "randomness":
-        return Resolved(
-            c, _show(r), USER if flag else (BRIEF if b.randomness is not None else DEFAULT)
-        )
+        base = b.randomness if b.randomness is not None else number("randomness_default")
+        given = BRIEF if b.randomness is not None else DEFAULT
+        return Resolved(c, _show(r), USER if flag and r != base else given)
     value = getattr(full, c.name, None)
     if c.name == "endurance_min" and value is None:
         value = f"range {full.range_km:g} km"
@@ -108,9 +108,10 @@ def _knob_values(
     """Each live knob's value and source by control name (the budget flag outranks the brief)."""
     values = {}
     for name in KNOB_FIELDS:
-        flagged = name == "search_budget" and budget is not None
         c = table()[name]
-        values[name] = (float(budget), USER) if flagged else _knob(c, settings.get(name), r, a)
+        base = _knob(c, settings.get(name), r, a)
+        flagged = name == "search_budget" and budget is not None and float(budget) != base[0]
+        values[name] = (float(budget), USER) if flagged else base
     return values
 
 
@@ -163,7 +164,7 @@ def resolve_controls(
             rows.append(_brief_row(c, b, full, r, randomness is not None))
             continue
         src = values.get(c.name, (0.0, DEFAULT))[1]
-        flagged = c.name == "search_budget" and budget is not None
+        flagged = c.name == "search_budget" and src == USER
         typed = None if flagged else settings.get(c.name)
         rows.append(_row(c, typed, knobs, src))
     notes = tuple(f"{x.control.name}: {x.note}" for x in rows if x.note)

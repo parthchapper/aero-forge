@@ -114,3 +114,12 @@ def test_the_bomb_cap_is_a_control_with_a_ceiling_never_off() -> None:
         _brief({"bomb_cap": 1.0})
     with pytest.raises(ValueError):
         _brief({"bomb_cap": [0.3, 0.6]})
+
+
+def test_a_flag_that_repeats_the_value_in_force_is_not_a_user_override() -> None:
+    """A replay passes --randomness / --budget explicitly; finalists.json must come out the same."""
+    plain = resolve_controls(_brief())
+    flagged = resolve_controls(_brief(), randomness=0.5, budget=plain.knobs.budget)
+    assert [(r.control.name, r.shown, r.source) for r in flagged.rows] == [
+        (r.control.name, r.shown, r.source) for r in plain.rows
+    ]
