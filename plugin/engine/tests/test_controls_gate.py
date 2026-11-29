@@ -132,7 +132,9 @@ def test_alienness_changes_the_knobs_it_drives() -> None:
     plain = resolve_controls(_brief())
     rc = resolve_controls(_brief(alienness=0.9))
     assert not any(n.startswith("alienness:") for n in rc.notes)
-    assert rc.knobs.bomb_cap < plain.knobs.bomb_cap and rc.knobs.exclude_layouts == ("conventional",)
+    assert rc.knobs.bomb_cap < plain.knobs.bomb_cap and rc.knobs.exclude_layouts == (
+        "conventional",
+    )
 
 
 def test_gene_controls_cover_every_live_gene_target() -> None:

@@ -6,7 +6,7 @@ ranges (references, the baseline and d_min always decode with None)."""
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from aeroforge.constants import constant, number
+from aeroforge.constants import constant, load_table, number
 from aeroforge.controls import Setting, table
 
 
@@ -20,11 +20,13 @@ class Bounds(BaseModel):
     panel_count: int | None = None
     panel_exact: bool = False
     payload_view: str | None = None  # body face the payload box rests against (U6)
-    derived: tuple[str, ...] = ()  # genes a policy narrowed (fin_policy, tip_joins_allowed)
+    derived: tuple[str, ...] = ()  # genes a policy or the alienness pull narrowed, not typed
+    soft: tuple[str, ...] = ()  # derived genes a layout preset may still overwrite (the pull)
 
     def typed(self, gene: str) -> bool:
-        """True when a control narrows or pins this gene."""
-        return gene in self.num or gene in self.pick
+        """True when a control narrows or pins this gene (the alienness pull is not a typed
+        value: a layout preset still outranks it)."""
+        return (gene in self.num or gene in self.pick) and gene not in self.soft
 
 
 POLICY_CONTROLS = ("fin_policy", "tip_joins_allowed")
@@ -65,8 +67,28 @@ def _policies(
     return tuple(made)
 
 
-def bounds_from(settings: dict[str, Setting]) -> Bounds | None:
-    """Bounds of the live gene controls in settings (None when nothing narrows a gene)."""
+def pull_genes(num: dict[str, tuple[float, float]], alienness: float) -> tuple[str, ...]:
+    """Squeeze every float gene no control sets toward the `conventional` reference's value: the
+    range keeps `alienness_range_scale(a)` of its width on each side (a = 1 keeps all of it), so a
+    low dial decodes near-conventional designs (U6, assumed; the plan's table has no gene effect)."""
+    from aeroforge.genetable import gene_table  # genetable imports this module
+
+    entry = load_table("constants")["alienness_range_scale"]
+    scale = float(entry["a0"]) + alienness * (float(entry["a1"]) - float(entry["a0"]))
+    conv = load_table("reference")["conventional"]
+    made = []
+    for g in gene_table():
+        if g.kind != "float" or g.name in num or scale >= 1.0:
+            continue
+        mid = float(conv.get(g.name, g.ref_default if g.ref_default is not None else (g.lo + g.hi) / 2))
+        num[g.name] = (max(g.lo, mid - scale * (mid - g.lo)), min(g.hi, mid + scale * (g.hi - mid)))
+        made.append(g.name)
+    return tuple(made)
+
+
+def bounds_from(settings: dict[str, Setting], alienness: float | None = None) -> Bounds | None:
+    """Bounds of the live gene controls in settings, and the alienness pull on the genes left
+    free (None when nothing narrows a gene)."""
     num: dict[str, tuple[float, float]] = {}
     pick: dict[str, tuple[str, ...]] = {}
     count, exact = None, False
@@ -85,6 +107,7 @@ def bounds_from(settings: dict[str, Setting]) -> Bounds | None:
             else:
                 num[gene] = _gene_range(name, s)
     derived = _policies(settings, num, pick)
+    pulled = pull_genes(num, alienness) if alienness is not None else ()
     view = settings["payload_view"].choices[0] if "payload_view" in settings else None
     view = None if view == "none" else view
     if not (num or pick or count or view):
@@ -95,5 +118,6 @@ def bounds_from(settings: dict[str, Setting]) -> Bounds | None:
         panel_count=count,
         panel_exact=exact,
         payload_view=view,
-        derived=derived,
+        derived=(*derived, *pulled),
+        soft=pulled,
     )

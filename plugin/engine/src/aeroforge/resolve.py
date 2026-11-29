@@ -10,6 +10,7 @@ from functools import lru_cache
 from aeroforge.alienness import excluded_families
 from aeroforge.bounds import Bounds, bounds_from
 from aeroforge.brief import effective_randomness, resolve
+from aeroforge.conflicts import brief_conflicts
 from aeroforge.constants import load_table, number
 from aeroforge.controls import BRIEF, USER, Control, ControlError, Setting, entry, table
 from aeroforge.models import BodyShape, Brief
@@ -204,7 +205,9 @@ def resolve_controls(
     if "panel_count_exact" in settings and "body_panel_count" not in settings:
         notes += ("panel_count_exact: needs body_panel_count; no effect",)
     _exact_count_reachable(settings)
-    return ResolvedControls(tuple(rows), bounds_from(settings), knobs, r, notes)
+    if found := brief_conflicts(b, settings):
+        raise ControlError("\n".join(found))
+    return ResolvedControls(tuple(rows), bounds_from(settings, b.alienness), knobs, r, notes)
 
 
 @lru_cache(maxsize=8)
@@ -219,7 +222,8 @@ def settings_of(b: Brief) -> dict[str, Setting]:
 
 @lru_cache(maxsize=8)
 def _bounds_cached(brief_json: str) -> Bounds | None:
-    return bounds_from(_settings_cached(brief_json))
+    b = Brief.model_validate_json(brief_json)
+    return bounds_from(_settings_cached(brief_json), b.alienness)
 
 
 def bounds_of(b: Brief) -> Bounds | None:

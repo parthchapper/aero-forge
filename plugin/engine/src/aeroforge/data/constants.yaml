@@ -331,3 +331,4 @@ alienness_exclude_layouts: {value: {conventional: 0.5, canard: 1.0, tandem: 1.0,
 fin_policy_cant_deg: {value: {no_vertical: [-60.0, 60.0], v_tail_only: [30.0, 60.0], none: [-30.0, 30.0]}, unit: deg, source: "plan U6 fin_policy: allowed s1-s3 cant range per policy (v_tail_only reads as 30-60 deg up; an inverted V needs an explicit cant control)"}
 payload_touch_tol_m: {value: 0.003, unit: m, source: "U6 ASSUMED: the payload box counts as touching a body face when the gap to the outer mould along that face normal is at most this"}
 payload_touch_steps: {value: 24, unit: count, source: "U6 ASSUMED: bisection steps when the payload box is moved onto its face"}
+alienness_range_scale: {value: 1.0, a0: 0.25, a1: 1.0, unit: "-", source: "U6 ASSUMED (user, U6: the dial at 0 gives near-conventional designs): share of each float gene's range, on each side of the conventional reference's value, that decoding may use at alienness a; linear in a, 1 = the full range"}

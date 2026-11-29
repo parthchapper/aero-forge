@@ -7,6 +7,7 @@ only that stage, so they would qualify if the stage were relaxed. Pure: no I/O."
 from collections import Counter
 from collections.abc import Sequence
 
+from aeroforge.candidate import passable_bar
 from aeroforge.constants import number
 from aeroforge.filters import FILTERS, References, failed_filters, filter_why
 from aeroforge.resolve import Knobs, default_knobs
@@ -27,7 +28,7 @@ def stage_failures(
     c = s.candidate
     if c.report is None:
         return (EVALUATION,)
-    bar = frozenset(c.report.bar)
+    bar = frozenset(c.report.bar) or passable_bar()
     out = [CHECK + r.id for r in c.report.checks if r.id in bar and not r.passed]
     if c.style < s_min:
         out.append(STYLE)
