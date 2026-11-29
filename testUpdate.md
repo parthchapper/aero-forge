@@ -3724,3 +3724,300 @@ candidate repeats the decode many times, so it is very slow, not a loop in the p
 - Fast suite, first run: 501 passed, 2 failed (gate test `panel_count_exact` case; small_boxes-faceted "decode repair loop did not settle", repeated root moves). Both fixed in commit 8. Fast suite, second run: 503 passed, 1 skipped, 0 failed (1 h 03 min).
 - Gate search (faceted, 40 panels, canard / tandem, 700 evaluations): stopped after about 2 h, not finished (slow faceted pod decodes); the decode-level gate on 100 genomes passed.
 - Slow suite file by file: running from 01:43 (logs in %TEMP%/u5_final/slow_<file>.log, summary.log); per-file lines are appended by the test runs below. If this session crashed: re-run `pytest -m slow <file>` per file serially; fast suite is green.
+- 02:07:37 PASSED tests/test_areas.py::test_areas_agree_with_the_single_measures_and_stay_in_range[full] (2.0 s)
+- 02:07:46 PASSED tests/test_areas.py::test_top_area_agrees_with_a_brute_force_grid_on_random_designs[full] (9.7 s)
+- 02:08:26 PASSED tests/test_areas.py::test_frontal_area_agrees_with_a_brute_force_grid_on_designs_with_pods_and_canted_panels[full] (39.7 s)
+- 02:08:30 PASSED tests/test_areas.py::test_areas_cost_under_ten_milliseconds_per_design[full] (4.3 s)
+
+## run 2026-11-29 02:08:35: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_balance.py
+- 02:08:56 PASSED tests/test_balance.py::test_prepared_boxes_stay_inside_their_host_and_apart (0.0 s)
+- 02:08:57 PASSED tests/test_balance.py::test_designs_balanced_on_target_have_the_target_static_margin (1.1 s)
+- 02:08:57 PASSED tests/test_balance.py::test_balancing_a_balanced_design_moves_nothing (0.0 s)
+- 02:08:57 PASSED tests/test_balance.py::test_trim_deflects_the_control_put_on_the_longest_pitch_arm (0.0 s)
+- 02:08:58 PASSED tests/test_balance.py::test_body_shift_moves_the_body_and_keeps_the_surface_spacing (0.1 s)
+- 02:08:58 PASSED tests/test_balance.py::test_adjusted_designs_keep_fit_and_roots_on_their_body (0.1 s)
+- 02:08:59 PASSED tests/test_balance.py::test_gust_point_is_structure_only_and_capped_at_stall (0.1 s)
+- 02:09:00 PASSED tests/test_balance.py::test_tip_joined_design_has_positive_tier2_lift_slopes (0.9 s)
+- 02:09:00 PASSED tests/test_balance.py::test_incidence_zeroes_the_cruise_deflection_at_the_mid_cg (0.2 s)
+- 02:09:00 SKIPPED tests/test_balance.py::test_a_design_without_vertical_area_gets_a_centreline_fin (0.0 s)
+
+## run 2026-11-29 02:09:05: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_baseline_0_3.py
+
+## run 2026-11-29 02:09:10: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_baseline_step10.py
+
+## run 2026-11-29 02:09:14: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_bounded_decode.py
+- 02:09:15 PASSED tests/test_bounded_decode.py::test_invariant_13_every_gene_inside_its_resolved_bounds_under_random_bounds[full] (0.7 s)
+- 02:11:45 PASSED tests/test_bounded_decode.py::test_gate_faceted_40_panels_canard_or_tandem_obey_on_100_genomes (149.8 s)
+
+## run 2026-11-29 02:11:49: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_brief.py
+
+## run 2026-11-29 02:11:53: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_candidate_timeout.py
+
+## run 2026-11-29 02:11:56: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_checks.py
+- 02:12:13 PASSED tests/test_checks.py::test_conventional_reference_passes_every_check_at_tier_2 (0.0 s)
+- 02:12:15 PASSED tests/test_checks.py::test_battery_moved_aft_fails_static_and_leaves_other_checks_unchanged (1.9 s)
+- 02:12:20 PASSED tests/test_checks.py::test_tier1_and_tier2_neutral_points_agree_within_5_percent_mac (4.7 s)
+- 02:12:20 SKIPPED tests/test_checks.py::test_tier1_time_per_candidate_is_measured[smoke] (0.0 s)
+- 02:12:29 PASSED tests/test_checks.py::test_tier1_time_per_candidate_is_measured[full] (9.0 s)
+
+## run 2026-11-29 02:12:33: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_clearance.py
+- 02:30:32 PASSED tests/test_clearance.py::test_prop_discs_clear_structure_by_the_margin[stub-full] (36.0 s)
+- 02:30:32 SKIPPED tests/test_clearance.py::test_props_clear_the_ground_line_for_wheels_and_skid[stub-full] (0.0 s)
+- 02:30:32 PASSED tests/test_clearance.py::test_wing_boxes_fit_the_real_loft_across_their_width[stub-full] (0.0 s)
+- 02:37:09 PASSED tests/test_clearance.py::test_prop_discs_clear_structure_by_the_margin[small_boxes-full] (9.9 s)
+- 02:37:09 PASSED tests/test_clearance.py::test_props_clear_the_ground_line_for_wheels_and_skid[small_boxes-full] (0.1 s)
+- 02:37:10 PASSED tests/test_clearance.py::test_wing_boxes_fit_the_real_loft_across_their_width[small_boxes-full] (0.7 s)
+- 02:38:36 PASSED tests/test_clearance.py::test_belly_recovery_keeps_props_on_their_mount_height[full] (86.3 s)
+
+## run 2026-11-29 02:38:39: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_coarseness_u3b.py
+
+## run 2026-11-29 02:38:49: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_controls.py
+
+## run 2026-11-29 02:38:52: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_controls_gate.py
+- 02:39:01 PASSED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[0] (8.0 s)
+- 02:39:07 PASSED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[1] (5.6 s)
+- 02:39:11 PASSED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[2] (4.1 s)
+- 02:39:24 PASSED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[3] (12.9 s)
+- 02:39:29 PASSED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[4] (5.5 s)
+- 02:39:36 PASSED tests/test_controls_gate.py::test_every_gene_control_changes_the_design_or_says_why[5] (6.6 s)
+
+## run 2026-11-29 02:39:38: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_controls_resolve.py
+
+## run 2026-11-29 02:39:42: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_deliver.py
+- 02:39:56 PASSED tests/test_deliver.py::test_build_render_report_exit_ok (0.0 s)
+- 02:39:56 PASSED tests/test_deliver.py::test_build_adopts_the_first_verified_finalist (0.0 s)
+- 02:39:56 PASSED tests/test_deliver.py::test_assembly_step_reloads_with_the_expected_solids_and_names (0.5 s)
+- 02:39:57 PASSED tests/test_deliver.py::test_assembly_step_is_in_metres (0.7 s)
+- 02:39:57 PASSED tests/test_deliver.py::test_one_step_file_per_part (0.0 s)
+- 02:39:57 PASSED tests/test_deliver.py::test_views_are_four_1024_px_pngs (0.0 s)
+- 02:39:57 PASSED tests/test_deliver.py::test_viewer_embeds_the_glb (0.2 s)
+- 02:39:57 PASSED tests/test_deliver.py::test_viewer_part_table_lists_every_part_with_fields (0.0 s)
+- 02:39:57 PASSED tests/test_deliver.py::test_viewer_loads_three_from_jsdelivr_via_importmap (0.0 s)
+- 02:39:57 PASSED tests/test_deliver.py::test_report_names_the_nearest_past_design (0.0 s)
+- 02:39:58 PASSED tests/test_deliver.py::test_internals_of_every_saved_winner_build_and_mesh[0] (0.8 s)
+- 02:39:59 PASSED tests/test_deliver.py::test_internals_of_every_saved_winner_build_and_mesh[1] (0.9 s)
+- 02:40:00 PASSED tests/test_deliver.py::test_internals_of_every_saved_winner_build_and_mesh[2] (0.9 s)
+- 02:40:01 PASSED tests/test_deliver.py::test_internals_of_every_saved_winner_build_and_mesh[3] (1.2 s)
+- 02:40:02 PASSED tests/test_deliver.py::test_internals_of_every_saved_winner_build_and_mesh[4] (0.9 s)
+- 02:40:07 PASSED tests/test_deliver.py::test_finalist_preview_builds_and_renders_in_its_own_dir_without_adopting (5.1 s)
+- 02:40:07 PASSED tests/test_deliver.py::test_finalist_preview_of_an_unverified_id_is_bad_input (0.0 s)
+- 02:40:09 PASSED tests/test_deliver.py::test_build_adopts_the_critique_pick_over_the_verified_order (1.6 s)
+- 02:40:09 PASSED tests/test_deliver.py::test_build_rejects_a_critique_pick_outside_the_verified_order (0.0 s)
+- 02:40:09 PASSED tests/test_deliver.py::test_report_appends_the_delivery_to_history_once (0.3 s)
+
+## run 2026-11-29 02:40:13: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_derive.py
+
+## run 2026-11-29 02:40:16: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_derive_power.py
+- 02:40:21 PASSED tests/test_derive_power.py::test_the_500ms_brief_stops_at_the_power_check_before_any_search (4.7 s)
+- 02:40:28 PASSED tests/test_derive_power.py::test_the_80ms_brief_passes_the_power_guard (6.5 s)
+
+## run 2026-11-29 02:40:31: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_descriptor.py
+- 02:54:09 PASSED tests/test_descriptor.py::test_desc_is_identical_under_slot_reordering[full] (2.6 s)
+
+## run 2026-11-29 02:54:13: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_descriptor_v2.py
+- 03:07:57 PASSED tests/test_descriptor_v2.py::test_v1_descriptor_is_kept_with_its_sixteen_numbers[full] (0.0 s)
+- 03:07:57 PASSED tests/test_descriptor_v2.py::test_the_first_sixteen_numbers_are_descriptor_v1_unchanged[full] (0.1 s)
+- 03:07:57 PASSED tests/test_descriptor_v2.py::test_top_and_front_shares_match_the_area_module[full] (0.2 s)
+- 03:21:55 PASSED tests/test_descriptor_v2.py::test_v2_is_in_unit_range_on_one_thousand_genomes (6.3 s)
+- 03:21:55 PASSED tests/test_descriptor_v2.py::test_no_reference_pair_is_closer_under_v2_than_under_v1 (0.2 s)
+
+## run 2026-11-29 03:21:59: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_edge_alignment_u3.py
+
+## run 2026-11-29 03:22:03: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_faceted_u2.py
+- 03:23:03 PASSED tests/test_faceted_u2.py::test_cad_builds_for_at_least_98_percent_of_random_faceted_genomes (56.8 s)
+- 03:23:12 PASSED tests/test_faceted_u2.py::test_cad_and_mesh_volumes_match_the_polyhedron_within_one_percent (9.7 s)
+
+## run 2026-11-29 03:23:16: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_faceted_u2_physics.py
+- 03:26:49 PASSED tests/test_faceted_u2_physics.py::test_internals_misfits_stay_under_one_percent_over_four_hundred_genomes[stub-faceted] (210.3 s)
+- 03:26:58 PASSED tests/test_faceted_u2_physics.py::test_internals_misfits_stay_under_one_percent_over_four_hundred_genomes[stub-smooth] (9.2 s)
+- 03:30:41 PASSED tests/test_faceted_u2_physics.py::test_internals_misfits_stay_under_one_percent_over_four_hundred_genomes[small_boxes-faceted] (222.6 s)
+- 03:30:53 PASSED tests/test_faceted_u2_physics.py::test_internals_misfits_stay_under_one_percent_over_four_hundred_genomes[small_boxes-smooth] (12.6 s)
+
+## run 2026-11-29 03:30:58: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_faceted_wing_u3.py
+
+## run 2026-11-29 03:31:03: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_facets.py
+
+## run 2026-11-29 03:31:06: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_facets_plan.py
+
+## run 2026-11-29 03:31:09: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_gallery.py
+- 03:31:25 PASSED tests/test_gallery.py::test_cli_gallery_writes_page_and_tiles[stub] (11.1 s)
+- 03:31:35 PASSED tests/test_gallery.py::test_cli_gallery_writes_page_and_tiles[small_boxes] (10.2 s)
+- 03:44:30 PASSED tests/test_gallery.py::test_cli_top_by_style_gallery_exports_scores (774.6 s)
+
+## run 2026-11-29 03:44:34: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_genome.py
+- 03:44:35 PASSED tests/test_genome.py::test_brief_too_small_for_any_spar_raises_decode_error[full] (0.0 s)
+
+## run 2026-11-29 03:44:38: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_geom.py
+- 03:44:40 SKIPPED tests/test_geom.py::test_cad_builds_for_at_least_98_percent_of_random_genomes[smoke] (0.0 s)
+- 03:44:40 SKIPPED tests/test_geom.py::test_part_names_are_the_stable_instance_names[smoke] (0.0 s)
+- 03:44:40 SKIPPED tests/test_geom.py::test_glb_node_names_match_part_names[smoke] (0.0 s)
+- 03:44:40 SKIPPED tests/test_geom.py::test_same_genome_renders_identical_png_bytes[smoke] (0.0 s)
+- 03:44:40 SKIPPED tests/test_geom.py::test_one_stl_is_written_per_part[smoke] (0.0 s)
+- 03:44:40 SKIPPED tests/test_geom.py::test_written_stls_are_watertight[smoke] (0.0 s)
+- 03:44:40 SKIPPED tests/test_geom.py::test_tessellated_volumes_match_the_analytic_shapes[stub-smoke-surface] (0.0 s)
+- 03:44:40 SKIPPED tests/test_geom.py::test_tessellated_volumes_match_the_analytic_shapes[stub-smoke-body] (0.0 s)
+- 03:58:10 PASSED tests/test_geom.py::test_tessellated_volumes_match_the_analytic_shapes[stub-full-surface] (5.0 s)
+- 03:58:15 PASSED tests/test_geom.py::test_tessellated_volumes_match_the_analytic_shapes[stub-full-body] (5.0 s)
+- 03:58:38 PASSED tests/test_geom.py::test_cad_builds_for_at_least_98_percent_of_random_genomes[full] (22.3 s)
+- 03:58:38 PASSED tests/test_geom.py::test_part_names_are_the_stable_instance_names[full] (0.4 s)
+- 03:58:38 PASSED tests/test_geom.py::test_broken_section_raises_typed_geometry_error[full] (0.0 s)
+- 03:58:38 PASSED tests/test_geom.py::test_glb_node_names_match_part_names[full] (0.0 s)
+- 03:58:40 PASSED tests/test_geom.py::test_same_genome_renders_identical_png_bytes[full] (1.6 s)
+- 03:58:40 PASSED tests/test_geom.py::test_one_stl_is_written_per_part[full] (0.0 s)
+- 03:58:40 PASSED tests/test_geom.py::test_written_stls_are_watertight[full] (0.1 s)
+- 04:05:16 PASSED tests/test_geom.py::test_tessellated_volumes_match_the_analytic_shapes[small_boxes-full-surface] (5.3 s)
+- 04:05:21 PASSED tests/test_geom.py::test_tessellated_volumes_match_the_analytic_shapes[small_boxes-full-body] (5.4 s)
+- 04:05:21 SKIPPED tests/test_geom.py::test_tessellated_volumes_match_the_analytic_shapes[small_boxes-smoke-surface] (0.0 s)
+- 04:05:21 SKIPPED tests/test_geom.py::test_tessellated_volumes_match_the_analytic_shapes[small_boxes-smoke-body] (0.0 s)
+
+## run 2026-11-29 04:05:25: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_hook.py
+
+## run 2026-11-29 04:05:29: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_internals.py
+- 04:19:02 PASSED tests/test_internals.py::test_random_designs_always_get_a_complete_internals_list[stub-full] (0.0 s)
+- 04:19:02 PASSED tests/test_internals.py::test_random_designs_keep_internals_contained_at_the_cad_success_rate[stub-full] (0.2 s)
+- 04:25:33 PASSED tests/test_internals.py::test_random_designs_always_get_a_complete_internals_list[small_boxes-full] (0.0 s)
+- 04:25:33 PASSED tests/test_internals.py::test_random_designs_keep_internals_contained_at_the_cad_success_rate[small_boxes-full] (0.2 s)
+
+## run 2026-11-29 04:25:38: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_invariants.py
+- 04:38:32 PASSED tests/test_invariants.py::test_brief_exercises_its_box_host[stub-full] (0.0 s)
+- 04:39:46 PASSED tests/test_invariants.py::test_part_points_are_mirror_symmetric_about_y0[stub-full] (74.1 s)
+- 04:39:47 PASSED tests/test_invariants.py::test_whole_root_chord_lies_on_its_host[stub-full] (0.8 s)
+- 04:39:47 PASSED tests/test_invariants.py::test_similar_cant_roots_on_one_host_keep_the_separation_gap[stub-full] (0.0 s)
+- 04:39:47 PASSED tests/test_invariants.py::test_pods_sit_on_surface0[stub-full] (0.3 s)
+- 04:39:49 PASSED tests/test_invariants.py::test_propellers_attach_to_their_host_end[stub-full] (1.5 s)
+- 04:39:49 PASSED tests/test_invariants.py::test_projected_area_equals_required_area[stub-full] (0.0 s)
+- 04:39:49 PASSED tests/test_invariants.py::test_span_stays_within_limit[stub-full] (0.0 s)
+- 04:39:49 PASSED tests/test_invariants.py::test_fins_stay_within_the_area_and_height_caps[stub-full] (0.0 s)
+- 04:39:49 PASSED tests/test_invariants.py::test_no_outer_panel_is_taller_than_the_cap[stub-full] (0.0 s)
+- 04:39:49 PASSED tests/test_invariants.py::test_the_outer_panel_cap_binds_on_steep_and_shallow_panels[stub-full] (0.0 s)
+- 04:39:49 PASSED tests/test_invariants.py::test_a_capped_design_has_a_fin_at_a_cap[stub-full] (0.0 s)
+- 04:39:49 PASSED tests/test_invariants.py::test_surface0_is_always_present[stub-full] (0.0 s)
+- 04:39:49 PASSED tests/test_invariants.py::test_no_surface_is_below_min_area_share[stub-full] (0.0 s)
+- 04:39:49 PASSED tests/test_invariants.py::test_every_design_carries_the_three_boxes[stub-full] (0.0 s)
+- 04:39:50 PASSED tests/test_invariants.py::test_body_hosted_boxes_fit_inside_their_body[stub-full] (0.8 s)
+- 04:39:50 PASSED tests/test_invariants.py::test_spar_is_largest_tube_fitting_the_whole_spar_line[stub-full] (0.0 s)
+- 04:39:50 PASSED tests/test_invariants.py::test_tip_joins_share_tip_point_and_chord[stub-full] (0.0 s)
+- 04:39:50 PASSED tests/test_invariants.py::test_style_family_is_respected[stub-full] (0.2 s)
+- 04:39:50 PASSED tests/test_invariants.py::test_joined_surfaces_keep_the_join_style[stub-full] (0.0 s)
+- 04:41:24 PASSED tests/test_invariants.py::test_decode_is_deterministic[full-stub] (94.5 s)
+- 04:47:36 PASSED tests/test_invariants.py::test_brief_exercises_its_box_host[small_boxes-full] (0.0 s)
+- 04:47:53 PASSED tests/test_invariants.py::test_part_points_are_mirror_symmetric_about_y0[small_boxes-full] (16.7 s)
+- 04:47:53 PASSED tests/test_invariants.py::test_whole_root_chord_lies_on_its_host[small_boxes-full] (0.3 s)
+- 04:47:53 PASSED tests/test_invariants.py::test_similar_cant_roots_on_one_host_keep_the_separation_gap[small_boxes-full] (0.0 s)
+- 04:47:53 PASSED tests/test_invariants.py::test_pods_sit_on_surface0[small_boxes-full] (0.1 s)
+- 04:47:54 PASSED tests/test_invariants.py::test_propellers_attach_to_their_host_end[small_boxes-full] (0.8 s)
+- 04:47:54 PASSED tests/test_invariants.py::test_projected_area_equals_required_area[small_boxes-full] (0.0 s)
+- 04:47:54 PASSED tests/test_invariants.py::test_span_stays_within_limit[small_boxes-full] (0.0 s)
+- 04:47:54 PASSED tests/test_invariants.py::test_fins_stay_within_the_area_and_height_caps[small_boxes-full] (0.0 s)
+- 04:47:54 PASSED tests/test_invariants.py::test_no_outer_panel_is_taller_than_the_cap[small_boxes-full] (0.0 s)
+- 04:47:54 PASSED tests/test_invariants.py::test_the_outer_panel_cap_binds_on_steep_and_shallow_panels[small_boxes-full] (0.0 s)
+- 04:47:54 PASSED tests/test_invariants.py::test_a_capped_design_has_a_fin_at_a_cap[small_boxes-full] (0.0 s)
+- 04:47:54 PASSED tests/test_invariants.py::test_surface0_is_always_present[small_boxes-full] (0.0 s)
+- 04:47:54 PASSED tests/test_invariants.py::test_no_surface_is_below_min_area_share[small_boxes-full] (0.0 s)
+- 04:47:54 PASSED tests/test_invariants.py::test_every_design_carries_the_three_boxes[small_boxes-full] (0.0 s)
+- 04:47:54 PASSED tests/test_invariants.py::test_body_hosted_boxes_fit_inside_their_body[small_boxes-full] (0.3 s)
+- 04:47:54 PASSED tests/test_invariants.py::test_spar_is_largest_tube_fitting_the_whole_spar_line[small_boxes-full] (0.0 s)
+- 04:47:54 PASSED tests/test_invariants.py::test_tip_joins_share_tip_point_and_chord[small_boxes-full] (0.0 s)
+- 04:47:55 PASSED tests/test_invariants.py::test_style_family_is_respected[small_boxes-full] (0.1 s)
+- 04:47:55 PASSED tests/test_invariants.py::test_joined_surfaces_keep_the_join_style[small_boxes-full] (0.0 s)
+- 04:49:40 PASSED tests/test_invariants.py::test_decode_is_deterministic[full-small_boxes] (105.1 s)
+
+## run 2026-11-29 04:49:43: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_join_gap.py
+- 05:02:47 PASSED tests/test_join_gap.py::test_the_vlm_gap_pulls_each_joined_tip_inboard_by_the_gap_share_of_its_last_panel[full] (0.0 s)
+- 05:02:47 PASSED tests/test_join_gap.py::test_the_design_itself_keeps_the_shared_tip[full] (0.0 s)
+
+## run 2026-11-29 05:02:51: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_mass.py
+- 05:15:44 PASSED tests/test_mass.py::test_every_component_has_a_positive_mass[full] (0.0 s)
+- 05:15:44 PASSED tests/test_mass.py::test_cg_range_has_the_fore_cg_ahead_of_the_aft_cg[full] (0.0 s)
+- 05:15:44 PASSED tests/test_mass.py::test_moving_the_battery_aft_moves_the_cg_aft[full] (0.0 s)
+
+## run 2026-11-29 05:15:47: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_models.py
+
+## run 2026-11-29 05:15:50: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_new_genes.py
+- 05:16:02 PASSED tests/test_new_genes.py::test_the_wing_root_layout_holds_the_boxes_in_the_wing_when_they_fit_and_in_the_body_else[full-stub] (0.1 s)
+- 05:28:57 PASSED tests/test_new_genes.py::test_the_wing_root_layout_on_the_99_gene_population[full-stub] (0.1 s)
+- 05:31:15 PASSED tests/test_new_genes.py::test_the_wing_root_layout_holds_the_boxes_in_the_wing_or_the_body_with_faceted_bodies[full-stub] (137.6 s)
+- 05:31:15 PASSED tests/test_new_genes.py::test_the_decoded_design_records_its_layout_label[full] (0.1 s)
+- 05:31:15 PASSED tests/test_new_genes.py::test_some_random_genome_decodes_to_each_layout_by_its_geometry[full-free] (0.1 s)
+- 05:31:15 PASSED tests/test_new_genes.py::test_some_random_genome_decodes_to_each_layout_by_its_geometry[full-conventional] (0.1 s)
+- 05:31:15 PASSED tests/test_new_genes.py::test_some_random_genome_decodes_to_each_layout_by_its_geometry[full-canard] (0.1 s)
+- 05:31:15 PASSED tests/test_new_genes.py::test_some_random_genome_decodes_to_each_layout_by_its_geometry[full-tandem] (0.1 s)
+- 05:31:15 PASSED tests/test_new_genes.py::test_some_random_genome_decodes_to_each_layout_by_its_geometry[full-three_surface] (0.1 s)
+- 05:31:15 PASSED tests/test_new_genes.py::test_some_random_genome_decodes_to_each_layout_by_its_geometry[full-flying_wing] (0.1 s)
+- 05:31:15 PASSED tests/test_new_genes.py::test_some_random_genome_decodes_to_each_layout_by_its_geometry[full-joined] (0.1 s)
+- 05:31:15 PASSED tests/test_new_genes.py::test_no_design_has_less_than_the_stall_area[full] (0.0 s)
+- 05:31:21 PASSED tests/test_new_genes.py::test_the_wing_root_layout_holds_the_boxes_in_the_wing_when_they_fit_and_in_the_body_else[full-small_boxes] (0.0 s)
+- 05:37:36 PASSED tests/test_new_genes.py::test_the_wing_root_layout_on_the_99_gene_population[full-small_boxes] (0.0 s)
+- 05:39:56 PASSED tests/test_new_genes.py::test_the_wing_root_layout_holds_the_boxes_in_the_wing_or_the_body_with_faceted_bodies[full-small_boxes] (140.8 s)
+
+## run 2026-11-29 05:40:27: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_panels_layout.py
+
+## run 2026-11-29 05:40:31: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_physics_cli.py
+- 05:41:04 PASSED tests/test_physics_cli.py::test_check_writes_check_json_and_passes_the_conventional_at_tier_2 (1.9 s)
+- 05:41:05 PASSED tests/test_physics_cli.py::test_derive_writes_requirements_json (0.3 s)
+
+## run 2026-11-29 05:41:09: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_planar_gate_u3.py
+
+## run 2026-11-29 05:41:15: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_randomness.py
+- 06:01:49 FAILED tests/test_randomness.py::test_search_without_a_seed_records_it_and_replays_byte_for_byte (1219.4 s)
+- 06:11:33 PASSED tests/test_randomness.py::test_a_seed_beyond_64_bits_survives_the_run_and_the_json (584.1 s)
+
+## run 2026-11-29 06:11:37: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_rules.py
+
+## run 2026-11-29 06:11:40: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_search.py
+- 06:11:45 SKIPPED tests/test_search.py::test_injected_failures_never_crash_and_end_in_a_flagged_fallback[smoke] (0.0 s)
+- 06:25:21 PASSED tests/test_search.py::test_injected_failures_never_crash_and_end_in_a_flagged_fallback[full] (21.8 s)
+- 06:26:42 PASSED tests/test_search.py::test_pool_and_inline_evaluation_agree (73.2 s)
+
+## run 2026-11-29 06:41:45: pytest -q -x --tb=short -p no:cacheprovider tests/test_controls_resolve.py
+- 06:41:45 PASSED tests/test_controls_resolve.py::test_every_control_has_a_row_with_a_source (0.2 s)
+- 06:41:45 PASSED tests/test_controls_resolve.py::test_no_controls_means_full_ranges_and_the_old_knobs (0.0 s)
+- 06:41:45 PASSED tests/test_controls_resolve.py::test_a_typed_value_beats_randomness (0.0 s)
+- 06:41:45 PASSED tests/test_controls_resolve.py::test_a_user_tag_is_reported_as_user (0.0 s)
+- 06:41:45 PASSED tests/test_controls_resolve.py::test_alienness_beats_randomness_and_a_typed_value_beats_alienness (0.0 s)
+- 06:41:45 PASSED tests/test_controls_resolve.py::test_the_budget_flag_is_a_user_value_over_the_brief (0.0 s)
+- 06:41:45 PASSED tests/test_controls_resolve.py::test_the_randomness_flag_is_a_user_value (0.0 s)
+- 06:41:46 PASSED tests/test_controls_resolve.py::test_a_band_bottom_above_the_top_is_refused (0.0 s)
+- 06:41:46 PASSED tests/test_controls_resolve.py::test_a_range_for_a_one_value_knob_is_refused (0.0 s)
+- 06:41:46 PASSED tests/test_controls_resolve.py::test_pending_controls_are_accepted_and_noted (0.0 s)
+- 06:41:46 PASSED tests/test_controls_resolve.py::test_gene_controls_become_bounds (0.0 s)
+- 06:41:46 PASSED tests/test_controls_resolve.py::test_the_bomb_cap_is_a_control_with_a_ceiling_never_off (0.0 s)
+
+## run 2026-11-29 06:42:03: pytest -q -x --tb=short -p no:cacheprovider tests/test_controls_resolve.py
+- 06:42:03 PASSED tests/test_controls_resolve.py::test_every_control_has_a_row_with_a_source (0.2 s)
+- 06:42:04 PASSED tests/test_controls_resolve.py::test_no_controls_means_full_ranges_and_the_old_knobs (0.0 s)
+- 06:42:04 PASSED tests/test_controls_resolve.py::test_a_typed_value_beats_randomness (0.0 s)
+- 06:42:04 PASSED tests/test_controls_resolve.py::test_a_user_tag_is_reported_as_user (0.0 s)
+- 06:42:04 PASSED tests/test_controls_resolve.py::test_alienness_beats_randomness_and_a_typed_value_beats_alienness (0.0 s)
+- 06:42:04 PASSED tests/test_controls_resolve.py::test_the_budget_flag_is_a_user_value_over_the_brief (0.0 s)
+- 06:42:04 PASSED tests/test_controls_resolve.py::test_the_randomness_flag_is_a_user_value (0.0 s)
+- 06:42:04 PASSED tests/test_controls_resolve.py::test_a_band_bottom_above_the_top_is_refused (0.0 s)
+- 06:42:04 PASSED tests/test_controls_resolve.py::test_a_range_for_a_one_value_knob_is_refused (0.0 s)
+- 06:42:04 PASSED tests/test_controls_resolve.py::test_pending_controls_are_accepted_and_noted (0.0 s)
+- 06:42:04 PASSED tests/test_controls_resolve.py::test_gene_controls_become_bounds (0.0 s)
+- 06:42:04 PASSED tests/test_controls_resolve.py::test_the_bomb_cap_is_a_control_with_a_ceiling_never_off (0.0 s)
+- 06:42:04 PASSED tests/test_controls_resolve.py::test_a_flag_that_repeats_the_value_in_force_is_not_a_user_override (0.0 s)
+- 06:44:51 PASSED tests/test_search.py::test_same_seed_history_and_brief_give_identical_finalists (1088.8 s)
+- 07:50:14 PASSED tests/test_search.py::test_chained_runs_give_tier2_passing_winners_beyond_d_min (3923.2 s)
+
+## run 2026-11-29 07:50:29: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_smoke.py
+
+## run 2026-11-29 07:50:32: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_style.py
+- 08:03:31 PASSED tests/test_style.py::test_features_are_finite_on_every_design[stub-full] (0.3 s)
+- 08:09:45 PASSED tests/test_style.py::test_features_are_finite_on_every_design[small_boxes-full] (0.1 s)
+- 08:09:46 PASSED tests/test_style.py::test_removing_fin_surfaces_leaves_features_unchanged[full] (0.5 s)
+- 08:09:46 PASSED tests/test_style.py::test_fin_terms_are_zero_without_fin_panels[full] (0.1 s)
+- 08:09:46 PASSED tests/test_style.py::test_packaged_model_scores_inside_unit_interval[full] (0.1 s)
+
+## run 2026-11-29 08:09:49: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_tune.py
+- 08:10:15 SKIPPED tests/test_tune.py::test_cli_tune_style_recovers_weights_and_is_deterministic[smoke] (0.0 s)
+- 08:34:16 PASSED tests/test_tune.py::test_cli_tune_style_recovers_weights_and_is_deterministic[full] (644.7 s)
+
+## run 2026-11-29 08:34:21: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_u2_followups.py
+
+## run 2026-11-29 08:34:36: pytest -q --tb=short -p no:cacheprovider -m slow tests/test_randomness.py
+- 08:57:46 PASSED tests/test_randomness.py::test_search_without_a_seed_records_it_and_replays_byte_for_byte (1376.9 s)
+- 09:07:38 PASSED tests/test_randomness.py::test_a_seed_beyond_64_bits_survives_the_run_and_the_json (591.9 s)
+
+## U5 final (2026-11-29)
+- Fast suite: 503 passed, 1 skipped, 0 failed (before the last resolve.py fix). Slow suite file by file: all passed; test_randomness replay failed once (flag source in finalists.json), fixed in resolve.py, re-run 2 passed (33 min). Details in CHANGELOG [U5].
