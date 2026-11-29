@@ -3,6 +3,7 @@
 import numpy as np
 
 from aeroforge.constants import number
+from aeroforge.vec3 import cross3
 
 
 class FacetError(ValueError):
@@ -11,7 +12,7 @@ class FacetError(ValueError):
 
 def _supports(plane: np.ndarray, others: np.ndarray) -> bool:
     """All others lie on one side of the plane through the three points (a hull facet)."""
-    n = np.cross(plane[1] - plane[0], plane[2] - plane[0])
+    n = cross3(plane[1] - plane[0], plane[2] - plane[0])
     length = float(np.linalg.norm(n))
     if length == 0.0:
         return False
@@ -37,7 +38,7 @@ def end_faces(ring: np.ndarray, apex: np.ndarray) -> list[tuple[int, ...]]:
     for a in range(k):
         b = (a + 1) % k
         edge = pts[b] - pts[a]
-        if np.linalg.norm(np.cross(edge, axis)) <= tol * np.linalg.norm(axis):
+        if np.linalg.norm(cross3(edge, axis)) <= tol * np.linalg.norm(axis):
             kinds.append("Q")
             faces.append((a, b, k + 1, k) if edge @ axis > 0 else (a, b, k, k + 1))
             continue

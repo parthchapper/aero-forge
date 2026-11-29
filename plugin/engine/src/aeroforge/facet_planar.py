@@ -16,6 +16,7 @@ from aeroforge.constants import number
 from aeroforge.facet_pieces import pieces
 from aeroforge.facet_query import planarity_m
 from aeroforge.models import Polyhedron
+from aeroforge.vec3 import cross3, next_row
 
 NEWTON_STEPS = 15
 MAX_TRIES = 12  # greedy merge attempts after the all-at-once attempt failed (bounds the cost)
@@ -42,7 +43,7 @@ def _det(p: np.ndarray) -> float:
 
 def _height(p: np.ndarray) -> float:
     """Distance of p[3] from the plane of p[0..2] [m]."""
-    n = np.cross(p[1] - p[0], p[2] - p[0])
+    n = cross3(p[1] - p[0], p[2] - p[0])
     length = float(np.linalg.norm(n))
     return abs(_det(p)) / length if length > 0.0 else 0.0
 
@@ -61,7 +62,7 @@ def _residual_jacobian(x: np.ndarray, tet: list[tuple[int, ...]]) -> tuple[np.nd
     v = x.reshape(-1, 3)
     idx = np.asarray(tet, dtype=int).reshape(-1, 4)
     a, b, c = (v[idx[:, k]] - v[idx[:, 0]] for k in (1, 2, 3))
-    g1, g2, g3 = np.cross(b, c), np.cross(c, a), np.cross(a, b)
+    g1, g2, g3 = cross3(b, c), cross3(c, a), cross3(a, b)
     res = (a * g1).sum(axis=1)
     jac = np.zeros((len(idx), len(v), 3))
     rows = np.arange(len(idx))
@@ -99,7 +100,7 @@ def _solve(v: np.ndarray, tet: list[tuple[int, ...]], fixed: np.ndarray) -> np.n
 
 
 def _normal(p: np.ndarray) -> np.ndarray:
-    n = np.cross(p[1] - p[0], p[2] - p[0])
+    n = cross3(p[1] - p[0], p[2] - p[0])
     return n / np.linalg.norm(n)
 
 
@@ -149,7 +150,7 @@ def planarize(
 
 def _newell(p: np.ndarray) -> np.ndarray:
     """Unscaled normal of the polygon p (n, 3): its length is twice the area."""
-    return np.cross(p, np.roll(p, -1, axis=0)).sum(axis=0)
+    return cross3(p, next_row(p)).sum(axis=0)
 
 
 def _crosses(a: np.ndarray, b: np.ndarray, c: np.ndarray, d: np.ndarray) -> bool:
@@ -165,7 +166,7 @@ def _bowtie(p: np.ndarray) -> bool:
     """The corners p (4, 3) of a planar quad run in a figure of eight: opposite edges cross."""
     n = _newell(p)
     e1 = (p[1] - p[0]) / np.linalg.norm(p[1] - p[0])
-    e2 = np.cross(n / np.linalg.norm(n), e1)
+    e2 = cross3(n / np.linalg.norm(n), e1)
     xy = np.stack([(p - p[0]) @ e1, (p - p[0]) @ e2], axis=1)
     return _crosses(xy[0], xy[1], xy[2], xy[3]) or _crosses(xy[1], xy[2], xy[3], xy[0])
 
@@ -196,7 +197,7 @@ def _face_normals(poly: Polyhedron) -> np.ndarray:
     out = []
     for face in poly.faces:
         p = v[list(face)]
-        out.append(np.cross(p, np.roll(p, -1, axis=0)).sum(axis=0))
+        out.append(cross3(p, next_row(p)).sum(axis=0))
     return np.array(out)
 
 
@@ -228,7 +229,7 @@ def _basis(v: np.ndarray, loop: tuple[int, ...]) -> tuple[int, int, int]:
     i0 = 0
     i1 = int(np.argmax(np.linalg.norm(pts - pts[i0], axis=1)))
     d = pts[i1] - pts[i0]
-    i2 = int(np.argmax(np.linalg.norm(np.cross(pts - pts[i0], d / np.linalg.norm(d)), axis=1)))
+    i2 = int(np.argmax(np.linalg.norm(cross3(pts - pts[i0], d / np.linalg.norm(d)), axis=1)))
     return loop[i0], loop[i1], loop[i2]
 
 

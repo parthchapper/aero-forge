@@ -5,6 +5,7 @@ import numpy as np
 
 from aeroforge.facet_query import _hull_2d, slice_points, slice_section
 from aeroforge.models import Polyhedron
+from aeroforge.vec3 import next_row
 
 
 def largest_section_half_extents_m(poly: Polyhedron) -> tuple[float, float]:
@@ -40,7 +41,7 @@ def inradius_on_axis_m(poly: Polyhedron, x_m: float) -> float:
     if len(hull) < 3:
         return 0.0
     centre = np.array([0.0, (pts[:, 1].max() + pts[:, 1].min()) / 2.0])
-    edge = np.roll(hull, -1, axis=0) - hull
+    edge = next_row(hull) - hull
     rel = centre - hull
     dist = np.abs(edge[:, 0] * rel[:, 1] - edge[:, 1] * rel[:, 0]) / np.linalg.norm(edge, axis=1)
     return float(dist.min())

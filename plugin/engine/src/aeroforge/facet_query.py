@@ -9,13 +9,14 @@ import numpy as np
 from aeroforge.constants import number
 from aeroforge.facet_ends import FacetError
 from aeroforge.models import Polyhedron
+from aeroforge.vec3 import cross3, next_row
 
 ASB_AREA_POWER = 1.8717618013591173  # aerosandbox FuselageXSec.xsec_area: area = w h / (s^-p + 1)
 
 
 def _normal(points: np.ndarray) -> np.ndarray:
     """Unit Newell normal of a polygon loop (outward for the loop order of a polyhedron face)."""
-    n = np.cross(points, np.roll(points, -1, axis=0)).sum(axis=0)
+    n = cross3(points, next_row(points)).sum(axis=0)
     return n / np.linalg.norm(n)
 
 
@@ -209,7 +210,7 @@ def _face_vectors(poly: Polyhedron) -> np.ndarray:
     """Area vector of every face (Newell: the sum of its fan triangles' cross products over 2), so
     a concave planar face counts its true area, not the sum of absolute triangle areas."""
     tris, owner = _triangles(poly)
-    cross = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]) / 2.0
+    cross = cross3(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]) / 2.0
     return np.stack(
         [np.bincount(owner, weights=cross[:, k], minlength=len(poly.faces)) for k in range(3)],
         axis=1,
@@ -232,7 +233,7 @@ def area_centroid_m(poly: Polyhedron) -> np.ndarray:
     tris, owner = _triangles(poly)
     vec = _face_vectors(poly)
     unit = vec / np.maximum(np.linalg.norm(vec, axis=1, keepdims=True), np.finfo(float).tiny)
-    cross = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]) / 2.0
+    cross = cross3(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]) / 2.0
     area = np.einsum("ij,ij->i", cross, unit[owner])  # signed: a concave face's overlap cancels
     return (area[:, None] * tris.mean(axis=1)).sum(axis=0) / area.sum()
 
@@ -240,7 +241,7 @@ def area_centroid_m(poly: Polyhedron) -> np.ndarray:
 def volume_m3(poly: Polyhedron) -> float:
     """Exact enclosed volume [m^3] (divergence theorem over the outward fan triangles)."""
     t, _ = _triangles(poly)
-    return float(np.einsum("ij,ij->i", t[:, 0], np.cross(t[:, 1], t[:, 2])).sum() / 6.0)
+    return float(np.einsum("ij,ij->i", t[:, 0], cross3(t[:, 1], t[:, 2])).sum() / 6.0)
 
 
 def _edges(poly: Polyhedron) -> np.ndarray:
