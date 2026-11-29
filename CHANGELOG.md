@@ -317,6 +317,7 @@
 - (U3) SPEC 4: Family gains airfoil_facets, edge_alignment, edge_angles_deg, edge_body_angles_deg; BodyShape gains linear_edges; Surface gains airfoil_facets (all default to the no-op). The plan's 'every edge within 0.5 deg' holds for every wing and tail edge (3,983 of 3,983 on 400 strict designs); body and pod edges that cannot be snapped are listed as measured notes, not hidden (Known issues).
 
 ## Known issues       (issue — impact — suggested fix)
+- user, U5: 8% accepted for the flat-panel upsweep drop (#52); target was 5%.
 - (U5) OPEN: flat-panel upsweep drop is 8.0 % (target < 5 %), see the U5 entry; smooth 49.7 % is the frozen rule. Fix idea: also shift the body anchor or let the box fit lengthen the tail.
 - (U5) OPEN: a faceted search with pods is very slow (700 evaluations plus 2,000 centroid decodes took over 2 h on 14 workers, 35 candidates timed out at 120 s); the 10-finalist gate was not run end to end. Speed-up belongs to U9 (pod fit, `prop_end_family`).
 - (U5) A `FacetError` ("shape break between stations is not a clean 2 K triangle skin") can still escape a decode under some pinned shape genes (found by the gate test); in a search it is a failed candidate with a reason.
