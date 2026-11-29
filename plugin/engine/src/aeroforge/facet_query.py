@@ -251,13 +251,25 @@ def _edges(poly: Polyhedron) -> np.ndarray:
     return np.array(sorted(pairs))
 
 
+@lru_cache(maxsize=256)
+def _edge_ends(
+    vertices: tuple[tuple[float, float, float], ...], faces: tuple[tuple[int, ...], ...]
+) -> tuple[float, float, np.ndarray, np.ndarray]:
+    """x range and the two end-point arrays (E, 3) of every edge of a polyhedron, cached: a plate
+    scan or a section sweep slices the same body hundreds of times. Read-only arrays."""
+    v = np.asarray(vertices)
+    ends = _edges(Polyhedron(vertices_m=vertices, faces=faces)).T
+    a, b = v[ends[0]], v[ends[1]]
+    a.flags.writeable = b.flags.writeable = False
+    return float(v[:, 0].min()), float(v[:, 0].max()), a, b
+
+
 def slice_points(poly: Polyhedron, x_m: float) -> np.ndarray:
     """(y, z) points [m] where the polyhedron's edges meet the plane x = x_m (body frame); the
     cross-section is their convex hull (sections are convex, SPEC §5)."""
     tol = number("facet_geom_tol_m")
-    v = np.asarray(poly.vertices_m)
-    x_m = float(np.clip(x_m, v[:, 0].min(), v[:, 0].max()))
-    a, b = (v[c] for c in _edges(poly).T)
+    x_lo, x_hi, a, b = _edge_ends(poly.vertices_m, poly.faces)
+    x_m = float(np.clip(x_m, x_lo, x_hi))
     flat = np.abs(a[:, 0] - x_m) + np.abs(b[:, 0] - x_m) <= 2.0 * tol
     cross = ((a[:, 0] - x_m) * (b[:, 0] - x_m) <= 0.0) & (np.abs(a[:, 0] - b[:, 0]) > tol)
     dx = np.where(cross, b[:, 0] - a[:, 0], 1.0)
