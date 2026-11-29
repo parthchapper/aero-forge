@@ -9,13 +9,14 @@ import numpy as np
 from aeroforge.constants import number
 from aeroforge.facet_ends import FacetError
 from aeroforge.models import Polyhedron
+from aeroforge.vec3 import cross3, next_row
 
 ASB_AREA_POWER = 1.8717618013591173  # aerosandbox FuselageXSec.xsec_area: area = w h / (s^-p + 1)
 
 
 def _normal(points: np.ndarray) -> np.ndarray:
     """Unit Newell normal of a polygon loop (outward for the loop order of a polyhedron face)."""
-    n = np.cross(points, np.roll(points, -1, axis=0)).sum(axis=0)
+    n = cross3(points, next_row(points)).sum(axis=0)
     return n / np.linalg.norm(n)
 
 
@@ -95,9 +96,17 @@ def axis_half_height_m(poly: Polyhedron, x_lo_m: float, x_hi_m: float) -> float:
 
 def planarity_m(poly: Polyhedron) -> float:
     """Largest distance [m] of any face vertex from its face's plane (SPEC §5 invariant 11)."""
-    v = np.asarray(poly.vertices_m)
+    return _planarity(poly.vertices_m, poly.faces)
+
+
+@lru_cache(maxsize=512)
+def _planarity(
+    vertices: tuple[tuple[float, float, float], ...], faces: tuple[tuple[int, ...], ...]
+) -> float:
+    """planarity_m of a polyhedron's data, cached: every body build re-checks the same solid."""
+    v = np.asarray(vertices)
     worst = 0.0
-    for face in poly.faces:
+    for face in faces:
         p = v[list(face)]
         worst = max(worst, float(np.abs((p - p[0]) @ _normal(p)).max()))
     return worst
@@ -114,13 +123,18 @@ def check_invariants(poly: Polyhedron, length_m: float) -> None:
 
 def is_closed(poly: Polyhedron) -> bool:
     """Every edge shared by exactly two faces and V - E + F = 2 (SPEC §5 invariant 12)."""
+    return _closed(len(poly.vertices_m), poly.faces)
+
+
+@lru_cache(maxsize=512)
+def _closed(n_vertices: int, faces: tuple[tuple[int, ...], ...]) -> bool:
+    """is_closed of a polyhedron's topology, cached (it does not depend on the coordinates)."""
     edges: dict[tuple[int, int], int] = {}
-    for face in poly.faces:
+    for face in faces:
         for a, b in zip(face, face[1:] + face[:1], strict=True):
             key = (min(a, b), max(a, b))
             edges[key] = edges.get(key, 0) + 1
-    v = len(poly.vertices_m)
-    return all(n == 2 for n in edges.values()) and v - len(edges) + len(poly.faces) == 2
+    return all(n == 2 for n in edges.values()) and n_vertices - len(edges) + len(faces) == 2
 
 
 def _split_long_edges(tris: np.ndarray, spacing_m: float) -> np.ndarray:
@@ -209,7 +223,7 @@ def _face_vectors(poly: Polyhedron) -> np.ndarray:
     """Area vector of every face (Newell: the sum of its fan triangles' cross products over 2), so
     a concave planar face counts its true area, not the sum of absolute triangle areas."""
     tris, owner = _triangles(poly)
-    cross = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]) / 2.0
+    cross = cross3(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]) / 2.0
     return np.stack(
         [np.bincount(owner, weights=cross[:, k], minlength=len(poly.faces)) for k in range(3)],
         axis=1,
@@ -232,7 +246,7 @@ def area_centroid_m(poly: Polyhedron) -> np.ndarray:
     tris, owner = _triangles(poly)
     vec = _face_vectors(poly)
     unit = vec / np.maximum(np.linalg.norm(vec, axis=1, keepdims=True), np.finfo(float).tiny)
-    cross = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]) / 2.0
+    cross = cross3(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]) / 2.0
     area = np.einsum("ij,ij->i", cross, unit[owner])  # signed: a concave face's overlap cancels
     return (area[:, None] * tris.mean(axis=1)).sum(axis=0) / area.sum()
 
@@ -240,7 +254,7 @@ def area_centroid_m(poly: Polyhedron) -> np.ndarray:
 def volume_m3(poly: Polyhedron) -> float:
     """Exact enclosed volume [m^3] (divergence theorem over the outward fan triangles)."""
     t, _ = _triangles(poly)
-    return float(np.einsum("ij,ij->i", t[:, 0], np.cross(t[:, 1], t[:, 2])).sum() / 6.0)
+    return float(np.einsum("ij,ij->i", t[:, 0], cross3(t[:, 1], t[:, 2])).sum() / 6.0)
 
 
 def _edges(poly: Polyhedron) -> np.ndarray:
@@ -251,13 +265,25 @@ def _edges(poly: Polyhedron) -> np.ndarray:
     return np.array(sorted(pairs))
 
 
+@lru_cache(maxsize=256)
+def _edge_ends(
+    vertices: tuple[tuple[float, float, float], ...], faces: tuple[tuple[int, ...], ...]
+) -> tuple[float, float, np.ndarray, np.ndarray]:
+    """x range and the two end-point arrays (E, 3) of every edge of a polyhedron, cached: a plate
+    scan or a section sweep slices the same body hundreds of times. Read-only arrays."""
+    v = np.asarray(vertices)
+    ends = _edges(Polyhedron(vertices_m=vertices, faces=faces)).T
+    a, b = v[ends[0]], v[ends[1]]
+    a.flags.writeable = b.flags.writeable = False
+    return float(v[:, 0].min()), float(v[:, 0].max()), a, b
+
+
 def slice_points(poly: Polyhedron, x_m: float) -> np.ndarray:
     """(y, z) points [m] where the polyhedron's edges meet the plane x = x_m (body frame); the
     cross-section is their convex hull (sections are convex, SPEC §5)."""
     tol = number("facet_geom_tol_m")
-    v = np.asarray(poly.vertices_m)
-    x_m = float(np.clip(x_m, v[:, 0].min(), v[:, 0].max()))
-    a, b = (v[c] for c in _edges(poly).T)
+    x_lo, x_hi, a, b = _edge_ends(poly.vertices_m, poly.faces)
+    x_m = float(np.clip(x_m, x_lo, x_hi))
     flat = np.abs(a[:, 0] - x_m) + np.abs(b[:, 0] - x_m) <= 2.0 * tol
     cross = ((a[:, 0] - x_m) * (b[:, 0] - x_m) <= 0.0) & (np.abs(a[:, 0] - b[:, 0]) > tol)
     dx = np.where(cross, b[:, 0] - a[:, 0], 1.0)

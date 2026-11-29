@@ -15,11 +15,12 @@ from aeroforge.facet_planar import Planar, _normal, planarisation_holds, planari
 from aeroforge.facet_query import volume_m3
 from aeroforge.models import Polyhedron, Surface
 from aeroforge.shapes import section_outline
+from aeroforge.vec3 import cross3
 
 
 def _flat(p: np.ndarray) -> bool:
     """The four corners p (4, 3) lie in one plane, within facet_geom_tol_m."""
-    n = np.cross(p[1] - p[0], p[2] - p[0])
+    n = cross3(p[1] - p[0], p[2] - p[0])
     length = float(np.linalg.norm(n))
     if length == 0.0:
         return False

@@ -1,6 +1,7 @@
 """Body models for the layout: the tail-end size both body kinds share and the flat-panel body."""
 
 from collections.abc import Callable
+from functools import lru_cache
 
 import numpy as np
 
@@ -8,7 +9,7 @@ from aeroforge.constants import number, numbers
 from aeroforge.facet_metrics import inradius_on_axis_m
 from aeroforge.facet_query import check_invariants
 from aeroforge.facets import facet_body
-from aeroforge.models import Body, Family
+from aeroforge.models import Body, Family, Polyhedron
 from aeroforge.shapes import axis_z_at_x
 
 
@@ -48,6 +49,15 @@ def faceted_body(
 
 
 def _plate_scan(body: Body, diameter_m: float, pusher: bool) -> tuple[float, float, float]:
+    """_scan of the body's polyhedron (plate_fits and firewall_attach ask for the same scan)."""
+    assert body.facets is not None
+    return _scan(body.facets, body.length_m, diameter_m, pusher)
+
+
+@lru_cache(maxsize=512)
+def _scan(
+    facets: Polyhedron, length_m: float, diameter_m: float, pusher: bool
+) -> tuple[float, float, float]:
     """(attach x [body frame], widest plate inradius [m], target inradius [m]) for a motor on a
     flat-panel host: the first place from the end (k = 0) where a plate of at least
     mount_plate_min_frac of its full radius fits, else the place with the widest plate (searched
@@ -56,7 +66,7 @@ def _plate_scan(body: Body, diameter_m: float, pusher: bool) -> tuple[float, flo
     target = number("mount_plate_min_frac") * number("mount_plate_radius_frac") * diameter_m
     target *= 1.0 + number("mount_plate_fit_margin_frac")
     back = number("mount_plate_inset_m") + number("mount_plate_thickness_m") / 2.0
-    length = body.length_m
+    length = length_m
     steps = int(number("mount_slide_steps"))
     reach = number("mount_slide_body_frac") * length
     sign = -1.0 if pusher else 1.0  # plate centre moves forward from a tail end, aft from a nose
@@ -64,7 +74,7 @@ def _plate_scan(body: Body, diameter_m: float, pusher: bool) -> tuple[float, flo
     best_x, best_r = first, -1.0
     for k in range(steps + 1):
         x = first + sign * reach * k / steps  # plate centre, body frame
-        r = inradius_on_axis_m(body.facets, x)
+        r = inradius_on_axis_m(facets, x)
         if r >= target:
             return x + (back if pusher else -back), r, target
         if r > best_r:

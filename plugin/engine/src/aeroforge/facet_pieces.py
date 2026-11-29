@@ -9,6 +9,7 @@ import numpy as np
 from aeroforge.constants import number
 from aeroforge.facet_query import face_areas_m2
 from aeroforge.models import Polyhedron
+from aeroforge.vec3 import cross3, next_row
 
 
 class PieceError(ValueError):
@@ -32,7 +33,7 @@ def _normals(poly: Polyhedron) -> np.ndarray:
     out = []
     for face in poly.faces:
         p = v[list(face)]
-        n = np.cross(p, np.roll(p, -1, axis=0)).sum(axis=0)
+        n = cross3(p, next_row(p)).sum(axis=0)
         out.append(n / np.linalg.norm(n))
     return np.array(out)
 
@@ -96,7 +97,7 @@ def _outline(poly: Polyhedron, group: list[int]) -> list[tuple[int, int]]:
 def _straight(v: np.ndarray, a: int, b: int, c: int) -> bool:
     """Corner b lies on the segment a-c's line (turn angle below the geometry tolerance)."""
     u, w = v[b] - v[a], v[c] - v[b]
-    cross = float(np.linalg.norm(np.cross(u, w)))
+    cross = float(np.linalg.norm(cross3(u, w)))
     return cross <= number("facet_geom_tol_m") * float(np.linalg.norm(u) + np.linalg.norm(w))
 
 
