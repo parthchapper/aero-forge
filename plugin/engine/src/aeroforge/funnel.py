@@ -7,17 +7,35 @@ only that stage, so they would qualify if the stage were relaxed. Pure: no I/O."
 from collections import Counter
 from collections.abc import Sequence
 
-from aeroforge.candidate import passable_bar
+from aeroforge.candidate import OVER_CAP, passable_bar
 from aeroforge.constants import number
-from aeroforge.filters import FILTERS, References, failed_filters, filter_why
+from aeroforge.filters import BOMB_CAP, FILTERS, References, failed_filters, filter_why
 from aeroforge.resolve import Knobs, default_knobs
 from aeroforge.search import Scored, SearchResult, band_gap, novelty_band, over_bomb_cap, qualifies
 
 EVALUATION, STYLE = "evaluation", "style_floor"
+TIMEOUT, NO_DECODE, EVAL_ERROR = "evaluation:timeout", "evaluation:decode", "evaluation:error"
+EVALUATION_WHY = {
+    TIMEOUT: "a candidate took longer than candidate_timeout_s and was dropped",
+    NO_DECODE: "the genome did not decode inside the control bounds",
+    EVAL_ERROR: "the design decoded but its evaluation raised an error (see the reasons)",
+}
 BAND_LOW, BAND_HIGH = "novelty_band_bottom", "novelty_band_top"
 CHECK = "check:"
 CONTROL_OF_CHECK = {"stowage": "stowage_box_m", "payload_view": "payload_view"}
 TOP_REMOVERS = 2
+REASON_CHARS = 90
+
+
+def _no_report_stage(reason: str | None) -> str:
+    """The stage of a candidate with no check report, from its reason: the bomb cap (rejected
+    before any check), a timeout, a genome that does not decode, or an evaluation error."""
+    text = reason or ""
+    if text.startswith(OVER_CAP):
+        return BOMB_CAP
+    if text.startswith("timed out"):
+        return TIMEOUT
+    return NO_DECODE if text.startswith("genome does not decode") else EVAL_ERROR
 
 
 def stage_failures(
@@ -27,7 +45,7 @@ def stage_failures(
     the run's bar, the style floor, the novelty band and the filters."""
     c = s.candidate
     if c.report is None:
-        return (EVALUATION,)
+        return (_no_report_stage(c.reason),)
     bar = frozenset(c.report.bar) or passable_bar()
     out = [CHECK + r.id for r in c.report.checks if r.id in bar and not r.passed]
     if c.style < s_min:
@@ -41,7 +59,7 @@ def _control(stage: str) -> str | None:
     """The control a user would change to relax a stage (None for physics and evaluation)."""
     if stage.startswith(CHECK):
         return CONTROL_OF_CHECK.get(stage[len(CHECK) :])
-    return None if stage == EVALUATION else stage
+    return None if stage.startswith(EVALUATION) else stage
 
 
 def _why(stage: str, d_min: float, s_min: float, k: Knobs) -> str:
@@ -49,7 +67,7 @@ def _why(stage: str, d_min: float, s_min: float, k: Knobs) -> str:
         return filter_why(stage, k, d_min)
     lo, hi = novelty_band(k)
     return {
-        EVALUATION: "the design did not decode or its evaluation failed",
+        **EVALUATION_WHY,
         STYLE: f"style score under {s_min:g}",
         BAND_LOW: f"novelty below {lo:g} d_min ({lo * d_min:.3f})",
         BAND_HIGH: f"novelty above {hi:g} d_min ({hi * d_min:.3f})",
@@ -102,6 +120,11 @@ def shortfall(result: SearchResult, stages: dict[str, dict[str, object]]) -> str
     return f"{head} The controls that removed the most: {names or 'none named'}."
 
 
+def _short(reason: str | None) -> str:
+    """A failure reason without its numbers' noise: its first REASON_CHARS characters."""
+    return (reason or "no reason recorded")[:REASON_CHARS]
+
+
 def search_funnel(result: SearchResult, refs: References | None = None) -> dict[str, object]:
     """Counts along the selection filter, what each check and filter removed and why (U6), and
     the lineage of the finalists."""
@@ -111,9 +134,15 @@ def search_funnel(result: SearchResult, refs: References | None = None) -> dict[
     cap = result.knobs.bomb_cap if result.knobs is not None else None
     k = result.knobs or default_knobs(result.randomness)
     stages = funnel(ev, result.d_min, result.s_min, k, refs)
+    failures = [  # no report and not an early bomb-cap reject: every one is named by its reason
+        s
+        for s in ev
+        if s.candidate.report is None and _no_report_stage(s.candidate.reason) != BOMB_CAP
+    ]
     return {
         "evaluated": len(ev),
-        "failed": sum(s.candidate.report is None for s in ev),
+        "failed": len(failures),
+        "failure_reasons": dict(Counter(_short(s.candidate.reason) for s in failures)),
         "passable": len(passable),
         "passable_styled": len(styled),
         "over_bomb_cap": sum(over_bomb_cap(s.candidate, cap) for s in styled),

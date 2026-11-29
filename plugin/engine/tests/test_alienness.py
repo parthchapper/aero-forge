@@ -27,7 +27,9 @@ def _knobs(a: float | None, controls: dict | None = None, **extra: object) -> Kn
 
 def test_alienness_0_half_and_1_match_the_plan_table() -> None:
     lo, mid, hi = _knobs(0.0), _knobs(0.5), _knobs(1.0)
-    assert (lo.bomb_cap, mid.bomb_cap, hi.bomb_cap) == pytest.approx((0.45, 0.375, 0.30))
+    assert (lo.bomb_cap, mid.bomb_cap, hi.bomb_cap) == pytest.approx(
+        (0.45, 0.45, 0.45)
+    )  # the dial leaves the cap alone
     assert (lo.min_conventional_distance, mid.min_conventional_distance) == (0.0, 3.0)
     assert hi.min_conventional_distance == 6.0
     assert (lo.rank_weight, mid.rank_weight, hi.rank_weight) == pytest.approx((0.2, 0.6, 1.0))
@@ -63,6 +65,7 @@ def test_a_typed_knob_or_filter_beats_the_dial() -> None:
 def test_the_dial_never_removes_or_exceeds_the_bomb_cap_range() -> None:
     ceiling = table()["bomb_cap"].hi
     for a in (0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0):
+        assert _knobs(a).bomb_cap == number("bomb_cap")  # never lowered by the dial
         assert table()["bomb_cap"].lo <= _knobs(a).bomb_cap <= ceiling
     with pytest.raises(ValueError, match="outside"):
         _knobs(0.5, {"bomb_cap": 0.9})

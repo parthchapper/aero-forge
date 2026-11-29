@@ -126,7 +126,7 @@ def test_a_failed_bar_check_is_a_stage_and_a_missing_report_is_evaluation() -> N
     gone = Candidate((0.2,), None, 0.0, None, None, "boom")
     k = default_knobs(R)
     assert stage_failures(Scored(0, bad, 0.5, "x"), D_MIN, 0.6, k, None) == ("check:trim",)
-    assert stage_failures(Scored(1, gone, 0.0, "x"), D_MIN, 0.6, k, None) == ("evaluation",)
+    assert stage_failures(Scored(1, gone, 0.0, "x"), D_MIN, 0.6, k, None) == ("evaluation:error",)
 
 
 def test_the_two_controls_that_removed_the_most_are_named() -> None:
@@ -156,3 +156,16 @@ def test_the_fallback_lists_filter_breakers_last_and_never_drops_them() -> None:
     k = replace(default_knobs(R), exclude_layouts=("conventional", "canard"))
     got = fallback(_archive(), D_MIN, 0.6, k, _refs())
     assert len(got) == 6 and got[-1].index == 4  # the over-cap design sorts last
+
+
+def test_a_no_report_candidate_is_counted_with_its_reason() -> None:
+    k = default_knobs(R)
+
+    def stage(reason: str) -> tuple[str, ...]:
+        gone = Candidate((0.2,), tuple(_pad([0.0])), 0.0, None, None, reason)
+        return stage_failures(Scored(1, gone, 0.0, "x"), D_MIN, 0.6, k, None)
+
+    assert stage("timed out after 120 s") == ("evaluation:timeout",)
+    assert stage("genome does not decode") == ("evaluation:decode",)
+    assert stage("DecodeError: nope") == ("evaluation:error",)
+    assert stage("body_top_share over bomb_cap 0.45") == (BOMB_CAP,)

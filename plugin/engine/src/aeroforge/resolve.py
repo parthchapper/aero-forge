@@ -85,7 +85,10 @@ def _derived(c: Control, r: float, a: float | None) -> tuple[float, str]:
     the constant (constants.yaml entry of the control's target)."""
     entry_ = load_table("constants")[_key(c)]
     if a is not None and "a0" in entry_:
-        return float(entry_["a0"]) + a * (float(entry_["a1"]) - float(entry_["a0"])), ALIENNESS
+        value = float(entry_["a0"]) + a * (float(entry_["a1"]) - float(entry_["a0"]))
+        if _key(c) == "bomb_cap":  # the dial may leave the cap alone, never lower it
+            value = max(value, number("bomb_cap"))
+        return value, ALIENNESS
     if "r0" in entry_:
         return float(entry_["r0"]) + r * (float(entry_["r1"]) - float(entry_["r0"])), RANDOMNESS
     return number(_key(c)), DEFAULT
@@ -208,6 +211,16 @@ def resolve_controls(
     if found := brief_conflicts(b, settings):
         raise ControlError("\n".join(found))
     return ResolvedControls(tuple(rows), bounds_from(settings, b.alienness), knobs, r, notes)
+
+
+@lru_cache(maxsize=8)
+def _cap_cached(brief_json: str) -> float:
+    return resolve_controls(Brief.model_validate_json(brief_json)).knobs.bomb_cap
+
+
+def bomb_cap_of(b: Brief) -> float:
+    """The resolved bomb_cap of brief b (cached: every candidate asks)."""
+    return _cap_cached(b.model_dump_json())
 
 
 @lru_cache(maxsize=8)

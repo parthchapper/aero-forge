@@ -15,16 +15,17 @@ from aeroforge.aero import AeroError
 from aeroforge.bounds import Bounds
 from aeroforge.checks import CheckError, CheckReport, evaluate
 from aeroforge.constants import constant, number
-from aeroforge.descriptor import DescriptorError, desc
+from aeroforge.descriptor import DescriptorError, body_top_share, desc
 from aeroforge.edges import soft_style_bonus
 from aeroforge.finish import LayoutError
 from aeroforge.genome import DecodeError, decode
 from aeroforge.models import Adjust, Brief, Design, Requirements
-from aeroforge.resolve import bounds_of
+from aeroforge.resolve import bomb_cap_of, bounds_of
 from aeroforge.style import features, packaged_model, score
 
 _T = TypeVar("_T")
 
+OVER_CAP = "body_top_share over bomb_cap"
 CANDIDATE_ERRORS = (
     AeroError,
     CheckError,
@@ -90,6 +91,9 @@ def _checked(
     x = decoded_desc(genome, req, bounds)
     if x is None:
         return Candidate(g, None, 0.0, None, None, "genome does not decode"), None
+    cap = bomb_cap_of(brief)
+    if body_top_share(np.array(x)) > cap:  # early reject: no checks are spent on a bomb
+        return Candidate(g, x, 0.0, None, None, f"{OVER_CAP} {cap:.2f}"), None
     try:
         design, report = evaluate(np.asarray(genome, float), brief, req, tier)
     except CANDIDATE_ERRORS as exc:

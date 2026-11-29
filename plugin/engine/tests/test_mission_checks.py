@@ -124,3 +124,21 @@ def test_a_check_you_set_joins_the_passable_bar_for_that_run(
     row = next(c for c in report.checks if c.id == "stowage")
     assert not row.passed and not report.passable
     assert [c.id for c in report.checks if c.id != "stowage"] == [c.id for c in base.checks]
+
+
+def test_the_search_rejects_a_design_over_the_bomb_cap_before_any_check(
+    sample_brief: Brief, sample_req: Requirements
+) -> None:
+    from aeroforge.candidate import OVER_CAP, evaluate_candidate
+    from aeroforge.descriptor import body_top_share, desc
+    from aeroforge.reference import reference_names
+
+    capped = sample_brief.model_copy(update={"controls": {"bomb_cap": 0.2}})
+    for name in reference_names():
+        g = np.asarray(reference_genome(name))
+        share = body_top_share(desc(decode(g, sample_req)))
+        if share > 0.2:
+            got = evaluate_candidate(g, capped, sample_req, 1)
+            assert got.report is None and got.desc is not None and got.reason.startswith(OVER_CAP)
+            return
+    pytest.skip("no reference has a body over 0.2 of the top view")
