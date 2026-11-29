@@ -18,6 +18,7 @@ from aeroforge.aero import (
 )
 from aeroforge.airplane import quarter_mac_x_m
 from aeroforge.balance import Balance, balance, neutral_point_x_m
+from aeroforge.bounds import Bounds
 from aeroforge.constants import number, numbers
 from aeroforge.genome import decode
 from aeroforge.mass import MassItem, cg_range, mass_items
@@ -316,39 +317,57 @@ def _finish(
 
 
 @lru_cache(maxsize=MEMO)
-def _prepare_memo(genome_bytes: bytes, req_json: str, payload_mass_kg: float) -> Prepared:
+def _prepare_memo(
+    genome_bytes: bytes, req_json: str, payload_mass_kg: float, bounds_json: str
+) -> Prepared:
     """prepare() keyed on hashable inputs (derive's final baselines and later checks share it)."""
     genome = np.frombuffer(genome_bytes)
     req = Requirements.model_validate_json(req_json)
-    adjust, outcome = _shifted(genome, req, payload_mass_kg, Adjust(), buildup_samples)
+    start = Adjust(bounds=Bounds.model_validate_json(bounds_json) if bounds_json else None)
+    adjust, outcome = _shifted(genome, req, payload_mass_kg, start, buildup_samples)
     adjust, capped = _vertical_scale(genome, req, payload_mass_kg, adjust)
     if adjust.fin_scale != 1.0:
         adjust, outcome = _shifted(genome, req, payload_mass_kg, adjust, buildup_samples)
     return _finish(genome, req, payload_mass_kg, adjust, (outcome, capped), buildup_samples)
 
 
-def prepare(genome: np.ndarray, req: Requirements, payload_mass_kg: float) -> Prepared:
-    """Tier-1 preparation: shift, pitch control, vertical-area scaling (re-shift if scaled), box
-    slide, incidence."""
-    return _prepare_memo(
-        np.asarray(genome, float).tobytes(), req.model_dump_json(), payload_mass_kg
+def _key(genome: np.ndarray, req: Requirements, bounds: Bounds | None) -> tuple[bytes, str, str]:
+    """Hashable memo key parts: genome bytes, requirements JSON, bounds JSON ('' = full ranges)."""
+    return (
+        np.asarray(genome, float).tobytes(),
+        req.model_dump_json(),
+        bounds.model_dump_json() if bounds is not None else "",
     )
 
 
+def prepare(
+    genome: np.ndarray, req: Requirements, payload_mass_kg: float, bounds: Bounds | None = None
+) -> Prepared:
+    """Tier-1 preparation: shift, pitch control, vertical-area scaling (re-shift if scaled), box
+    slide, incidence; the genome decodes inside the control bounds (None: the full ranges)."""
+    g, r, bj = _key(genome, req, bounds)
+    return _prepare_memo(g, r, payload_mass_kg, bj)
+
+
 @lru_cache(maxsize=MEMO)
-def _tier2_memo(genome_bytes: bytes, req_json: str, payload_mass_kg: float) -> Prepared:
+def _tier2_memo(
+    genome_bytes: bytes, req_json: str, payload_mass_kg: float, bounds_json: str
+) -> Prepared:
     """prepare_tier2() keyed on hashable inputs."""
     genome = np.frombuffer(genome_bytes)
     req = Requirements.model_validate_json(req_json)
-    first = _prepare_memo(genome_bytes, req_json, payload_mass_kg)
+    first = _prepare_memo(genome_bytes, req_json, payload_mass_kg, bounds_json)
     start = first.adjust.model_copy(update={"incidence_deg": 0.0})
     adjust, outcome = _shifted(genome, req, payload_mass_kg, start, _vlm_sampler)
     return _finish(genome, req, payload_mass_kg, adjust, (outcome, first.fin_capped), _vlm_sampler)
 
 
-def prepare_tier2(genome: np.ndarray, req: Requirements, payload_mass_kg: float) -> Prepared:
+def prepare_tier2(
+    genome: np.ndarray, req: Requirements, payload_mass_kg: float, bounds: Bounds | None = None
+) -> Prepared:
     """Re-balance on the tier-2 NP (shift, box slide, incidence; tier-1 vertical scaling kept)."""
-    return _tier2_memo(np.asarray(genome, float).tobytes(), req.model_dump_json(), payload_mass_kg)
+    g, r, bj = _key(genome, req, bounds)
+    return _tier2_memo(g, r, payload_mass_kg, bj)
 
 
 def prepared_aero(

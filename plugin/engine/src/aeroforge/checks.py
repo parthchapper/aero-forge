@@ -17,6 +17,7 @@ from aeroforge.mass import (
 )
 from aeroforge.models import Brief, Design, Frozen, Requirements
 from aeroforge.prepare import prepare, prepare_tier2, prepared_aero
+from aeroforge.resolve import bounds_of
 from aeroforge.style import wing_surfaces
 from aeroforge.tier2 import tier2
 from aeroforge.trim import AeroResult, cruise_ld, tier1
@@ -316,11 +317,11 @@ def evaluate(
 ) -> tuple[Design, CheckReport]:
     """Prepare the genome at tier 1 (and re-balance on the tier-2 neutral point for tier 2), then
     check the delivered design; the report carries the adjustments that rebuild it."""
-    payload = brief.payload_mass_kg
-    p = prepare(genome, req, payload)
+    payload, bounds = brief.payload_mass_kg, bounds_of(brief)
+    p = prepare(genome, req, payload, bounds)
     first = p.adjust.body_shift_m
     if tier == 2:
-        p = prepare_tier2(genome, req, payload)
+        p = prepare_tier2(genome, req, payload, bounds)
     items, aero = prepared_aero(p, req, payload, tier)
     report = _report(p.design, brief, req, items, aero, p.fin_capped)
     return p.design, report.model_copy(

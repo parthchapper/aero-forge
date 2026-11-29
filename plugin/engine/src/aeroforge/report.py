@@ -37,12 +37,31 @@ def _fmt(v: object) -> str:
 def _brief_rows(b: Brief, req: Requirements) -> list[str]:
     """Brief fields as given, then the derived requirements."""
     rows = ["| field | value |", "|---|---|"]
-    rows += [f"| {k} | {_fmt(v)} |" for k, v in b.model_dump().items() if v is not None]
+    rows += [
+        f"| {k} | {_fmt(v)} |"
+        for k, v in b.model_dump(exclude={"controls"}).items()
+        if v is not None
+    ]
     derived = req.model_dump(exclude={"points", "payload_box_m", "span_max_m", "recovery"})
     rows += [f"| derived {k} | {_fmt(v)} |" for k, v in derived.items() if v is not None]
     rows += [
         f"| point {p.id} | {_fmt(p.speed_ms)} m/s, n {_fmt(p.load_factor)} |" for p in req.points
     ]
+    return rows
+
+
+def controls_rows(controls: list[dict[str, str]] | None) -> list[str]:
+    """The Controls section: every control set in the brief or a CLI flag and every live knob, with
+    the value in force, its source (user, brief, alienness, randomness, default) and any note."""
+    if not controls:
+        return ["No controls recorded for this design (a search run before U5)."]
+    rows = ["| control | value | source | note |", "|---|---|---|---|"]
+    rows += [f"| {c['name']} | {c['value']} | {c['source']} | {c['note']} |" for c in controls]
+    rows.append("")
+    rows.append(
+        "Every control not listed is at its default (the full range). Precedence, highest first:"
+        " user, brief, alienness, randomness, default."
+    )
     return rows
 
 
@@ -128,6 +147,7 @@ def report_md(
     seed: int,
     randomness: float,
     finalist: str,
+    controls: list[dict[str, str]] | None = None,
 ) -> str:
     """Markdown report of one delivered design."""
     verdict = "feasible" if report.feasible else "NOT feasible (FAIL rows below)"
@@ -139,6 +159,9 @@ def report_md(
         "",
         "## Brief",
         *_brief_rows(b, req),
+        "",
+        "## Controls",
+        *controls_rows(controls),
         "",
         "## Checks (brief vs achieved)",
         *_check_rows(report),

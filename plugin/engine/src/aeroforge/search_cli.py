@@ -13,12 +13,14 @@ from collections import Counter
 from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
+from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
 from threadpoolctl import threadpool_limits
 
 from aeroforge.areas import areas
+from aeroforge.bounds import Bounds
 from aeroforge.brief import effective_randomness, load_brief
 from aeroforge.candidate import (
     Candidate,
@@ -39,7 +41,9 @@ from aeroforge.physics_cli import (
     SpecError,
     write_design,
 )
+from aeroforge.project import project
 from aeroforge.reference import reference_genome, reference_names
+from aeroforge.resolve import ResolvedControls, controls_payload, resolve_controls
 from aeroforge.search import BatchFn, Run, Scored, SearchResult, over_bomb_cap, qualifies, search
 
 log = logging.getLogger(__name__)
@@ -111,10 +115,12 @@ def load_folder(folder: Path) -> tuple[Brief, Requirements]:
 
 
 def _descs(
-    pool: ProcessPoolExecutor, genomes: np.ndarray, req: Requirements
+    pool: ProcessPoolExecutor, genomes: np.ndarray, req: Requirements, bounds: Bounds | None = None
 ) -> list[tuple[float, ...] | None]:
-    """Decoded descriptors in input order (None for genomes that do not decode)."""
-    return list(pool.map(functools.partial(pool_desc, req=req), genomes, chunksize=8))
+    """Decoded descriptors in input order (None for genomes that do not decode); references pass
+    no bounds (full ranges), search samples the run's bounds."""
+    fn = functools.partial(pool_desc, req=req, bounds=bounds)
+    return list(pool.map(fn, genomes, chunksize=8))
 
 
 def resolve_seed(seed: int | None, b: Brief) -> int:
@@ -134,17 +140,21 @@ def make_run(
     budget: int,
     seed: int,
     randomness: float,
+    rc: ResolvedControls | None = None,
 ) -> Run:
-    """Seeds = reference genomes; known = references + history; d_min from the references."""
+    """Seeds = reference genomes projected into the run's bounds; known = references (full
+    ranges) + history; d_min from the references; centroid samples decode inside the bounds."""
+    bounds = rc.bounds if rc is not None else None
     names = reference_names()
-    seeds = np.array([reference_genome(n) for n in names])
-    refs = _descs(pool, seeds, req)
+    raw = np.array([reference_genome(n) for n in names])
+    seeds = np.array([project(g, bounds) for g in raw])
+    refs = _descs(pool, raw, req)
     if any(r is None for r in refs):
         raise SpecError("a reference configuration does not decode under these requirements")
     ref_arr = np.array(refs)
     rng = np.random.default_rng(seed)
     pool_genomes = random_genomes(rng, int(number("search_centroid_samples")))
-    samples = [x for x in _descs(pool, pool_genomes, req) if x is not None]
+    samples = [x for x in _descs(pool, pool_genomes, req, bounds) if x is not None]
     return Run(
         seeds=seeds,
         seed_names=names,
@@ -154,6 +164,7 @@ def make_run(
         budget=budget,
         seed=seed,
         randomness=randomness,
+        knobs=rc.knobs if rc is not None else None,
     )
 
 
@@ -201,24 +212,32 @@ def funnel(result: SearchResult) -> dict[str, object]:
     ev = result.evaluated
     passable = [s for s in ev if s.candidate.passable]
     styled = [s for s in passable if s.candidate.style >= result.s_min]
+    cap = result.knobs.bomb_cap if result.knobs is not None else None
     return {
         "evaluated": len(ev),
         "failed": sum(s.candidate.report is None for s in ev),
         "passable": len(passable),
         "passable_styled": len(styled),
-        "over_bomb_cap": sum(over_bomb_cap(s.candidate) for s in styled),
+        "over_bomb_cap": sum(over_bomb_cap(s.candidate, cap) for s in styled),
         "novel": sum(s.novelty >= result.d_min for s in styled),
         "qualifying": sum(
-            qualifies(s, result.d_min, result.s_min, result.randomness) for s in styled
+            qualifies(s, result.d_min, result.s_min, result.knobs or result.randomness)
+            for s in styled
         ),
         "finalist_lineage": dict(sorted(Counter(s.lineage for s in result.finalists).items())),
     }
 
 
 def search_payload(
-    result: SearchResult, b: Brief, req: Requirements, seed: int, budget: int
+    result: SearchResult,
+    b: Brief,
+    req: Requirements,
+    seed: int,
+    budget: int,
+    rc: ResolvedControls | None = None,
 ) -> dict[str, object]:
-    """finalists.json content (no wall-clock: same inputs give the same bytes)."""
+    """finalists.json content (no wall-clock: same inputs give the same bytes); the controls the
+    run resolved to, with their sources, ride along for verify and the report."""
     return {
         "seed": seed,
         "randomness": result.randomness,
@@ -229,6 +248,8 @@ def search_payload(
         "d_min": result.d_min,
         "s_min": result.s_min,
         "brief_hash": brief_hash(b),
+        "controls": controls_payload(rc) if rc is not None else [],
+        "knobs": asdict(result.knobs) if result.knobs is not None else None,
         "funnel": funnel(result),
         "finalists": [finalist_entry(k, s, req) for k, s in enumerate(result.finalists)],
     }
@@ -241,13 +262,15 @@ def run_search(
     budget: int,
     history: Path,
     randomness: float,
+    rc: ResolvedControls | None = None,
 ) -> tuple[dict[str, object], float]:
     """Search one design dir; writes finalists.json; returns its content and wall time [s]."""
     b, req = load_folder(folder)
+    rc = rc or resolve_controls(b, randomness, budget)
     start = time.perf_counter()
-    run = make_run(pool, req, read_history(history), budget, seed, randomness)
+    run = make_run(pool, req, read_history(history), budget, seed, randomness, rc)
     result = search(run, batch_fn(pool, b, req))
-    payload = search_payload(result, b, req, seed, budget)
+    payload = search_payload(result, b, req, seed, budget, rc)
     write_json(folder / FINALISTS_FILE, payload)
     return payload, time.perf_counter() - start
 
@@ -260,7 +283,7 @@ def write_json(path: Path, payload: object) -> None:
 def search_cmd(
     folder: Path,
     seed: int | None,
-    budget: int,
+    budget: int | None,
     history: Path,
     workers: int,
     randomness: float | None,
@@ -271,8 +294,9 @@ def search_cmd(
     """
     b, _ = load_folder(folder)
     resolved_seed, r = resolve_seed(seed, b), effective_randomness(b, randomness)
+    rc = resolve_controls(b, randomness, budget)
     with worker_pool(workers) as pool:
-        payload, wall = run_search(pool, folder, resolved_seed, budget, history, r)
+        payload, wall = run_search(pool, folder, resolved_seed, rc.knobs.budget, history, r, rc)
     return {
         "cmd": "search",
         **{
@@ -342,7 +366,9 @@ def run_verify(
             write_design(target.parent / DESIGN_FILE, design)
         rows.append(_verified_row(entry, c, known))
         out[entry["id"]] = (c, design)
-    passing = accepted(rows, accept_other_failures_max(r), int(number("search_winners")))
+    knobs = payload_in.get("knobs")
+    max_other = knobs["accept_other_max"] if knobs else accept_other_failures_max(r)
+    passing = accepted(rows, max_other, int(number("search_winners")))
     order = passing or [
         e["id"]
         for e, _ in sorted(

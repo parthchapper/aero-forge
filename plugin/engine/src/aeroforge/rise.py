@@ -80,3 +80,18 @@ def rise_start_frac(specs: dict[int, SurfaceGenes], lay: Layout, ctx: Context) -
         if all(_reach(ctx, term, float(start)) >= _floor_m(term) for term in terms):
             return float(start)
     return 1.0
+
+
+def late_roots(specs: dict[int, SurfaceGenes], lay: Layout, ctx: Context) -> dict[int, float]:
+    """Forward move [share of the body length] each body-hosted root needs so that its trailing
+    edge is at most rise_root_te_max_frac of the length (a tail is left to rise over); only roots
+    that end further aft. A flat-panel body only."""
+    body, out = ctx.body, {}
+    for i, pf in lay.planforms.items():
+        if host_name(specs[i], ctx, lay.pod) != body.name:
+            continue
+        te = (pf.sections[0].le_m[0] + pf.sections[0].chord_m - body.nose_m[0]) / body.length_m
+        late = te - number("rise_root_te_max_frac")
+        if late > 1e-9:
+            out[i] = late
+    return out

@@ -92,9 +92,10 @@ def initial_shape(fam: Family) -> BodySnap | None:
     unless the coarseness has a pass to make on a flat-panel body)."""
     if fam.shape.style != "faceted":
         return None
-    shape = fam.shape.model_copy(update={"coarseness": fam.facet_coarseness})
+    coarseness = 0.0 if fam.body_panels_fixed else fam.facet_coarseness  # a set count wins
+    shape = fam.shape.model_copy(update={"coarseness": coarseness})
     if fam.edge_alignment != "strict":
-        return BodySnap(shape) if fam.facet_coarseness > 0.0 else None
+        return BodySnap(shape) if coarseness > 0.0 else None
     return BodySnap(coerced(shape))
 
 
@@ -112,7 +113,7 @@ def next_shape(fam: Family, body: Body, snap: BodySnap) -> BodySnap | None:
         )
         if not same:
             return replace(snap, shape=new, count=snap.count + 1, notes=())
-    if fam.facet_coarseness <= 0.0 or snap.coarse:
+    if fam.facet_coarseness <= 0.0 or snap.coarse or fam.body_panels_fixed:
         return None
     shape, notes = coarsen(fam.shape, body, fam.facet_coarseness)
     return replace(snap, shape=shape, coarse=True, notes=notes) if notes else None

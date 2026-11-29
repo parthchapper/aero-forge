@@ -35,6 +35,7 @@ from aeroforge.physics_cli import (
 from aeroforge.reference import reference_genome, reference_names
 from aeroforge.render import render_png
 from aeroforge.report import Novelty, report_md
+from aeroforge.resolve import bounds_of
 from aeroforge.search_cli import (
     FINALISTS_FILE,
     VERIFIED_FILE,
@@ -111,6 +112,7 @@ def _adopt(folder: Path, fid: str, design: Design) -> None:
         "randomness": payload_randomness(payload, folder / FINALISTS_FILE),
         "genome": entry["genome"],
         "adjust": adjust,
+        "controls": payload.get("controls", []),
     }
     write_json(folder / GENOME_FILE, genome)
 
@@ -220,9 +222,10 @@ def _history_ids(path: Path) -> list[str]:
 
 
 def plain_desc(genome: np.ndarray, folder: Path) -> np.ndarray:
-    """Descriptor of the plain decoded genome under the dir's requirements."""
-    _, req = load_folder(folder)
-    x = decoded_desc(genome, req)
+    """Descriptor of the plain decoded genome under the dir's requirements, decoded inside the
+    brief's control bounds (the same space the search scored it in)."""
+    b, req = load_folder(folder)
+    x = decoded_desc(genome, req, bounds_of(b))
     if x is None:
         raise SpecError(f"{folder / GENOME_FILE}: genome does not decode")
     return np.array(x, dtype=float)
@@ -283,7 +286,15 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
     novelty = design_novelty(genome, folder, history, folder.name)
     name = str(gen.get("finalist") or folder.name)
     text = report_md(
-        b, req, design, report, novelty, int(gen["seed"]), float(gen["randomness"]), name
+        b,
+        req,
+        design,
+        report,
+        novelty,
+        int(gen["seed"]),
+        float(gen["randomness"]),
+        name,
+        gen.get("controls"),
     )
     (folder / REPORT_FILE).write_text(text, encoding="utf-8", newline="\n")
     names = [m.name for m in read_glb(glb_path)]

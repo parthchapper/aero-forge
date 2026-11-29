@@ -14,6 +14,7 @@ from threadpoolctl import threadpool_limits
 
 from aeroforge.brief import BRIEFS, brief_requirements
 from aeroforge.constants import number
+from aeroforge.controls_cli import add_controls_parser, controls_cmd
 from aeroforge.deliver_cli import build_cmd, render_cmd, report_cmd
 from aeroforge.demo_cli import demo_cmd
 from aeroforge.finish import fin_capped
@@ -100,6 +101,7 @@ def _parser() -> argparse.ArgumentParser:
     tune.add_argument("--out", type=Path, default=None, help="style.yaml path (default: packaged)")
     validate = sub.add_parser("validate", help="brief.yaml -> exit code")
     validate.add_argument("brief", type=Path)
+    add_controls_parser(sub)
     derive = sub.add_parser("derive", help="brief.yaml -> requirements.json")
     derive.add_argument("brief", type=Path)
     derive.add_argument(
@@ -139,7 +141,7 @@ def _search_parsers(sub: argparse._SubParsersAction) -> None:
     search.add_argument(
         "--randomness", type=float, default=None, help="0 safe .. 1 wild; overrides the brief"
     )
-    search.add_argument("--budget", type=int, default=int(number("search_budget")))
+    search.add_argument("--budget", type=int, default=None, help="default: the brief, else 5,000")
     search.add_argument("--history", type=Path, default=DEFAULT_HISTORY)
     search.add_argument("--workers", type=int, default=workers)
     verify = sub.add_parser("verify", help="design dir -> check.json per finalist")
@@ -339,6 +341,8 @@ def _run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
     """Dispatch one parsed command to (summary, exit code); raises on unusable input."""
     if args.cmd == "validate":
         return validate_cmd(args.brief)
+    if args.cmd == "controls":
+        return controls_cmd(args.group, args.brief, args.randomness), EXIT_OK
     if args.cmd == "derive":
         return derive_cmd(args.brief, args.out)
     if args.cmd == "check":
@@ -364,7 +368,8 @@ def _run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
 
 def _search_run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
     """Dispatch search, verify and demo; counts must be positive."""
-    if args.workers < 1 or getattr(args, "budget", 1) < 1 or getattr(args, "runs", 1) < 1:
+    budget = getattr(args, "budget", 1)
+    if args.workers < 1 or (budget is not None and budget < 1) or getattr(args, "runs", 1) < 1:
         raise InputError("--workers, --budget and --runs must be >= 1")
     if args.cmd == "search":
         summary = search_cmd(

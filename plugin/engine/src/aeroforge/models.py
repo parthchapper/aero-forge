@@ -1,6 +1,6 @@
 """Frozen pydantic models shared by the engine (SI units, degrees, SPEC §4 frame)."""
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
@@ -11,6 +11,9 @@ from pydantic import (
     PositiveFloat,
     model_validator,
 )
+
+from aeroforge.bounds import Bounds
+from aeroforge.controls import ControlError, check_controls
 
 Vec3 = tuple[float, float, float]
 TipStyle = Literal["square", "rounded", "raked"]
@@ -55,12 +58,23 @@ class Brief(Frozen):
     efficiency_floor: PositiveFloat | None = None
     seed: NonNegativeInt | None = None
     randomness: UnitInterval | None = None  # search randomness r; None = constants.yaml default
+    alienness: UnitInterval | None = None  # U5: accepted; its knob table takes effect in U6
+    controls: dict[str, Any] | None = None  # U5: control name -> value, [lo, hi] or choices
 
     @model_validator(mode="after")
     def _one_mission(self) -> "Brief":
         """Exactly one of endurance_min and range_km."""
         if (self.endurance_min is None) == (self.range_km is None):
             raise ValueError("give exactly one of endurance_min and range_km")
+        return self
+
+    @model_validator(mode="after")
+    def _controls_valid(self) -> "Brief":
+        """Unknown names, out-of-range values, lo > hi and brief-field duplicates are rejected."""
+        try:
+            check_controls(self.controls, frozenset(type(self).model_fields))
+        except ControlError as exc:
+            raise ValueError(str(exc)) from exc
         return self
 
 
@@ -95,7 +109,8 @@ class Adjust(Frozen):
     """Decode adjustments found by the balance (user Deviations, step 3 gate r3).
 
     body_shift_m moves body0 with its boxes and props along +x relative to the surfaces;
-    fin_scale multiplies every fin surface's area past the step-2 fin cap.
+    fin_scale multiplies every fin surface's area past the step-2 fin cap; bounds carry the run's
+    resolved controls to every decode that takes the adjustments.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
@@ -104,6 +119,7 @@ class Adjust(Frozen):
     fin_scale: PositiveFloat = 1.0
     add_fin: bool = False
     incidence_deg: float = 0.0
+    bounds: Bounds | None = None  # U5: resolved control ranges; None = the full ranges (references)
 
 
 class BodyShape(Frozen):
@@ -147,6 +163,7 @@ class Family(Frozen):
     body_width_ratio: float
     body_tail_upsweep_deg: float
     body_rise_x_frac: float | None = None  # decoder: where the tail upsweep starts (None: default)
+    body_panels_fixed: bool = False  # U5: body_panel_count is set, so body coarsening is off
     box_layout: BoxLayout
     layout: LayoutName
     shape: BodyShape = BodyShape()
