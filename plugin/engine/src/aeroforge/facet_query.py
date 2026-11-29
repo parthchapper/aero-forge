@@ -96,9 +96,17 @@ def axis_half_height_m(poly: Polyhedron, x_lo_m: float, x_hi_m: float) -> float:
 
 def planarity_m(poly: Polyhedron) -> float:
     """Largest distance [m] of any face vertex from its face's plane (SPEC §5 invariant 11)."""
-    v = np.asarray(poly.vertices_m)
+    return _planarity(poly.vertices_m, poly.faces)
+
+
+@lru_cache(maxsize=512)
+def _planarity(
+    vertices: tuple[tuple[float, float, float], ...], faces: tuple[tuple[int, ...], ...]
+) -> float:
+    """planarity_m of a polyhedron's data, cached: every body build re-checks the same solid."""
+    v = np.asarray(vertices)
     worst = 0.0
-    for face in poly.faces:
+    for face in faces:
         p = v[list(face)]
         worst = max(worst, float(np.abs((p - p[0]) @ _normal(p)).max()))
     return worst
@@ -115,13 +123,18 @@ def check_invariants(poly: Polyhedron, length_m: float) -> None:
 
 def is_closed(poly: Polyhedron) -> bool:
     """Every edge shared by exactly two faces and V - E + F = 2 (SPEC §5 invariant 12)."""
+    return _closed(len(poly.vertices_m), poly.faces)
+
+
+@lru_cache(maxsize=512)
+def _closed(n_vertices: int, faces: tuple[tuple[int, ...], ...]) -> bool:
+    """is_closed of a polyhedron's topology, cached (it does not depend on the coordinates)."""
     edges: dict[tuple[int, int], int] = {}
-    for face in poly.faces:
+    for face in faces:
         for a, b in zip(face, face[1:] + face[:1], strict=True):
             key = (min(a, b), max(a, b))
             edges[key] = edges.get(key, 0) + 1
-    v = len(poly.vertices_m)
-    return all(n == 2 for n in edges.values()) and v - len(edges) + len(poly.faces) == 2
+    return all(n == 2 for n in edges.values()) and n_vertices - len(edges) + len(faces) == 2
 
 
 def _split_long_edges(tris: np.ndarray, spacing_m: float) -> np.ndarray:
