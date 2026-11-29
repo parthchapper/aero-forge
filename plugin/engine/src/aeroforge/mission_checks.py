@@ -41,9 +41,7 @@ def payload_view_margin(d: Design, view: str) -> tuple[float, dict[str, float | 
     return float(max(-1.0, 1.0 - gap / tol)), {"view": view, "gap_m": gap, "tolerance_m": tol}
 
 
-def mission_margins(
-    d: Design, brief: Brief
-) -> dict[str, tuple[float, dict[str, float | str]]]:
+def mission_margins(d: Design, brief: Brief) -> dict[str, tuple[float, dict[str, float | str]]]:
     """Margin and detail of each mission check the brief set, by check id."""
     s = settings_of(brief)
     out = {}

@@ -63,7 +63,11 @@ def _surface_notes(d: Design, v: Genes, bounds: Bounds, req: Requirements) -> li
     aspect ratios that came out different."""
     out, names = [], {s.name: s for s in d.surfaces}
     for i in range(1, surface_count()):
-        used = [g for g in (*bounds.num, *bounds.pick) if g.startswith(f"s{i}_") and g not in bounds.derived]
+        used = [
+            g
+            for g in (*bounds.num, *bounds.pick)
+            if g.startswith(f"s{i}_") and g not in bounds.derived
+        ]
         if used and v.pick[f"s{i}_active"] == "on" and f"surface{i}" not in names:
             out.append(
                 f"control {', '.join(sorted(used))} has no effect: the decoder dropped surface{i}"

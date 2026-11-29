@@ -295,6 +295,9 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
         float(gen["randomness"]),
         name,
         gen.get("controls"),
+        _read_json(folder / FINALISTS_FILE).get("funnel")
+        if (folder / FINALISTS_FILE).is_file()
+        else None,
     )
     (folder / REPORT_FILE).write_text(text, encoding="utf-8", newline="\n")
     names = [m.name for m in read_glb(glb_path)]

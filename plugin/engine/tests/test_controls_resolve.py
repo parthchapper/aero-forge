@@ -90,13 +90,14 @@ def test_a_range_for_a_one_value_knob_is_refused() -> None:
         _brief({"style_floor": [0.2, 0.4]})
 
 
-def test_pending_controls_are_accepted_and_noted() -> None:
+def test_u6_controls_take_effect_and_carry_no_pending_note() -> None:
     rc = resolve_controls(
         _brief({"fin_policy": "none", "exclude_layouts": ["canard"]}, alienness=0.8)
     )
-    notes = " ".join(rc.notes)
-    assert "fin_policy" in notes and "exclude_layouts" in notes and "alienness" in notes
-    assert rc.bounds is None  # a pending gene control does not narrow anything yet
+    assert not any("takes effect in U6" in n for n in rc.notes)
+    assert rc.bounds is not None and rc.bounds.num["s1_cant_deg"] == (-30.0, 30.0)
+    assert rc.knobs.exclude_layouts == ("canard",)  # typed list replaces the dial's families
+    assert rc.knobs.bomb_cap < number("bomb_cap")  # the dial lowers the cap
 
 
 def test_gene_controls_become_bounds() -> None:

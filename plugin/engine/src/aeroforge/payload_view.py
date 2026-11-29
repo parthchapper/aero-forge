@@ -1,8 +1,6 @@
 """payload_view (U6, SPEC §4): the payload box rests against a body face so a camera can look out
 that way. `place_payload` moves it there; `payload_gap_m` measures what is left. Pure."""
 
-import numpy as np
-
 from aeroforge.constants import number
 from aeroforge.layout import box_lattice
 from aeroforge.models import Body, Box, Design

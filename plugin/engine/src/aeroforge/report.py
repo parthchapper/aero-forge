@@ -65,6 +65,30 @@ def controls_rows(controls: list[dict[str, str]] | None) -> list[str]:
     return rows
 
 
+def funnel_rows(funnel: dict | None) -> list[str]:
+    """The Search funnel section (U6): what each check and filter removed and why, and the plain
+    sentence when fewer finalists than requested were delivered."""
+    if not funnel or "stages" not in funnel:
+        return ["No funnel recorded for this design (a search run before U6)."]
+    rows = [
+        f"{funnel['evaluated']} designs evaluated ({funnel['failed']} did not decode or evaluate),"
+        f" {funnel['qualifiers']} qualified, {funnel['delivered']} of {funnel['requested']}"
+        " finalists delivered. A design can fail several stages: `removed` counts every design"
+        " that fails the stage, `alone` those that fail only it (they would qualify if it were"
+        " relaxed).",
+        "",
+        "| stage | removed | alone | why | control |",
+        "|---|---|---|---|---|",
+    ]
+    rows += [
+        f"| {n} | {v['removed']} | {v['sole']} | {v['why']} | {v['control'] or '-'} |"
+        for n, v in funnel["stages"].items()
+    ]
+    if funnel.get("shortfall"):
+        rows += ["", f"**{funnel['shortfall']}**"]
+    return rows
+
+
 def _check_rows(report: CheckReport) -> list[str]:
     """One row per check: PASS/FAIL, margin and the achieved values behind it."""
     rows = ["| check | result | margin | achieved |", "|---|---|---|---|"]
@@ -148,6 +172,7 @@ def report_md(
     randomness: float,
     finalist: str,
     controls: list[dict[str, str]] | None = None,
+    funnel: dict | None = None,
 ) -> str:
     """Markdown report of one delivered design."""
     verdict = "feasible" if report.feasible else "NOT feasible (FAIL rows below)"
@@ -155,13 +180,17 @@ def report_md(
         f"# aero-forge design report — {finalist}",
         "",
         f"Tier-{report.tier} checks: {verdict}; total violation {report.violation:.4f}."
-        f" Search seed {seed}, randomness {randomness:g}.",
+        f" Search seed {seed}, randomness {randomness:g}"
+        f"{'' if b.alienness is None else f', alienness {b.alienness:g}'}.",
         "",
         "## Brief",
         *_brief_rows(b, req),
         "",
         "## Controls",
         *controls_rows(controls),
+        "",
+        "## Search funnel",
+        *funnel_rows(funnel),
         "",
         "## Checks (brief vs achieved)",
         *_check_rows(report),

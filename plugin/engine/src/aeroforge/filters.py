@@ -45,7 +45,7 @@ def families() -> dict[str, str]:
 
 def surface_count(x: np.ndarray) -> int:
     """Surfaces of the design (wing, tails, canard) read from its descriptor."""
-    return int(round(float(x[SURFACE_INDEX]) * number("desc_surface_count_max")))
+    return round(float(x[SURFACE_INDEX]) * number("desc_surface_count_max"))
 
 
 def failed_filters(

@@ -17,7 +17,7 @@ from aeroforge.genetable import gene_table, genome_length, random_genomes, unpac
 from aeroforge.genome import decode
 from aeroforge.models import Adjust, Design, Requirements
 from aeroforge.repair import DecodeError
-from aeroforge.resolve import KNOB_FIELDS, resolve_controls
+from aeroforge.resolve import KNOB_FIELDS, ResolvedControls, resolve_controls
 
 SEED = 20261128
 GENOMES = 3
@@ -99,8 +99,18 @@ def _typed_value(c: Control) -> object:
     if c.form == "choice":
         return [c.choices[-1]]
     if c.form == "bool":
-        return True
+        return c.default != "true"
     return [1.0, 0.9, 0.4]
+
+
+def _changed(rc: ResolvedControls, plain: ResolvedControls, c: Control) -> bool:
+    """True when control c, set, changed what the run resolves to (knobs, bounds, a check)."""
+    if c.name in KNOB_FIELDS:
+        field = KNOB_FIELDS[c.name]
+        return getattr(rc.knobs, field) != getattr(plain.knobs, field)
+    if c.name in ("exclude_layouts", "surfaces_allowed", "tip_joins_allowed"):
+        return rc.knobs != plain.knobs
+    return rc.bounds is not None and rc.bounds != plain.bounds  # fin_policy, payload_view, exact
 
 
 def test_every_knob_filter_and_check_control_changes_its_setting_or_is_noted_as_pending() -> None:
@@ -110,18 +120,19 @@ def test_every_knob_filter_and_check_control_changes_its_setting_or_is_noted_as_
             continue
         extra = {"body_panel_count": 40} if c.name == "panel_count_exact" else {}
         rc = resolve_controls(_brief(controls={c.name: _typed_value(c), **extra}))
-        if c.live and c.name in KNOB_FIELDS:
-            field = KNOB_FIELDS[c.name]
-            assert getattr(rc.knobs, field) != getattr(plain.knobs, field), c.name
+        if c.live and c.name == "stowage_box_m":
+            assert rc.rows, c.name  # a check: it acts in checks.py (tests/test_mission_checks.py)
         elif c.live:
-            assert rc.bounds is not None and rc.bounds.panel_exact, c.name  # panel_count_exact
+            assert _changed(rc, plain, c), c.name
         else:
             assert any(n.startswith(f"{c.name}:") for n in rc.notes), c.name
 
 
-def test_alienness_is_accepted_and_noted_until_u6() -> None:
+def test_alienness_changes_the_knobs_it_drives() -> None:
+    plain = resolve_controls(_brief())
     rc = resolve_controls(_brief(alienness=0.9))
-    assert any(n.startswith("alienness:") for n in rc.notes)
+    assert not any(n.startswith("alienness:") for n in rc.notes)
+    assert rc.knobs.bomb_cap < plain.knobs.bomb_cap and rc.knobs.exclude_layouts == ("conventional",)
 
 
 def test_gene_controls_cover_every_live_gene_target() -> None:
