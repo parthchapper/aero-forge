@@ -70,7 +70,7 @@ def _policies(
 def pull_genes(num: dict[str, tuple[float, float]], alienness: float) -> tuple[str, ...]:
     """Squeeze every float gene no control sets toward the `conventional` reference's value: the
     range keeps `alienness_range_scale(a)` of its width on each side (a = 1 keeps all of it), so a
-    low dial decodes near-conventional designs (U6, assumed; the plan's table has no gene effect)."""
+    low dial decodes near-conventional designs (U6, assumed: the plan has no gene effect)."""
     from aeroforge.genetable import gene_table  # genetable imports this module
 
     entry = load_table("constants")["alienness_range_scale"]
@@ -80,7 +80,8 @@ def pull_genes(num: dict[str, tuple[float, float]], alienness: float) -> tuple[s
     for g in gene_table():
         if g.kind != "float" or g.name in num or scale >= 1.0:
             continue
-        mid = float(conv.get(g.name, g.ref_default if g.ref_default is not None else (g.lo + g.hi) / 2))
+        fallback = (g.lo + g.hi) / 2 if g.ref_default is None else g.ref_default
+        mid = float(conv.get(g.name, fallback))
         num[g.name] = (max(g.lo, mid - scale * (mid - g.lo)), min(g.hi, mid + scale * (g.hi - mid)))
         made.append(g.name)
     return tuple(made)

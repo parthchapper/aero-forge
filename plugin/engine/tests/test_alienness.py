@@ -10,7 +10,7 @@ from aeroforge.brief import effective_randomness
 from aeroforge.constants import number
 from aeroforge.controls import table
 from aeroforge.models import Brief
-from aeroforge.resolve import resolve_controls
+from aeroforge.resolve import Knobs, resolve_controls
 
 SAMPLE = Path(__file__).parent / "fixtures" / "brief_sample.yaml"
 DEFAULT_R = number("randomness_default")
@@ -21,7 +21,7 @@ def _brief(controls: dict | None = None, **extra: object) -> Brief:
     return Brief.model_validate({**raw, **extra, "controls": controls})
 
 
-def _knobs(a: float | None, controls: dict | None = None, **extra: object):
+def _knobs(a: float | None, controls: dict | None = None, **extra: object) -> Knobs:
     return resolve_controls(_brief(controls, alienness=a, **extra)).knobs
 
 

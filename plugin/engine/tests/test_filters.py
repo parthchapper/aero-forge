@@ -20,7 +20,7 @@ from aeroforge.filters import (
 from aeroforge.funnel import funnel as stages_of
 from aeroforge.funnel import shortfall, stage_failures, top_removers
 from aeroforge.reference import reference_names
-from aeroforge.resolve import default_knobs
+from aeroforge.resolve import Knobs, default_knobs
 from aeroforge.search import Scored, SearchResult, fallback, novelty_band, qualifiers, select
 
 D_MIN = 0.2
@@ -56,7 +56,7 @@ def _archive() -> list[Scored]:
     ]
 
 
-def _picked(knobs) -> set[int]:
+def _picked(knobs: Knobs) -> set[int]:
     return {s.index for s in qualifiers(_archive(), D_MIN, 0.6, knobs, _refs())}
 
 
@@ -103,7 +103,7 @@ def test_every_reference_has_a_family() -> None:
     assert set(families()) == set(reference_names())
 
 
-def _two_filters():
+def _two_filters() -> Knobs:
     return replace(
         default_knobs(R), exclude_layouts=("conventional",), min_conventional_distance=1.0
     )

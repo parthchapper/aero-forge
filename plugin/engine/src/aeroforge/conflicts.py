@@ -39,14 +39,16 @@ def _layout_conflicts(s: dict[str, Setting]) -> list[str]:
     if not layouts or "free" in _typed(s, "layout"):
         return []
     out = []
-    cap = s["surfaces_allowed"] if "surfaces_allowed" in s else None
+    cap = s.get("surfaces_allowed")
     if cap is not None and cap.hi == 1 and all(x in MULTI_SURFACE for x in layouts):
         out.append(f"surfaces_allowed max 1 cannot hold layout {', '.join(layouts)}: more surfaces")
     if cap is not None and cap.lo and all(_layout_surfaces(x) < cap.lo for x in layouts):
         out.append(f"surfaces_allowed min {cap.lo:g} is more than layout {', '.join(layouts)} has")
     policy = _typed(s, "fin_policy")
     if policy and policy[0] != "any" and all(_outside(policy[0], _cants(x)) for x in layouts):
-        out.append(f"fin_policy {policy[0]} conflicts with layout {', '.join(layouts)}: it has a fin")
+        out.append(
+            f"fin_policy {policy[0]} conflicts with layout {', '.join(layouts)}: it has a fin"
+        )
     if "tip_joins_allowed" in s and s["tip_joins_allowed"].flag is False and layouts == ["joined"]:
         out.append("tip_joins_allowed false conflicts with layout joined")
     banned = set(_typed(s, "exclude_layouts"))
