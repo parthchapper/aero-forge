@@ -66,7 +66,7 @@ class Candidate:
         """Sum of negative margins over the passable-bar checks (inf when evaluation failed)."""
         if self.report is None:
             return float("inf")
-        bar = passable_bar()
+        bar = frozenset(self.report.bar) or passable_bar()
         return float(sum(max(0.0, -c.margin) for c in self.report.checks if c.id in bar))
 
 

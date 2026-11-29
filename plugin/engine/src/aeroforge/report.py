@@ -42,7 +42,7 @@ def _brief_rows(b: Brief, req: Requirements) -> list[str]:
         for k, v in b.model_dump(exclude={"controls"}).items()
         if v is not None
     ]
-    derived = req.model_dump(exclude={"points", "payload_box_m", "span_max_m", "recovery"})
+    derived = req.model_dump(exclude={"points", "payload_box_m", "span_max_m", "recovery", "notes"})
     rows += [f"| derived {k} | {_fmt(v)} |" for k, v in derived.items() if v is not None]
     rows += [
         f"| point {p.id} | {_fmt(p.speed_ms)} m/s, n {_fmt(p.load_factor)} |" for p in req.points

@@ -7,6 +7,7 @@ range). Pure: no I/O."""
 from dataclasses import dataclass, replace
 from functools import lru_cache
 
+from aeroforge.alienness import excluded_families
 from aeroforge.bounds import Bounds, bounds_from
 from aeroforge.brief import effective_randomness, resolve
 from aeroforge.constants import load_table, number
@@ -24,6 +25,8 @@ KNOB_FIELDS = {
     "accept_other_failures_max": "accept_other_max",
     "bomb_cap": "bomb_cap",
     "search_budget": "budget",
+    "min_conventional_distance": "min_conventional_distance",
+    "critic_strangeness_weight": "critic_weight",
 }
 
 
@@ -39,6 +42,16 @@ class Knobs:
     accept_other_max: int
     bomb_cap: float
     budget: int
+    min_conventional_distance: float = 0.0  # in units of d_min; 0 = no filter (U6)
+    critic_weight: float = 1.0  # read by the visual critic in U7
+    exclude_layouts: tuple[str, ...] = ()
+    surfaces: tuple[int, int] | None = None  # surfaces_allowed [lo, hi]
+    tip_joins_allowed: bool = True
+
+    @property
+    def filters_need_references(self) -> bool:
+        """True when a filter compares a design to the known aircraft."""
+        return bool(self.exclude_layouts) or self.min_conventional_distance > 0.0
 
 
 @dataclass(frozen=True)
@@ -91,15 +104,14 @@ def _brief_row(c: Control, b: Brief, full: Brief, r: float, flag: bool) -> Resol
     """A brief field: the brief's value (source brief) or the filled default."""
     if c.name == "randomness":
         base = b.randomness if b.randomness is not None else number("randomness_default")
-        given = BRIEF if b.randomness is not None else DEFAULT
+        raised = b.randomness is None and r > base
+        given = BRIEF if b.randomness is not None else (ALIENNESS if raised else DEFAULT)
         return Resolved(c, _show(r), USER if flag and r != base else given)
     value = getattr(full, c.name, None)
     if c.name == "endurance_min" and value is None:
         value = f"range {full.range_km:g} km"
     given = getattr(b, c.name, None) is not None or (c.name == "endurance_min" and bool(b.range_km))
-    late = c.name == "alienness" and given
-    note = "accepted; its knob table takes effect in U6, no knob reads it yet" if late else ""
-    return Resolved(c, "-" if value is None else str(value), BRIEF if given else DEFAULT, note)
+    return Resolved(c, "-" if value is None else str(value), BRIEF if given else DEFAULT)
 
 
 def _knob_values(
@@ -134,6 +146,24 @@ def default_knobs(r: float) -> Knobs:
     return _knobs(_knob_values({}, r, None, None))
 
 
+def _filters(settings: dict[str, Setting], a: float | None) -> dict[str, object]:
+    """The filter fields of Knobs: typed controls, else the families the alienness throws out
+    (a family the brief's own `layout` control names stays: what you set wins)."""
+    typed = settings.get("exclude_layouts")
+    if typed is not None:
+        exclude = typed.choices
+    else:
+        layout = settings.get("layout")
+        asked = layout.choices if layout is not None else ()
+        exclude = tuple(f for f in excluded_families(a) if f not in asked) if a is not None else ()
+    count, joins = settings.get("surfaces_allowed"), settings.get("tip_joins_allowed")
+    return {
+        "exclude_layouts": exclude,
+        "surfaces": None if count is None else (int(count.lo or 0), int(count.hi or 0)),
+        "tip_joins_allowed": joins.flag is not False if joins is not None else True,
+    }
+
+
 def _settings(b: Brief) -> dict[str, Setting]:
     fields = frozenset(type(b).model_fields)
     return {n: entry(n, raw, fields) for n, raw in sorted((b.controls or {}).items())}
@@ -145,7 +175,10 @@ def _row(c: Control, s: Setting | None, knobs: Knobs, src: str) -> Resolved:
         note = "" if c.live else f"accepted; takes effect in {c.status}, no effect yet"
         return Resolved(c, s.show(), s.source, note)
     if c.name in KNOB_FIELDS:
-        return Resolved(c, _show(getattr(knobs, KNOB_FIELDS[c.name])), src)
+        late = f"accepted; takes effect in {c.status}" if not c.live and src != DEFAULT else ""
+        return Resolved(c, _show(getattr(knobs, KNOB_FIELDS[c.name])), src, late)
+    if c.name == "exclude_layouts" and knobs.exclude_layouts:
+        return Resolved(c, ", ".join(knobs.exclude_layouts), ALIENNESS)
     return Resolved(c, "full range" if c.default == "auto" else c.default, DEFAULT)
 
 
@@ -156,7 +189,7 @@ def resolve_controls(
     r = effective_randomness(b, randomness)
     settings = _settings(b)
     values = _knob_values(settings, r, b.alienness, budget)
-    knobs = _knobs(values)
+    knobs = replace(_knobs(values), **_filters(settings, b.alienness))
     full = resolve(b)
     rows = []
     for c in table().values():
@@ -175,8 +208,18 @@ def resolve_controls(
 
 
 @lru_cache(maxsize=8)
+def _settings_cached(brief_json: str) -> dict[str, Setting]:
+    return _settings(Brief.model_validate_json(brief_json))
+
+
+def settings_of(b: Brief) -> dict[str, Setting]:
+    """The validated `controls` entries of brief b (cached: every candidate asks)."""
+    return _settings_cached(b.model_dump_json())
+
+
+@lru_cache(maxsize=8)
 def _bounds_cached(brief_json: str) -> Bounds | None:
-    return bounds_from(_settings(Brief.model_validate_json(brief_json)))
+    return bounds_from(_settings_cached(brief_json))
 
 
 def bounds_of(b: Brief) -> Bounds | None:

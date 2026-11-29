@@ -18,6 +18,7 @@ from aeroforge.layout import boxes_in_wing
 from aeroforge.models import Adjust, Body, Design, Family, Requirements
 from aeroforge.panel_control import panel_family
 from aeroforge.planform import SurfaceGenes, added_fin_spec
+from aeroforge.payload_view import place_payload
 from aeroforge.pod_fit import pod_y_bounds, prop_diameter
 from aeroforge.prop_end import PROP_COUNT, centre_body_for_prop
 from aeroforge.repair import DecodeError, State, initial_state, repair, shift_repair
@@ -247,4 +248,7 @@ def decode(genome: np.ndarray, req: Requirements, adjust: Adjust = NO_ADJUST) ->
         again = _settle(v, fam, req, adjust, notes)
         if abs((design_panel_count(again) or 0) - want) < abs(got - want):
             design = again
+    view = adjust.bounds.payload_view if adjust.bounds is not None else None
+    if view is not None:
+        design = place_payload(design, view)
     return with_control_notes(design, v, adjust.bounds, req)
