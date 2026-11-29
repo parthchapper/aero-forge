@@ -213,6 +213,7 @@ search_centroid_samples: {value: 2000, unit: count, source: "random genomes deco
 search_refine_sigma: {value: 0.05, unit: "-", source: "assumed genome-space mutation around elites (refine emitter, seeded with the references)"}
 search_iso_sigma: {value: 0.05, unit: "-", source: "assumed isotropic part of the iso+line crossover emitter"}
 search_line_sigma: {value: 0.5, unit: "-", source: "assumed line part of the iso+line emitter (steps toward another elite, crossing topologies)"}
+search_over_cap_penalty: {value: 100.0, unit: "-", source: "U6 acceptance ASSUMED: objective lost per unit of body_top_share above the bomb cap (an overshoot of 0.1 costs 10, below the failure floor), so the archive prefers the smaller bomb"}
 search_fail_objective: {value: -100.0, unit: "-", source: "finite archive objective of a candidate whose evaluation failed (below any violation seen: max 12 in the funnel probe)"}
 search_finalists: {value: 10, unit: count, source: "SPEC §9: 10 finalists go to tier 2 (least total violation inside the novelty band; user Deviation §9)"}
 # randomness scale r in [0, 1] (novelty plan step 7): each knob is k(r) = r0 + r (r1 - r0), read through constants.knob

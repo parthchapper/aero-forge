@@ -70,7 +70,10 @@ class SearchResult:
 
 
 def objective(c: Candidate) -> float:
-    """Style score when passable, else minus the bar violation; a failure gets a finite floor."""
+    """Style score when passable, else minus the bar violation; a failure gets a finite floor, an
+    over-cap design a lower one that falls with the overshoot (fitness penalty, U6)."""
+    if c.over_cap > 0.0:  # a bomb sits below every other failure, the more so the bigger it is
+        return number("search_fail_objective") - number("search_over_cap_penalty") * c.over_cap
     if c.report is None or not np.isfinite(c.bar_violation):
         return number("search_fail_objective")
     return c.style if c.passable else -c.bar_violation

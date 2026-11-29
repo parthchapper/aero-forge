@@ -169,3 +169,13 @@ def test_a_no_report_candidate_is_counted_with_its_reason() -> None:
     assert stage("genome does not decode") == ("evaluation:decode",)
     assert stage("DecodeError: nope") == ("evaluation:error",)
     assert stage("body_top_share over bomb_cap 0.45") == (BOMB_CAP,)
+
+
+def test_a_bigger_bomb_gets_a_lower_objective_than_any_other_failure() -> None:
+    from aeroforge.search import objective
+
+    def bomb(over: float) -> Candidate:
+        return Candidate((0.1,), tuple(_pad([0.0])), 0.0, None, None, "over", over)
+
+    plain = Candidate((0.1,), None, 0.0, None, None, "boom")
+    assert objective(bomb(0.2)) < objective(bomb(0.05)) < objective(plain)

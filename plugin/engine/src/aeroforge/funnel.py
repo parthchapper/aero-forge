@@ -24,7 +24,7 @@ BAND_LOW, BAND_HIGH = "novelty_band_bottom", "novelty_band_top"
 CHECK = "check:"
 CONTROL_OF_CHECK = {"stowage": "stowage_box_m", "payload_view": "payload_view"}
 TOP_REMOVERS = 2
-REASON_CHARS = 90
+REASON_CHARS = 160
 
 
 def _no_report_stage(reason: str | None) -> str:

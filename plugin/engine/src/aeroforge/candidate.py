@@ -26,6 +26,7 @@ from aeroforge.style import features, packaged_model, score
 _T = TypeVar("_T")
 
 OVER_CAP = "body_top_share over bomb_cap"
+REASON_CHARS = 120
 CANDIDATE_ERRORS = (
     AeroError,
     CheckError,
@@ -56,6 +57,7 @@ class Candidate:
     report: CheckReport | None
     adjust: Adjust | None
     reason: str | None
+    over_cap: float = 0.0  # body_top_share above the bomb cap, when rejected for it
 
     @property
     def passable(self) -> bool:
@@ -88,12 +90,15 @@ def _checked(
     """Candidate and the delivered (prepared) design at the tier."""
     g = tuple(float(v) for v in genome)
     bounds = bounds_of(brief)
-    x = decoded_desc(genome, req, bounds)
-    if x is None:
-        return Candidate(g, None, 0.0, None, None, "genome does not decode"), None
+    try:
+        x = tuple(float(v) for v in desc(decode(genome, req, Adjust(bounds=bounds))))
+    except CANDIDATE_ERRORS as exc:
+        why = f"genome does not decode: {type(exc).__name__}: {str(exc)[:REASON_CHARS]}"
+        return Candidate(g, None, 0.0, None, None, why), None
     cap = bomb_cap_of(brief)
-    if body_top_share(np.array(x)) > cap:  # early reject: no checks are spent on a bomb
-        return Candidate(g, x, 0.0, None, None, f"{OVER_CAP} {cap:.2f}"), None
+    share = body_top_share(np.array(x))
+    if share > cap:  # early reject: no checks are spent on a bomb
+        return Candidate(g, x, 0.0, None, None, f"{OVER_CAP} {cap:.2f}", share - cap), None
     try:
         design, report = evaluate(np.asarray(genome, float), brief, req, tier)
     except CANDIDATE_ERRORS as exc:
