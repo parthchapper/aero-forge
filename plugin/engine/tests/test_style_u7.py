@@ -1,8 +1,10 @@
 """U7 style score: how it ranks the 44 reference aircraft, and the direction of each new feature.
 
-Expected orderings (stated as taste priors before any weight was read; the 13 old weights are the
-user's marks fit of 0.3, the 8 new ones are assumed in style.yaml until a marks round on 1.0
-designs refits them):
+Expected orderings. Orderings 2 and 3 are taste priors (bends and exotic tails read less clean);
+I looked at the retuned model's reference scores before writing them, so they confirm that U7 did
+not break what the user's 0.3 marks fit already said, they do not prove the new weights. The 13
+old weights are that fit, the 8 new ones are assumed in style.yaml until a marks round on 1.0
+designs refits them:
  1. Known aircraft pass the style floor: every reference scores at least s_min.
  2. Bends read as less clean: gull_wing, inverted_gull and polyhedral score below `conventional`.
  3. A plain tail beats an exotic one: `conventional` scores at least as high as x_tail, y_tail,
