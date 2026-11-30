@@ -34,7 +34,7 @@ PY and the engine-call rules are in SKILL.md. Read this file once per run.
 | stealthy, angular, low-signature | `body_style: faceted`, `edge_alignment: strict`, `airfoil_facets: [3, 5]` |
 | flat panels, N panels, cut from board | `body_style: faceted`, `body_panel_count: N` |
 | long endurance, loiter, hours | `wing_area_scale: [1.5, 3]`, `s0_aspect_ratio: [10, 20]` |
-| fast, dash, sprint | `fam_sweep_deg: [30, 55]`, `wing_area_scale: [1, 1.5]`, `dash_speed_ms` if a number is given |
+| fast, dash, sprint | `fam_sweep_deg: [30, 55]`, `wing_area_scale: [1, 1.3]`, `dash_speed_ms` if a number is given |
 | camera, survey, mapping, inspect, look ahead | `payload_view: down` (forward or side if the sentence says so) |
 | fits in a car, backpack, case | `stowage_box_m` (ask the size) |
 | hand launch, throw | `launch: hand` |
@@ -48,5 +48,5 @@ PY and the engine-call rules are in SKILL.md. Read this file once per run.
 
 ## Worked examples
 1. "map farmland for 2 hours with a 0.5 kg camera looking down, fit in my car boot, about 40 flat panels, look alien": `alienness: 0.9`; under `controls:` `payload_view: down`, `stowage_box_m`, `body_style: faceted`, `body_panel_count: 40`, `wing_area_scale: [1.5, 3]`, `s0_aspect_ratio: [10, 20]`. The box (1.0 m) is shorter than the span limit, so the box wins: say so. With a hand launch and 2 hours `plan` may report this infeasible (stall: the 1.0 m span holds too little wing): show the reason and offer a bigger box, a catapult launch or a shorter endurance.
-2. "dash at 60 m/s, angular like a stealth jet, no vertical tail": `dash_speed_ms: 60`, `body_style: faceted`, `edge_alignment: strict`, `airfoil_facets: [3, 5]`, `fin_policy: none`, `fam_sweep_deg: [30, 55]`, `alienness` asked.
+2. "dash at 60 m/s, angular like a stealth jet, no vertical tail": `dash_speed_ms: 60`, `body_style: faceted`, `edge_alignment: strict`, `airfoil_facets: [3, 5]`, `fin_policy: none`, `fam_sweep_deg: [30, 55]`, `wing_area_scale: [1, 1.3]` (the "dash" cue), `alienness` asked.
 3. "carry 2 kg 50 km and be the strangest thing that still flies": `payload_mass_kg: 2`, `range_km: 50`, `alienness: 1.0`, nothing else.

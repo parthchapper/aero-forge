@@ -13,3 +13,4 @@ controls:
   airfoil_facets: [3, 5]            # from: "angular"
   fin_policy: none                  # from: "no vertical tail"
   fam_sweep_deg: [30, 55]           # from: "dash"
+  wing_area_scale: [1, 1.3]         # from: "dash"

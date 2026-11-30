@@ -39,6 +39,7 @@ EXPECTED = {
         "airfoil_facets",
         "fin_policy",
         "fam_sweep_deg",
+        "wing_area_scale",
     },
     "m03_strangest_2kg.yaml": {"alienness"},
 }
