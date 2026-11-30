@@ -1,13 +1,14 @@
 ---
 name: forge
-description: Design a novel, physics-checked small fixed-wing UAV from a mission brief and deliver CAD, report and a 3D viewer. Use for "/forge setup", "/forge new <mission>", "/forge status".
-argument-hint: "setup | new <mission in plain words> | status"
+description: Design a novel, physics-checked small fixed-wing UAV from a mission sentence and deliver CAD, report and a 3D viewer. Use for "/forge setup", "/forge new <mission>", "/forge dry <mission>", "/forge controls [group]", "/forge status".
+argument-hint: "setup | new <mission in plain words> | dry <mission> | controls [group] | status"
 allowed-tools: Bash, Read, Write, Edit, Glob, AskUserQuestion, Agent
 ---
 
 # aero-forge
 
-Mode = first word of `$ARGUMENTS` (`setup`, `new`, `status`); the rest is the mission text.
+Mode = first word of `$ARGUMENTS` (`setup`, `new`, `dry`, `controls`, `status`); the rest is the mission text.
+The mission-to-controls procedure (brief, controls, checks, what to show) is `${CLAUDE_PLUGIN_ROOT}/skills/forge/controls-guide.md`: read it for `new`, `dry` and `controls`.
 
 ## Engine rules
 - PY = `~/.aero-forge/venv/Scripts/python.exe` on Windows, `~/.aero-forge/venv/bin/python` elsewhere.
@@ -24,22 +25,12 @@ Mode = first word of `$ARGUMENTS` (`setup`, `new`, `status`); the rest is the mi
 2. Report `venv_python` from its JSON, or the error and that exit 3 means the environment.
 
 ## new
-1. Brief. Id = short kebab-case slug of the mission; D = `designs/<id>` under the current
-   folder (add `-2`, `-3` … if it exists). Write `D/brief.yaml` from the mission text:
-   - required: `payload_mass_kg`, `payload_box_m: [l, w, h]`, `span_max_m`, `cruise_speed_ms`,
-     exactly one of `endurance_min` / `range_km`, `launch` (hand | catapult | runway).
-   - optional (only if stated): `recovery` (belly | skid | wheels | net), `stall_max_ms`,
-     `dash_speed_ms`, `n_limit`, `gust_ms`, `altitude_m`, `mass_max_kg`, `efficiency_floor`,
-     `seed`, `randomness` (0 safe … 1 wild, default 0.5). SI units, numbers only, one comment
-     line with the mission text. Never invent a `seed`: without one every run is different.
-   - If the mission says "novel", "weird", "alien", "unusual", "wild" or similar and gives no
-     randomness: one AskUserQuestion (how wild: 0.5 balanced, 0.8 bold, 1.0 wildest), then write
-     the answer as `randomness`.
-   - If required fields are missing: one AskUserQuestion call (≤ 4 questions), only for those.
-   - A hook validates the file on write; if it reports problems, fix the brief and rewrite.
-2. `PY -m aeroforge derive D/brief.yaml` → exit 1: the brief is infeasible; give the user the
-   check and error from the JSON and ask them to rework the brief (check `power`: a lower
-   dash speed or a higher mass limit), then stop. Do not search.
+1. Brief and controls: follow controls-guide.md parts A and B. Id = short kebab-case slug of the
+   mission; D = `designs/<id>` under the current folder (add `-2`, `-3` … if it exists). It writes
+   `D/brief.yaml` with at most 15 tagged controls, checks it with `plan`, flags an infeasible
+   mission with its reason, and shows the controls table. **Do not go on until the user says go.**
+2. `PY -m aeroforge derive D/brief.yaml` (writes requirements.json). Exit 1 here means the plan
+   check was skipped: give the check and error from the JSON, ask for a reworked brief, stop.
 3. `PY -m aeroforge search D`, in the background. It reads the brief's `seed` and `randomness`;
    with no `seed` it draws a fresh one. Add `--seed S` or `--randomness R` only when the user
    asked for that value in this request. The JSON reports the `seed` and `randomness` used.
@@ -59,7 +50,17 @@ Mode = first word of `$ARGUMENTS` (`setup`, `new`, `status`); the rest is the mi
    (3) failed checks of the pick (verify JSON `failed`, "all PASS" if none);
    (4) nearest reference and nearest past design with distances (report JSON);
    (5) warnings: fallback, CAD errors, missing internals — or "no warnings".
+   Then three more lines: panel count of the pick's body (`D/panels/panels.csv`, "none" for a smooth
+   body), the `alienness` used, and the funnel's top filter (finalists.json `funnel`: the filter
+   that removed most, with its count), plus the path to `D/panels/panels.svg` when it exists.
    Then one line: the search `seed` and `randomness` (search JSON), so the run can be replayed.
+
+## dry
+controls-guide.md part C. Write the brief and run `plan` (it decodes 20 genomes). No question, no
+search, no files beyond `D/brief.yaml`. Reply with the table, the verdict and the dry-run counts.
+
+## controls
+controls-guide.md part C: `PY -m aeroforge controls [--group G]`, shown in rank order.
 
 ## status
 Glob `designs/*/brief.yaml` under the current folder. For each D list one line:

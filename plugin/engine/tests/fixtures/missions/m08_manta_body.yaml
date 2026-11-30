@@ -1,0 +1,11 @@
+# mission: "A flat, wide lifting-body glider that looks like a manta ray, hand thrown, 0.3 kg payload."
+payload_mass_kg: 0.3                # asked
+payload_box_m: [0.1, 0.08, 0.05]    # asked
+span_max_m: 1.6                     # asked
+cruise_speed_ms: 14                 # asked
+endurance_min: 30                   # asked
+launch: hand                        # from: "hand thrown"
+alienness: 0.8                      # from: "looks like a manta ray" (asked: strange)
+controls:
+  body_width_ratio: [1.5, 2]        # from: "flat, wide lifting-body"
+  roof_pitch_deg: [10, 25]          # from: "flat"

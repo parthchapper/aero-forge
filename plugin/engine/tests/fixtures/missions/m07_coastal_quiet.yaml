@@ -1,0 +1,15 @@
+# mission: "Quiet coastal patrol on a windy shore, landing on grass, 1 hour, 0.8 kg camera."
+payload_mass_kg: 0.8                # asked
+payload_box_m: [0.15, 0.1, 0.1]     # asked
+span_max_m: 2.4                     # asked
+cruise_speed_ms: 18                 # asked
+endurance_min: 60
+launch: hand                        # asked
+recovery: skid                      # from: "landing on grass"
+gust_ms: 10                         # from: "windy"
+n_limit: 4.5                        # from: "windy"
+controls:
+  prop_direction: pusher            # from: "quiet"
+  prop_z_frac: [0.3, 0.8]           # from: "quiet"
+  belly_flat_frac: [0.5, 1]         # from: "landing on grass"
+  payload_view: down                # from: "camera"

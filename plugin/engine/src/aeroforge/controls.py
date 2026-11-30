@@ -23,6 +23,7 @@ class Control:
 
     name: str
     rank: int
+    step: str
     group: str
     kind: str
     target: str
@@ -89,6 +90,7 @@ def table() -> dict[str, Control]:
         out[r["name"]] = Control(
             name=r["name"],
             rank=int(r["rank"]),
+            step=str(r["step"]),
             group=r["group"],
             kind=r["kind"],
             target=r["target"],

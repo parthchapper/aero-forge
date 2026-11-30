@@ -1,0 +1,15 @@
+# mission: "I want the drone to dash at 60 m/s, angular like a stealth jet, no vertical tail."
+payload_mass_kg: 0.3                # asked: no payload given, small default
+payload_box_m: [0.10, 0.06, 0.05]   # asked
+span_max_m: 1.5                     # asked
+cruise_speed_ms: 30                 # asked
+endurance_min: 15                   # asked
+launch: catapult                    # asked
+dash_speed_ms: 60                   # from: "dash at 60 m/s"
+alienness: 0.7                      # asked: "angular", dial not given
+controls:
+  body_style: faceted               # from: "angular"
+  edge_alignment: strict            # from: "like a stealth jet"
+  airfoil_facets: [3, 5]            # from: "angular"
+  fin_policy: none                  # from: "no vertical tail"
+  fam_sweep_deg: [30, 55]           # from: "dash"
