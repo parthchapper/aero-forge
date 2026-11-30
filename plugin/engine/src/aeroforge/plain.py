@@ -52,7 +52,7 @@ _FIELD_AT_FAULT = re.compile(r"^([A-Za-z_][\w.\[\]]*)\s*$", re.MULTILINE)
 _INPUT_FIXES = {
     "ControlError": "correct that control's value in the brief (`/forge controls` has the ranges)",
     "BriefError": "edit that field in brief.yaml (`/forge controls` lists the valid names)",
-    "SpecError": "check the name or path you gave, or run the earlier step (derive, search, verify)",
+    "SpecError": "check the name or path you gave, or run the earlier step first",
     "ReferenceError": "use a name from `data/reference.yaml`",
     "InputError": "check the command's arguments with `--help`",
     "TuneError": "mark more designs good and bad in the gallery before tuning",

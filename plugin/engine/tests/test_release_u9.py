@@ -252,8 +252,10 @@ def _installed_from_archive(tmp_path: Path) -> tuple[Path, dict[str, str]]:
     shutil.unpack_archive(archive, unpacked)
     site = tmp_path / "site"
     subprocess.run(
-        [sys.executable, "-m", "pip", "install", "-q", "--no-deps", "--no-build-isolation"]
-        + ["--target", str(site), str(unpacked / "plugin" / "engine")],
+        [
+            *(sys.executable, "-m", "pip", "install", "-q", "--no-deps", "--no-build-isolation"),
+            *("--target", str(site), str(unpacked / "plugin" / "engine")),
+        ],
         check=True,
         capture_output=True,
     )
@@ -290,13 +292,7 @@ def test_an_installed_archive_runs_validate_controls_and_derive(tmp_path: Path) 
 
 def test_a_bad_control_exits_2_naming_the_control_and_a_fix(tmp_path: Path) -> None:
     brief = tmp_path / "brief.yaml"
-    text = (
-        BRIEF.read_text(encoding="utf-8")
-        + "controls:"
-        + chr(10)
-        + "  wing_aspect_ratio: 999"
-        + chr(10)
-    )
+    text = BRIEF.read_text(encoding="utf-8") + chr(10) + "alienness: 5" + chr(10)
     brief.write_text(text, encoding="utf-8")
     proc = _cli("validate", str(brief))
     out = json.loads(proc.stdout)
