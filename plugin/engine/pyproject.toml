@@ -30,7 +30,10 @@ aeroforge = ["data/*.yaml", "data/airfoils/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["slow: CAD-heavy or search tests"]
+markers = [
+    "smoke: the fast tier (90 s limit), see tests/conftest.py SMOKE_MODULES",
+    "slow: CAD-heavy or search tests",
+]
 
 [tool.ruff]
 line-length = 100

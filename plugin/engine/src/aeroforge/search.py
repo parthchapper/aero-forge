@@ -9,6 +9,7 @@ from ribs.archives import CVTArchive
 from ribs.emitters import EmitterBase, GaussianEmitter, IsoLineEmitter
 from ribs.schedulers import Scheduler
 
+from aeroforge.body_prior import slimmed
 from aeroforge.candidate import Candidate
 from aeroforge.constants import knob, number
 from aeroforge.descriptor import DESC_SIZE, body_top_share, novelty
@@ -96,7 +97,7 @@ def first_batch(run: Run, rng: np.random.Generator) -> tuple[np.ndarray, list[st
     size = n_refs + 2 * int(number("search_batch_size"))
     share = knob("knob_first_batch_reference_share", run.randomness)
     slots = int(np.floor(share * size + 0.5))
-    randoms = random_genomes(rng, size)
+    randoms = slimmed(random_genomes(rng, size))
     order = rng.permutation(n_refs)
     noise = rng.normal(0.0, number("search_refine_sigma"), size=(size, genome_length()))
     genomes, labels = [], []

@@ -16,3 +16,6 @@ class LazyModule:
         if self._module is None:
             self._module = importlib.import_module(self._name)
         return getattr(self._module, attr)
+
+
+spatial = LazyModule("scipy.spatial")  # scipy loads on first use (0.7 s)

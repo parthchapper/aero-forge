@@ -154,8 +154,10 @@ def _fake_registry(tmp_path: Path, installed_text: str) -> Path:
     for root in (source, cached):
         (root / ".claude-plugin").mkdir(parents=True)
         (root / ".claude-plugin" / "plugin.json").write_text('{"version": "1.0.0"}')
-    (source / "skills.md").write_text("new instructions")
-    (cached / "skills.md").write_text(installed_text)
+    (source / "skills").mkdir()
+    (cached / "skills").mkdir()
+    (source / "skills" / "SKILL.md").write_text("new instructions")
+    (cached / "skills" / "SKILL.md").write_text(installed_text)
     markets = {"aero-forge-market": {"installLocation": str(tmp_path / "market")}}
     installed = {
         "plugins": {

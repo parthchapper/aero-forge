@@ -16,14 +16,8 @@ from pathlib import Path
 PLUGIN = "aero-forge"
 MARKET = "aero-forge-market"
 PLUGINS_DIR = Path.home() / ".claude" / "plugins"
-SKIP_DIRS = {
-    "__pycache__",
-    ".pytest_cache",
-    ".ruff_cache",
-    "build",
-    "tests",
-    "aeroforge.egg-info",
-}
+# what Claude Code loads from a plugin copy; the engine lives in the venv and is version-checked
+LOADED_DIRS = ("skills", "agents", "hooks", "scripts", ".claude-plugin")
 SKIP_SUFFIXES = {".pyc"}
 
 
@@ -32,14 +26,16 @@ class RegistryError(Exception):
 
 
 def tree_hash(root: Path) -> str:
-    """SHA-256 over relative paths and bytes of every shipped file under root, sorted."""
+    """SHA-256 over relative paths and bytes of the files Claude Code loads from a plugin copy."""
     digest = hashlib.sha256()
     for path in sorted(root.rglob("*")):
         rel = path.relative_to(root)
-        if not path.is_file() or SKIP_DIRS & set(rel.parts) or path.suffix in SKIP_SUFFIXES:
-            continue
-        digest.update(rel.as_posix().encode())
-        digest.update(path.read_bytes())
+        loaded = rel.parts and rel.parts[0] in LOADED_DIRS and "__pycache__" not in rel.parts
+        if path.is_file() and loaded and path.suffix not in SKIP_SUFFIXES:
+            digest.update(rel.as_posix().encode())
+            digest.update(
+                path.read_bytes().replace(bytes([13, 10]), bytes([10]))
+            )  # CRLF and LF hash alike
     return digest.hexdigest()
 
 
@@ -89,8 +85,11 @@ def apply(plugins_dir: Path = PLUGINS_DIR) -> dict:
     cached = Path(summary["installed_path"])
     if cached.is_dir() and plugins_dir / "cache" in cached.parents:
         shutil.rmtree(cached)
+    claude = shutil.which("claude")
+    if claude is None:
+        raise RegistryError("the `claude` command is not on PATH: run the commands above by hand")
     for command in summary["commands"]:
-        proc = subprocess.run(command.split(), capture_output=True, text=True)
+        proc = subprocess.run([claude, *command.split()[1:]], capture_output=True, text=True)
         if proc.returncode != 0:
             tail = (proc.stdout + proc.stderr).strip().splitlines()[-3:]
             raise RegistryError(f"`{command}` failed: " + " | ".join(tail))

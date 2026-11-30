@@ -833,6 +833,11 @@
 - Deviations (U8, plan inconsistencies): (a) cue row "fast, dash" sweep [25, 55] vs worked example 2 sweep [30, 55]: guide uses [30, 55] plus area scale [1, 1.3]. (b) Plan example 1 puts `alienness` under `controls:`: the engine takes it at the top level. (c) Plan example 1 (hand launch, 2 h, 1.0 m box) is infeasible as written (stall). (d) `knob_critic_strangeness_weight` (1 to 3 by randomness) and the U7 weight c = 0.25 to 1.5 by dial are two scales for one idea: the knob stays unread (default shown as "from alienness"); the control, when written, replaces c. (e) The plan's dash check (stop at 10 x) let the coastline brief through: the new warning is the gate before "go".
 - Note for U9: the installed plugin loaded a stale pre-U8 SKILL.md in the user's session, so the plugin needs an update/refresh mechanism (a version check at `/forge` start, or `claude plugin update` instructions in setup).
 
+
+### [U9] Release 1.0.0 (branch u9-wip, from main 490fe6d) - in progress
+- Plan (written after the first part was built; RULES asks for it before code): (1) version 1.0.0 in the three manifests, README for 1.0, migration of stale history / marks to dated copies, lazy imports so `validate` / `controls` / `derive` start in under 3 s, plain-English errors, `setup_env.py` reinstalls on a version mismatch, `refresh_plugin.py` for a stale cached plugin copy; (2) the carry-overs: speed-ups (STOP for approval if decoded numbers change), body-size sampling prior, fast tier split, dead knob, memory-guard genome, SPEC wording; (3) gate: a clean 700-budget search (the user's gate line was cut off after "a clean 700-budget search").
+- Baseline (main 490fe6d, frozen copy outside the repo, 80 m/s stand-in brief, alienness 0.5, seed 7, budget 700, 10 workers): see the results below.
+
 ## Rebuild            (exact commands from a fresh clone)
 - `git clone <repo> aero-forge` then `cd aero-forge`
 - `python plugin/scripts/setup_env.py --dev` (any Python ≥ 3.8; finds or installs 3.11 via uv; creates ~/.aero-forge/venv)

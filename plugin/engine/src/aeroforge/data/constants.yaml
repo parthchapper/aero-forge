@@ -341,3 +341,5 @@ plan_decode_count: {value: 20, unit: count, source: "user, U8: genomes the `plan
 plan_decode_seed: {value: 1, unit: "-", source: "U8 ASSUMED: seed of the `plan` dry run's genomes, so the same brief gives the same dry run"}
 sample_leaves_max: {value: 5.0e+6, unit: count, source: "U8 ASSUMED: most sample triangles one faceted body may need (area / spacing^2); more is an absurd body (a 92-million-triangle one asked for 6 GiB and crashed a search): the candidate fails instead"}
 looks_only_checks: {value: ["mass", "power", "efficiency"], unit: "-", source: "user, U8 gate: a delivered design that fails any of these is labelled LOOKS-ONLY - NOT FLYABLE in report.md and viewer.html"}
+prior_body_width_share: {value: 0.3, unit: "-", source: "U9 assumed: the search's random start draws body_width_ratio from the lower 30 % of its range (study: width ratio and wing area scale drive body_top_share)"}
+prior_wing_area_floor: {value: 0.6, unit: "-", source: "U9 assumed: the search's random start draws wing_area_scale from the upper 40 % of its range"}
