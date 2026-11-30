@@ -48,8 +48,7 @@ from aeroforge.resolve import ResolvedControls, controls_payload, resolve_contro
 from aeroforge.search import BatchFn, Run, Scored, SearchResult, search
 
 log = logging.getLogger(__name__)
-FINALISTS_FILE, VERIFIED_FILE, HISTORY_FILE = "finalists.json", "verified.json", "history.jsonl"
-DEFAULT_HISTORY = Path.home() / ".aero-forge" / HISTORY_FILE
+FINALISTS_FILE, VERIFIED_FILE = "finalists.json", "verified.json"
 _LIMITS: list[threadpool_limits] = []
 
 Summary = dict[str, object]

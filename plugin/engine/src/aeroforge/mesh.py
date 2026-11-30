@@ -11,6 +11,7 @@ from OCP.BRepTools import BRepTools
 from OCP.GProp import GProp_GProps
 
 from aeroforge.constants import number
+from aeroforge.errors import MeshError
 
 MIRROR_Y = np.array([1.0, -1.0, 1.0])
 KIND_PREFIXES = (
@@ -23,10 +24,6 @@ KIND_PREFIXES = (
         for p in ("spar", "joiner", "hinge", "servo", "mount", "bay", "hatch", "recovery")
     ),
 )
-
-
-class MeshError(RuntimeError):
-    """A part could not be tessellated to a mesh matching its solid."""
 
 
 @dataclass(frozen=True)

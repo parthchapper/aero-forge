@@ -17,13 +17,14 @@ from aeroforge.checks import CheckReport
 from aeroforge.constants import number
 from aeroforge.critique import Critique, CritiqueError, load_critique
 from aeroforge.descriptor import contributions, median_nearest
+from aeroforge.errors import GeometryError, MeshError
 from aeroforge.flyable import looks_only_banner
-from aeroforge.geom import GeometryError, build_parts, exact_volumes_m3
+from aeroforge.geom import build_parts, exact_volumes_m3
 from aeroforge.hardpoints import containment_failures, hardpoints
 from aeroforge.internals import missing
 from aeroforge.internals_geom import internal_parts
 from aeroforge.looks_report import looks_rows
-from aeroforge.mesh import MeshError, PartMesh, read_glb, tessellate, write_glb
+from aeroforge.mesh import PartMesh, read_glb, tessellate, write_glb
 from aeroforge.models import Brief, Design
 from aeroforge.panels import write_panels
 from aeroforge.physics_cli import (

@@ -1,9 +1,10 @@
 """Tier 2: VLM wing lift, moments, induced drag + buildup fuselages, profile drag (SPEC §8)."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass, replace
 from itertools import pairwise
 
-import aerosandbox as asb
 import numpy as np
 
 from aeroforge.aero import (
@@ -18,9 +19,12 @@ from aeroforge.aero import (
 )
 from aeroforge.airplane import aero_sections, airplane, quarter_mac_x_m
 from aeroforge.constants import number, numbers
+from aeroforge.lazy import LazyModule
 from aeroforge.models import Design, Requirements, Surface
 from aeroforge.style import wing_surfaces
 from aeroforge.trim import AeroResult, StallOrder, evaluate
+
+asb = LazyModule("aerosandbox")  # imported on first use (about 3 s)
 
 
 @dataclass(frozen=True)

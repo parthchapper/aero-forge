@@ -4,63 +4,31 @@ import argparse
 import json
 import logging
 import sys
+from dataclasses import asdict
+from datetime import date
 from importlib.resources import files
 from pathlib import Path
 
-import numpy as np
-import yaml
-from pydantic import ValidationError
 from threadpoolctl import threadpool_limits
 
-from aeroforge.brief import BRIEFS, brief_requirements
+from aeroforge.aero import AeroError
+from aeroforge.brief import BRIEFS
 from aeroforge.constants import number
 from aeroforge.controls_cli import add_controls_parser
-from aeroforge.deliver_cli import build_cmd, render_cmd, report_cmd
-from aeroforge.demo_cli import demo_cmd
-from aeroforge.finish import fin_capped
-from aeroforge.gallery import Tile, gallery_html
-from aeroforge.genetable import pin_choice
-from aeroforge.genome import DecodeError, decode, random_genomes
-from aeroforge.geom import GeometryError, build_parts, exact_volumes_m3
-from aeroforge.mesh import MeshError, tessellate
-from aeroforge.models import Requirements
-from aeroforge.physics_cli import INPUT_ERRORS, check_cmd, derive_cmd
+from aeroforge.derive import InfeasibleError
+from aeroforge.errors import GeometryError, InputError, MeshError
+from aeroforge.facet_ends import FacetError
+from aeroforge.migrate import migrate_home
+from aeroforge.paths import DEFAULT_HISTORY, HOME_DIR
+from aeroforge.physics_cli import INPUT_ERRORS
+from aeroforge.plain import explain
 from aeroforge.plan_cli import BRIEF_COMMANDS, add_plan_parser, brief_run
-from aeroforge.render import render_png
-from aeroforge.search_cli import DEFAULT_HISTORY, search_cmd, verify_cmd
-from aeroforge.style import (
-    FEATURES,
-    NUISANCE,
-    StyleModel,
-    features,
-    fin_terms,
-    packaged_model,
-    scores,
-)
-from aeroforge.tune import (
-    Marks,
-    TuneError,
-    deployed,
-    fit_logistic,
-    gate_good_in_top,
-    kfold_accuracy,
-    labelled,
-    model_table,
-    no_push,
-    top_and_random,
-)
+from aeroforge.repair import DecodeError
 
-EXIT_OK, EXIT_BAD_INPUT = 0, 2
-STYLE_HEADER = (
-    "# Style model: score = sigmoid(sum(weight * (f - mean) / std) + bias)."
-    " Written by `aeroforge tune-style`.\n"
-)
-
+COMPUTE_ERRORS = (FacetError, AeroError, GeometryError, MeshError, DecodeError, InfeasibleError)
+EXIT_FAILED, EXIT_BAD_INPUT, EXIT_ENVIRONMENT = 1, 2, 3
+HISTORY_COMMANDS = ("search", "verify", "demo", "report")
 log = logging.getLogger("aeroforge")
-
-
-class InputError(ValueError):
-    """A command-line input file is unusable; reported as JSON with exit code 2."""
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -163,212 +131,60 @@ def _search_parsers(sub: argparse._SubParsersAction) -> None:
     demo.add_argument("--workers", type=int, default=workers)
 
 
-def _tile(
-    index: int, genome: np.ndarray, req: Requirements, tiles_dir: Path, score: float | None
-) -> Tile:
-    """Decode, build, render one genome; a failure becomes a tile with the reason."""
-    tile_id = f"g{index:03d}"
-    try:
-        design = decode(genome, req)
-        meshes = tessellate(build_parts(design), exact_volumes_m3(design))
-    except (DecodeError, GeometryError, MeshError) as exc:
-        log.warning("%s failed: %s", tile_id, exc)
-        err = f"{type(exc).__name__}: {exc}"
-        return Tile(tile_id, tuple(map(float, genome)), None, None, err, score)
-    px = int(number("gallery_tile_px"))
-    paths = []
-    for view in ("iso", "top"):
-        name = f"{tile_id}_{view}.png"
-        (tiles_dir / name).write_bytes(render_png(meshes, view, px))
-        paths.append(f"{tiles_dir.name}/{name}")
-    log.info("%s rendered (%d parts)", tile_id, len(meshes))
-    return Tile(tile_id, tuple(map(float, genome)), paths[0], paths[1], None, score)
-
-
-def _style_scores(genomes: np.ndarray, req: Requirements, model: StyleModel) -> np.ndarray:
-    """Style score per genome; a genome that fails to decode scores -inf."""
-    out = np.full(len(genomes), -np.inf)
-    for i, g in enumerate(genomes):
-        try:
-            out[i] = scores(model, features(decode(g, req))[None, :])[0]
-        except DecodeError as exc:
-            log.warning("pool genome %d failed to decode: %s", i, exc)
-    return out
-
-
-def _pinned(genomes: np.ndarray, pins: dict[str, str]) -> np.ndarray:
-    """genomes with each choice gene in pins set to its label; airfoil_facets=faceted cycles the
-    counts 3..8 over the rows."""
-    out = genomes
-    for gene, label in pins.items():
-        if (gene, label) == ("airfoil_facets", "faceted"):
-            out = np.array(
-                [pin_choice(r[None, :], gene, str(3 + i % 6))[0] for i, r in enumerate(out)]
-            )
-        else:
-            out = pin_choice(out, gene, label)
-    return out
-
-
-def _picks(
-    n: int, seed: int, req: Requirements, top_by_style: bool, pins: dict[str, str] | None = None
-) -> tuple[np.ndarray, list[float | None]]:
-    """Genomes to render and their style scores (None for a plain random gallery); pins sets
-    those choice genes of every drawn genome."""
-    rng = np.random.default_rng(seed)
-
-    def draw(count: int) -> np.ndarray:
-        return _pinned(random_genomes(rng, count), pins or {})
-
-    if not top_by_style:
-        return draw(n), [None] * n
-    pool = draw(int(number("style_pool_size")))
-    pool_scores = _style_scores(pool, req, packaged_model())
-    decoded = np.isfinite(pool_scores)
-    pool, pool_scores = pool[decoded], pool_scores[decoded]
-    rows = top_and_random(pool_scores, n, rng)
-    return pool[rows], [float(s) for s in pool_scores[rows]]
-
-
-def _gallery(
-    n: int, seed: int, out: Path, brief: str, top_by_style: bool, pins: dict[str, str]
-) -> dict[str, object]:
-    """Render n genomes into out/gallery.html."""
-    tiles_dir = out / "tiles"
-    tiles_dir.mkdir(parents=True, exist_ok=True)
-    req = brief_requirements(brief)
-    genomes, tile_scores = _picks(n, seed, req, top_by_style, pins)
-    tiles = [
-        _tile(i, g, req, tiles_dir, s)
-        for i, (g, s) in enumerate(zip(genomes, tile_scores, strict=True))
-    ]
-    page = out / "gallery.html"
-    page.write_text(gallery_html(tiles, seed, brief), encoding="utf-8")
-    failed = [t.tile_id for t in tiles if t.error is not None]
-    return {
-        "cmd": "gallery",
-        "seed": seed,
-        "brief": brief,
-        "n": n,
-        "top_by_style": top_by_style,
-        "pins": pins,
-        "built": n - len(failed),
-        "failed": failed,
-        "gallery": str(page),
-    }
-
-
-def _load_marks(path: Path) -> Marks:
-    """Validated marks.json."""
-    try:
-        return Marks.model_validate_json(path.read_text(encoding="utf-8"))
-    except (OSError, ValidationError) as exc:
-        raise InputError(f"{path}: {exc}") from exc
-
-
-def _rows(
-    sets: list[tuple[Marks, list[str]]],
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
-    """Feature + fin nuisance rows, labels (good 1), genome groups, stale marks dropped.
-
-    A mark made before the fin cap on a design whose fin the cap now shrinks judged a shape that
-    no longer exists, so it is dropped.
-    """
-    x, y, groups, group_of, stale = [], [], [], {}, 0
-    for marks, briefs in sets:
-        for brief in briefs:
-            req = brief_requirements(brief)
-            for it in labelled(marks):
-                try:
-                    d = decode(np.array(it.genome), req)
-                except DecodeError as exc:
-                    log.warning("%s (%s) skipped: %s", it.id, brief, exc)
-                    continue
-                if not marks.fin_cap and fin_capped(d):
-                    stale += 1
-                    continue
-                x.append(np.concatenate([features(d), fin_terms(d)]))
-                y.append(1.0 if it.mark == "good" else 0.0)
-                groups.append(group_of.setdefault(it.genome, len(group_of)))
-    x_arr = np.array(x).reshape(-1, len(FEATURES) + len(NUISANCE))
-    return x_arr, np.array(y), np.array(groups), stale
-
-
-def _tune(paths: list[Path], briefs: list[str] | None, out: Path) -> dict[str, object]:
-    """Fit style.yaml to marks; summary has k-fold accuracy and the majority baseline."""
-    sets = []
-    for path in paths:
-        marks = _load_marks(path)
-        use = [marks.brief] if marks.brief else (briefs or [])
-        if not use or any(b not in BRIEFS for b in use):
-            raise InputError(f"{path}: brief {marks.brief!r} unknown; pass --brief {BRIEFS}")
-        sets.append((marks, use))
-    x, y, groups, stale = _rows(sets)
-    l2 = number("style_l2")
-    full = fit_logistic(x, y, l2)
-    model = no_push(deployed(full, len(FEATURES)))
-    rng = np.random.default_rng(int(number("style_fold_seed")))
-    acc = kfold_accuracy(x, y, groups, int(number("style_k_folds")), l2, rng)
-    source = f"tune-style on {', '.join(p.name for p in paths)}; briefs {briefs or 'from files'}"
-    out.write_text(
-        STYLE_HEADER + yaml.safe_dump(model_table(model, source), sort_keys=False),
-        encoding="utf-8",
-        newline="\n",
-    )
-    top_n = int(number("style_gate_top_n"))
-    return {
-        "cmd": "tune-style",
-        "rows": len(y),
-        "stale_marks_dropped": stale,
-        "genomes": len(np.unique(groups)),
-        "good": int(y.sum()),
-        "bad": int(len(y) - y.sum()),
-        "kfold_accuracy": round(acc, 4),
-        "majority_baseline": round(float(max(y.mean(), 1.0 - y.mean())), 4),
-        "train_accuracy": round(
-            float(np.mean((scores(model, x[:, : len(FEATURES)]) >= 0.5) == (y == 1))), 4
-        ),
-        "nuisance_weights": {
-            n: round(float(w), 4)
-            for n, w in zip(NUISANCE, full.weights[len(FEATURES) :], strict=True)
-        },
-        "weights": {n: round(float(w), 4) for n, w in zip(FEATURES, model.weights, strict=True)},
-        f"good_in_top_{top_n}": {
-            str(p): gate_good_in_top(m, top_n) for p, (m, _) in zip(paths, sets, strict=True)
-        },
-        "style": str(out),
-    }
-
-
 def _run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
-    """Dispatch one parsed command to (summary, exit code); raises on unusable input."""
+    """Dispatch one parsed command to (summary, exit code); heavy modules load only here."""
     if args.cmd in BRIEF_COMMANDS:
         return brief_run(args)
     if args.cmd == "derive":
+        from aeroforge.physics_cli import derive_cmd
+
         return derive_cmd(args.brief, args.out)
     if args.cmd == "check":
+        from aeroforge.physics_cli import check_cmd
+
         return check_cmd(args.design, args.tier)
     if args.cmd in ("search", "verify", "demo"):
         return _search_run(args)
+    if args.cmd in ("build", "render", "report"):
+        return _deliver_run(args)
+    return _gallery_run(args)
+
+
+def _deliver_run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
+    """Dispatch build, render and report (CAD and render modules load here)."""
+    from aeroforge.deliver_cli import build_cmd, render_cmd, report_cmd
+
     if args.cmd == "build":
         return build_cmd(args.folder, args.full, args.finalist)
     if args.cmd == "render":
         return render_cmd(args.folder, args.finalist)
-    if args.cmd == "report":
-        return report_cmd(args.folder, args.history)
+    return report_cmd(args.folder, args.history)
+
+
+def _gallery_run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
+    """Dispatch gallery and tune-style."""
+    from aeroforge.gallery_cli import gallery_cmd, tune_cmd
+    from aeroforge.tune import TuneError
+
     if args.cmd == "gallery":
         if args.n < 1:
             raise InputError("--n must be >= 1")
         pins = dict(p.split("=", 1) for p in args.pin)
         if args.body_style is not None:
             pins["body_style"] = args.body_style
-        return _gallery(args.n, args.seed, args.out, args.brief, args.top_by_style, pins), EXIT_OK
+        return gallery_cmd(args.n, args.seed, args.out, args.brief, args.top_by_style, pins), 0
     out = args.out or Path(str(files("aeroforge.data").joinpath("style.yaml")))
-    return _tune(args.marks, args.brief, out), EXIT_OK
+    try:
+        return tune_cmd(args.marks, args.brief, out), 0
+    except TuneError as exc:
+        raise InputError(str(exc)) from exc
 
 
 def _search_run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
     """Dispatch search, verify and demo; counts must be positive."""
+    from aeroforge.demo_cli import demo_cmd
+    from aeroforge.search_cli import search_cmd, verify_cmd
+
     budget = getattr(args, "budget", 1)
     if args.workers < 1 or (budget is not None and budget < 1) or getattr(args, "runs", 1) < 1:
         raise InputError("--workers, --budget and --runs must be >= 1")
@@ -383,18 +199,31 @@ def _search_run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
         summary = demo_cmd(
             args.brief, args.runs, out, args.budget, args.seed, args.workers, args.randomness
         )
-    return summary, EXIT_OK
+    return summary, 0
+
+
+def _failure(cmd: str, exc: BaseException, code: int) -> int:
+    """Print a failure as JSON (raw error, one-line message, suggested fix) and return its code."""
+    plain = explain(exc)
+    print(json.dumps({"cmd": cmd, "error": str(exc), "message": plain.message, "fix": plain.fix}))
+    return code
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run one command; returns the process exit code."""
+    """Run one command; exit code 0 ok, 1 failed, 2 bad input, 3 environment."""
     args = _parser().parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, stream=sys.stderr)
     try:
+        moved = migrate_home(HOME_DIR, date.today()) if args.cmd in HISTORY_COMMANDS else []
         with threadpool_limits(limits=int(number("blas_threads")), user_api="blas"):
             summary, code = _run(args)
-    except (InputError, TuneError, *INPUT_ERRORS) as exc:
-        print(json.dumps({"cmd": args.cmd, "error": str(exc)}))
-        return EXIT_BAD_INPUT
+    except (InputError, *INPUT_ERRORS) as exc:
+        return _failure(args.cmd, exc, EXIT_BAD_INPUT)
+    except (ImportError, OSError) as exc:
+        return _failure(args.cmd, exc, EXIT_ENVIRONMENT)
+    except COMPUTE_ERRORS as exc:
+        return _failure(args.cmd, exc, EXIT_FAILED)
+    if moved:
+        summary["migrated"] = [asdict(m) for m in moved]
     print(json.dumps(summary, indent=1))
     return code

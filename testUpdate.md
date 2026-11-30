@@ -9763,3 +9763,28 @@ U6 gate search a09 (alienness 0.9, seed 7, budget 700, 14 workers): done, 2607 s
 - 22:53:02 PASSED tests/test_facets.py::test_fit_scale_rejects_no_corners_and_non_finite_corners[corners2] (0.0 s)
 - 22:53:02 PASSED tests/test_facets.py::test_a_faceted_body_longer_than_the_length_cap_is_refused (0.0 s)
 - 22:53:02 PASSED tests/test_facets.py::test_sample_points_refuses_a_body_that_would_need_millions_of_samples (0.0 s)
+
+## run 2026-11-30 23:59:24: pytest -q -x --tb=short -m not slow tests/test_cli.py
+
+## run 2026-12-01 00:03:39: pytest -q -x --tb=short tests/test_release_u9.py
+- 00:03:39 PASSED tests/test_release_u9.py::test_all_manifests_carry_the_same_version (0.0 s)
+- 00:03:39 PASSED tests/test_release_u9.py::test_descriptions_name_the_1_0_features (0.0 s)
+- 00:03:39 PASSED tests/test_release_u9.py::test_installed_engine_reports_a_version (0.0 s)
+- 00:03:39 PASSED tests/test_release_u9.py::test_migration_moves_an_old_history_and_starts_a_new_one (0.0 s)
+- 00:03:39 PASSED tests/test_release_u9.py::test_migration_keeps_a_current_history_in_place (0.0 s)
+- 00:03:39 PASSED tests/test_release_u9.py::test_migration_moves_a_marks_file_of_another_genome_length (0.1 s)
+- 00:03:39 PASSED tests/test_release_u9.py::test_migration_runs_once_and_never_overwrites_a_dated_copy (0.0 s)
+- 00:03:40 PASSED tests/test_release_u9.py::test_a_version_mismatch_plans_a_reinstall_without_changing_anything (0.1 s)
+- 00:03:40 PASSED tests/test_release_u9.py::test_matching_versions_plan_no_action (0.0 s)
+- 00:03:40 PASSED tests/test_release_u9.py::test_check_flag_is_a_dry_run (0.7 s)
+- 00:03:40 PASSED tests/test_release_u9.py::test_refresh_detects_a_stale_copy_with_an_unchanged_version (0.1 s)
+- 00:03:40 PASSED tests/test_release_u9.py::test_refresh_reports_a_current_copy_as_not_stale (0.1 s)
+- 00:03:40 PASSED tests/test_release_u9.py::test_refresh_without_an_install_names_the_problem (0.0 s)
+- 00:03:45 PASSED tests/test_release_u9.py::test_validate_starts_in_under_three_seconds (4.8 s)
+- 00:03:48 PASSED tests/test_release_u9.py::test_light_commands_do_not_import_the_slow_libraries (2.2 s)
+- 00:03:48 PASSED tests/test_release_u9.py::test_a_facet_error_gets_a_one_line_message_and_a_fix (0.0 s)
+- 00:03:48 PASSED tests/test_release_u9.py::test_an_aero_error_a_timeout_and_a_geometry_error_each_have_a_message (0.0 s)
+- 00:03:48 PASSED tests/test_release_u9.py::test_an_infeasible_brief_names_its_check_and_a_fix (0.0 s)
+- 00:03:48 PASSED tests/test_release_u9.py::test_an_environment_error_tells_the_user_to_run_setup (0.0 s)
+- 00:03:50 PASSED tests/test_release_u9.py::test_a_bad_brief_exits_2_with_a_message (2.2 s)
+- 00:04:23 PASSED tests/test_release_u9.py::test_a_copy_of_the_tree_runs_validate_controls_and_derive (33.1 s)

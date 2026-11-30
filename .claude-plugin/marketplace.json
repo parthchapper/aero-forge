@@ -4,13 +4,15 @@
     "name": "chapp"
   },
   "metadata": {
-    "description": "aero-forge: novel UAV designs from a mission brief."
+    "description": "aero-forge: novel, physics-checked UAV designs from a mission sentence.",
+    "version": "1.0.0"
   },
   "plugins": [
     {
       "name": "aero-forge",
       "source": "./plugin",
-      "description": "Design novel small fixed-wing UAVs from a mission brief: physics-checked, CAD, report and 3D viewer."
+      "description": "Design novel small fixed-wing UAVs from a one-sentence mission: flat-panel bodies you can cut from sheet, about 100 controls (alienness dial, payload, speed, panel count), physics-checked finalists, CAD, cut list, report and 3D viewer.",
+      "version": "1.0.0"
     }
   ]
 }

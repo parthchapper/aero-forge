@@ -1,6 +1,8 @@
 {
   "name": "aero-forge",
-  "version": "0.3.0",
-  "description": "Design novel small fixed-wing UAVs from a mission brief: derive, quality-diversity search, tier-2 checks, CAD (STEP/GLB), internals, report and 3D viewer.",
-  "author": { "name": "chapp" }
+  "version": "1.0.0",
+  "description": "Design novel small fixed-wing UAVs from a one-sentence mission: flat-panel bodies you can cut from sheet, about 100 controls (alienness dial, payload, speed, panel count), physics-checked finalists, CAD, cut list, report and 3D viewer.",
+  "author": {
+    "name": "chapp"
+  }
 }
