@@ -115,8 +115,7 @@ fin_area_max_frac: {value: 0.45, unit: "-", source: "fin surface true area (all 
 fin_height_max_ref_frac: {value: 0.3, unit: "-", source: "fin z extent / reference length; marks rounds 1-2 (uncapped decode): tallest fin <= 0.3 ref bad 20 % (n 25), 0.3-0.6 bad 67-70 % (n 31), fin-free 12 % (user: cap fins, step 2 round 2)"}
 outer_panel_height_max_ref_frac: {value: 0.3, unit: "-", source: "novelty plan step 7: outer-panel z extent / reference length, the fin cap value (fin_height_max_ref_frac) applied to every outer panel (probe, 1,000 random stub decodes: 162 panels over 0.3 ref, 91 steeper than 60 deg and 71 shallower, up to 1.05 m; a height cap spares flat panels, so no angle trigger)"}
 style_panel_min_m: {value: 1.0e-6, unit: m, source: "panels shorter than this (coincident join stations) are skipped"}
-critic_strangeness_weight_a0: {value: 0.25, unit: "-", source: "U7 assumed: weight c of the critic's strangeness score at alienness 0"}
-critic_strangeness_weight_a1: {value: 1.5, unit: "-", source: "U7 assumed: weight c of the critic's strangeness score at alienness 1"}
+critic_strangeness_weight: {value: 1.0, a0: 0.25, a1: 1.5, unit: "-", source: "U7 assumed: weight c of the critic's strangeness score at alienness a0 / a1; 1.0 (neutral) with no dial (U9: replaces knob_critic_strangeness_weight)"}
 looks_weight_style: {value: 0.5, unit: "-", source: "assumed (user, U7): share of the style score in the finalist ranking (style 0.5, mission fit 0.5); ranks only, never touches the style floor, bomb cap or checks"}
 looks_weight_fit: {value: 0.5, unit: "-", source: "assumed (user, U7): share of the rule-based mission fit (1-5 rescaled to 0-1) in the finalist ranking"}
 style_l2: {value: 1.0, unit: "-", source: "assumed ridge strength on standardised weights (a few dozen marks)"}
@@ -229,7 +228,6 @@ knob_explore_sigma: {r0: 0.1, r1: 0.4, unit: "-", source: "user, novelty plan st
 knob_first_batch_reference_share: {r0: 1.0, r1: 0.0, unit: "-", source: "user, novelty plan step 7: share of the first batch derived from reference genomes (references first, extras are refine-sigma mutated copies); the rest are random genomes"}
 knob_accept_other_failures_max: {r0: 2, r1: 12, unit: count, source: "user, novelty plan step 8: failed checks outside the passable bar a finalist may carry at tier 2 (was checks.yaml accept_other_failures_max = 2); r = 1 admits every check (11 checks in a report, 12 leaves margin)"}
 knob_rank_novelty_weight: {r0: 0.2, r1: 1.0, a0: 0.2, a1: 1.0, unit: "-", source: "user, novelty plan step 7: weight on novelty vs style in the finalist ranking (read by step 8)"}
-knob_critic_strangeness_weight: {r0: 1.0, r1: 3.0, a0: 1.0, a1: 3.0, unit: "-", source: "user, novelty plan step 7: visual critic weight on strangeness (read by step 12)"}
 search_winners: {value: 3, unit: count, source: "SPEC §9: first 3 passing tier 2 are built"}
 search_workers: {value: 16, unit: count, source: "worker processes (probe on this 22-thread host: 16 -> 4.4 /s, 22 -> 4.0 /s, 11 -> 3.9 /s)"}
 candidate_timeout_s: {value: 120.0, unit: s, source: "U3 audit ASSUMED: wall-clock limit of one candidate (decode, checks) in a search worker; a decode takes 1-10 s, a tier-2 check under 60 s; a candidate over the limit is dropped with a reason"}

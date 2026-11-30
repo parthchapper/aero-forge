@@ -25,7 +25,6 @@ PLAN_TABLE = {
     "knob_explore_sigma": (0.1, 0.25, 0.4),
     "knob_first_batch_reference_share": (1.0, 0.5, 0.0),
     "knob_rank_novelty_weight": (0.2, 0.6, 1.0),
-    "knob_critic_strangeness_weight": (1.0, 2.0, 3.0),
 }
 R_POINTS = (0.0, 0.5, 1.0)
 BATCH = int(number("search_batch_size"))

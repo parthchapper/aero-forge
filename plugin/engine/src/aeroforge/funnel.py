@@ -126,6 +126,19 @@ def _short(reason: str | None) -> str:
     return (reason or "no reason recorded")[:REASON_CHARS]
 
 
+def by_lineage(evaluated: Iterable[Scored]) -> dict[str, dict[str, int]]:
+    """Per lineage (random, reference, refine, explore, cross): evaluations and early bomb-cap
+    rejects, so a too-wide sampling prior shows where it comes from."""
+    total: Counter[str] = Counter()
+    capped: Counter[str] = Counter()
+    for s in evaluated:
+        total[s.lineage.split(":")[0]] += 1
+        capped[s.lineage.split(":")[0]] += _no_report_stage(s.candidate.reason) == BOMB_CAP and (
+            s.candidate.report is None
+        )
+    return {k: {"evaluated": total[k], "over_bomb_cap": capped[k]} for k in sorted(total)}
+
+
 def failure_notes(reasons: Iterable[str | None]) -> list[str]:
     """One plain line with a fix per kind of failure seen (FacetError, AeroError, timeouts)."""
     notes = {plain.line() for r in reasons if (plain := explain_text(r or "")) is not None}
@@ -150,6 +163,7 @@ def search_funnel(result: SearchResult, refs: References | None = None) -> dict[
         "evaluated": len(ev),
         "failed": len(failures),
         "failure_reasons": dict(Counter(_short(s.candidate.reason) for s in failures)),
+        "by_lineage": by_lineage(ev),
         "failure_notes": failure_notes(s.candidate.reason for s in failures),
         "passable": len(passable),
         "passable_styled": len(styled),
