@@ -5,6 +5,10 @@ class InputError(ValueError):
     """A command-line input file is unusable; reported as JSON with exit code 2."""
 
 
+class SpecError(InputError):
+    """A design.yaml or requirements.json is unusable."""
+
+
 class GeometryError(RuntimeError):
     """A part could not be built as one valid solid."""
 

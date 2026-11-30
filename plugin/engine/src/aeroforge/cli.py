@@ -18,9 +18,8 @@ from aeroforge.controls_cli import add_controls_parser
 from aeroforge.derive import InfeasibleError
 from aeroforge.errors import GeometryError, InputError, MeshError
 from aeroforge.facet_ends import FacetError
-from aeroforge.migrate import migrate_home
+from aeroforge.migrate import migrate_history, migrate_marks
 from aeroforge.paths import DEFAULT_HISTORY, HOME_DIR
-from aeroforge.physics_cli import INPUT_ERRORS
 from aeroforge.plain import explain
 from aeroforge.plan_cli import BRIEF_COMMANDS, add_plan_parser, brief_run
 from aeroforge.repair import DecodeError
@@ -202,6 +201,17 @@ def _search_run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
     return summary, 0
 
 
+def _migrate(args: argparse.Namespace) -> list:
+    """Stale history (and, in the home folder, marks) moved to dated copies before a command
+    reads them; `demo` writes its own fresh history."""
+    history = getattr(args, "history", None)
+    if args.cmd not in HISTORY_COMMANDS or history is None:
+        return []
+    day = date.today()
+    moved = migrate_history(history, day)
+    return moved + (migrate_marks(history.parent, day) if history.parent == HOME_DIR else [])
+
+
 def _failure(cmd: str, exc: BaseException, code: int) -> int:
     """Print a failure as JSON (raw error, one-line message, suggested fix) and return its code."""
     plain = explain(exc)
@@ -214,13 +224,15 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, stream=sys.stderr)
     try:
-        moved = migrate_home(HOME_DIR, date.today()) if args.cmd in HISTORY_COMMANDS else []
+        moved = _migrate(args)
         with threadpool_limits(limits=int(number("blas_threads")), user_api="blas"):
             summary, code = _run(args)
-    except (InputError, *INPUT_ERRORS) as exc:
+    except InputError as exc:
         return _failure(args.cmd, exc, EXIT_BAD_INPUT)
-    except (ImportError, OSError) as exc:
+    except ImportError as exc:
         return _failure(args.cmd, exc, EXIT_ENVIRONMENT)
+    except FileNotFoundError as exc:
+        return _failure(args.cmd, exc, EXIT_BAD_INPUT)
     except COMPUTE_ERRORS as exc:
         return _failure(args.cmd, exc, EXIT_FAILED)
     if moved:

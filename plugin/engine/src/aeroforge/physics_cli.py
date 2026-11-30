@@ -7,14 +7,12 @@ import numpy as np
 import yaml
 from pydantic import ValidationError
 
-from aeroforge.aero import AeroError
 from aeroforge.brief import BriefError, load_brief
-from aeroforge.checks import evaluate
 from aeroforge.controls import ControlError
 from aeroforge.derive import InfeasibleError, derive
-from aeroforge.genome import DecodeError, decode
+from aeroforge.errors import SpecError
 from aeroforge.models import Adjust, Design, Requirements
-from aeroforge.reference import ReferenceError, encode, reference_genome
+from aeroforge.plain import explain
 from aeroforge.resolve import bounds_of, resolve_controls
 
 EXIT_OK, EXIT_CHECK_FAILED = 0, 1
@@ -22,10 +20,6 @@ BRIEF_FILE, REQUIREMENTS_FILE, CHECK_FILE = "brief.yaml", "requirements.json", "
 DESIGN_FILE = "design.yaml"
 
 Summary = dict[str, object]
-
-
-class SpecError(ValueError):
-    """A design.yaml or requirements.json is unusable."""
 
 
 def validate_cmd(brief_path: Path) -> tuple[Summary, int]:
@@ -44,6 +38,12 @@ def validate_cmd(brief_path: Path) -> tuple[Summary, int]:
     }, EXIT_OK
 
 
+def _plain_fields(exc: BaseException) -> dict[str, str]:
+    """The one-line message and suggested fix of a failure, for the JSON summary."""
+    plain = explain(exc)
+    return {"message": plain.message, "fix": plain.fix}
+
+
 def derive_cmd(brief_path: Path, out: Path | None) -> tuple[Summary, int]:
     """Write requirements.json next to the brief (or to out); an infeasible brief exits 1."""
     b = load_brief(brief_path)
@@ -55,6 +55,7 @@ def derive_cmd(brief_path: Path, out: Path | None) -> tuple[Summary, int]:
             "feasible": False,
             "check": exc.check,
             "error": str(exc),
+            **_plain_fields(exc),
         }, EXIT_CHECK_FAILED
     target = out or brief_path.with_name(REQUIREMENTS_FILE)
     target.write_text(req.model_dump_json(indent=1), encoding="utf-8", newline="\n")
@@ -81,6 +82,8 @@ def _design_genome(spec_path: Path) -> np.ndarray:
         raise SpecError(
             f"{spec_path}: expected exactly one of `reference: <name>` or `genes: {{...}}`"
         )
+    from aeroforge.reference import encode, reference_genome  # heavy: not for validate
+
     if "reference" in spec:
         return reference_genome(str(spec["reference"]))
     if not isinstance(spec["genes"], dict):
@@ -114,6 +117,11 @@ def check_cmd(spec_path: Path, tier: int) -> tuple[Summary, int]:
     """Check the design in design.yaml against brief.yaml + requirements.json beside it."""
     folder = spec_path.parent
     b = load_brief(folder / BRIEF_FILE)
+    from aeroforge.aero import AeroError
+    from aeroforge.checks import evaluate
+    from aeroforge.genome import DecodeError, decode
+    from aeroforge.reference import ReferenceError
+
     req = _requirements(folder / REQUIREMENTS_FILE)
     try:
         genome = _design_genome(spec_path)
@@ -142,6 +150,3 @@ def check_cmd(spec_path: Path, tier: int) -> tuple[Summary, int]:
         "check": str(out),
     }
     return summary, EXIT_OK if report.feasible else EXIT_CHECK_FAILED
-
-
-INPUT_ERRORS = (BriefError, SpecError, ReferenceError)

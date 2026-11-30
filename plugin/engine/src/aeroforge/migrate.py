@@ -6,12 +6,9 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from aeroforge import __version__
 from aeroforge.descriptor import DESC_SIZE, DESC_VERSION
 from aeroforge.genetable import genome_length
-from aeroforge.paths import HISTORY_FILE
 
-MARKER_FILE = "engine_version"
 MARKS_GLOB = "marks*.json"
 
 
@@ -26,54 +23,45 @@ class Moved:
 
 def _dated_copy(path: Path, day: date) -> Path:
     """A free sibling name `<stem>.<YYYY-MM-DD>[.n]<suffix>`."""
-    stem, suffix = path.stem, path.suffix
-    candidate = path.with_name(f"{stem}.{day.isoformat()}{suffix}")
+    candidate = path.with_name(f"{path.stem}.{day.isoformat()}{path.suffix}")
     n = 1
     while candidate.exists():
-        candidate = path.with_name(f"{stem}.{day.isoformat()}.{n}{suffix}")
+        candidate = path.with_name(f"{path.stem}.{day.isoformat()}.{n}{path.suffix}")
         n += 1
     return candidate
 
 
-def history_is_stale(path: Path) -> bool:
-    """True when any row carries another descriptor version or length than this engine's."""
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line:
-            continue
-        row = json.loads(line)
-        if row.get("desc_version") != DESC_VERSION or len(row.get("desc", ())) != DESC_SIZE:
-            return True
-    return False
+def _is_current(row: dict) -> bool:
+    """True when a history row carries this engine's descriptor version and length."""
+    return row.get("desc_version") == DESC_VERSION and len(row.get("desc", ())) == DESC_SIZE
 
 
-def marks_are_stale(path: Path) -> bool:
-    """True when a marks file holds genomes of another length (it no longer decodes)."""
-    items = json.loads(path.read_text(encoding="utf-8")).get("items", [])
-    return any(len(item.get("genome", ())) != genome_length() for item in items)
+def migrate_history(history: Path, day: date) -> list[Moved]:
+    """Move a history file with old-size rows to a dated copy and start a new one.
 
-
-def migrate_home(home: Path, day: date) -> list[Moved]:
-    """Move stale files under `home` aside on the first run of this engine version.
-
-    A history.jsonl with old-size rows is renamed to a dated copy and an empty one is started;
-    a stale marks file is renamed (gallery marks are re-made, not restarted). The marker file
-    records the version, so later runs return at once.
+    The dated copy keeps every row. The new file starts with the rows that are current, so a
+    file mixing old and new rows loses nothing from novelty. A file of current rows is left alone.
     """
-    marker = home / MARKER_FILE
-    if marker.is_file() and marker.read_text(encoding="utf-8").strip() == __version__:
+    if not history.is_file():
         return []
-    moved: list[Moved] = []
-    history = home / HISTORY_FILE
-    if history.is_file() and history_is_stale(history):
-        copy = _dated_copy(history, day)
-        shutil.move(history, copy)
-        history.write_text("", encoding="utf-8")
-        moved.append(Moved(history.name, copy.name, "descriptor of another version or length"))
-    for marks in sorted(home.glob(MARKS_GLOB)):
-        if marks_are_stale(marks):
+    lines = [line for line in history.read_text(encoding="utf-8").splitlines() if line]
+    keep = [line for line in lines if _is_current(json.loads(line))]
+    if len(keep) == len(lines):
+        return []
+    copy = _dated_copy(history, day)
+    shutil.move(history, copy)
+    history.write_text("".join(line + "\n" for line in keep), encoding="utf-8", newline="\n")
+    why = f"{len(lines) - len(keep)} of {len(lines)} rows have another descriptor version or length"
+    return [Moved(history.name, copy.name, why)]
+
+
+def migrate_marks(folder: Path, day: date) -> list[Moved]:
+    """Rename every marks file in folder whose genomes have another length than the table's."""
+    moved = []
+    for marks in sorted(folder.glob(MARKS_GLOB)):
+        items = json.loads(marks.read_text(encoding="utf-8")).get("items", [])
+        if any(len(item.get("genome", ())) != genome_length() for item in items):
             copy = _dated_copy(marks, day)
             shutil.move(marks, copy)
             moved.append(Moved(marks.name, copy.name, "genomes of another length"))
-    home.mkdir(parents=True, exist_ok=True)
-    marker.write_text(__version__ + "\n", encoding="utf-8")
     return moved

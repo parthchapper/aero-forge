@@ -7,12 +7,13 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from aeroforge.constants import number
+from aeroforge.errors import InputError
 
 SCORE_MIN, SCORE_MAX = 1, 5
 BROKEN_DEFECTS = 1  # a design scoring this on defects looks broken, whatever else it does
 
 
-class CritiqueError(ValueError):
+class CritiqueError(InputError):
     """critique.json is unreadable or breaks the schema."""
 
 

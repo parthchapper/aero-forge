@@ -1,5 +1,6 @@
 """Plain-English one-line messages for engine failures, each with a suggested fix."""
 
+import re
 from dataclasses import dataclass
 
 SETUP_FIX = "run /forge setup to repair the Python environment"
@@ -44,6 +45,20 @@ _RULES: tuple[tuple[str, str, str], ...] = (
     ),
 )
 _MAX_REASON_CHARS = 160
+_MAX_LINE = 240
+_FIELD_AT_FAULT = re.compile(r"^([A-Za-z_][\w.\[\]]*)\s*$", re.MULTILINE)
+# input errors (exit 2): class name -> what to do; the message is the error's own first line,
+# which already names the control, field or file
+_INPUT_FIXES = {
+    "ControlError": "correct that control's value in the brief (`/forge controls` has the ranges)",
+    "BriefError": "edit that field in brief.yaml (`/forge controls` lists the valid names)",
+    "SpecError": "check the name or path you gave, or run the earlier step (derive, search, verify)",
+    "ReferenceError": "use a name from `data/reference.yaml`",
+    "InputError": "check the command's arguments with `--help`",
+    "TuneError": "mark more designs good and bad in the gallery before tuning",
+    "CritiqueError": "re-run the visual critic so critique.json matches the verified finalists",
+    "FileNotFoundError": "check the path, or run the earlier step that writes it",
+}
 
 
 @dataclass(frozen=True)
@@ -66,14 +81,27 @@ def explain_text(text: str) -> Plain | None:
     return None
 
 
+def _first_line(exc: BaseException) -> str:
+    """The error's text cut to one line; a pydantic report is reduced to its first field."""
+    text = str(exc)
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    field = _FIELD_AT_FAULT.search(text)
+    if len(lines) > 1 and "validation error" in lines[0] and field is not None:
+        return f"{field.group(1)}: {lines[lines.index(field.group(0)) + 1].strip()}"[:_MAX_LINE]
+    return (lines[0] if lines else type(exc).__name__)[:_MAX_LINE]
+
+
 def explain(exc: BaseException) -> Plain:
     """Plain message for an exception; infeasible briefs name their check and its fix."""
     check = getattr(exc, "check", None)
     if isinstance(check, str):
         fix = _INFEASIBLE_FIX.get(check, _DEFAULT_INFEASIBLE_FIX)
         return Plain(f"The brief cannot be met: the {check} check rules it out.", fix)
-    if isinstance(exc, ImportError | OSError):
+    if isinstance(exc, ImportError):
         return Plain(f"The engine environment is broken ({type(exc).__name__}).", SETUP_FIX)
+    for cls in type(exc).__mro__:
+        if cls.__name__ in _INPUT_FIXES:
+            return Plain(_first_line(exc), _INPUT_FIXES[cls.__name__])
     found = explain_text(type(exc).__name__)
     if found is not None:
         return found

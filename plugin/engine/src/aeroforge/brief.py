@@ -7,11 +7,12 @@ from pydantic import ValidationError
 
 from aeroforge.alienness import randomness_floor
 from aeroforge.constants import constant, load_table, number
+from aeroforge.errors import InputError
 from aeroforge.genetable import GenomeError
 from aeroforge.models import Brief, Requirements
 
 
-class BriefError(ValueError):
+class BriefError(InputError):
     """A brief file is unreadable or invalid."""
 
 

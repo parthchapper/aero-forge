@@ -11,7 +11,6 @@ from functools import lru_cache
 from itertools import product
 
 import numpy as np
-from scipy.spatial import ConvexHull
 
 from aeroforge.constants import number
 from aeroforge.facet_decimate import min_crease_deg
@@ -301,6 +300,8 @@ def _lateral(
             (ring_a + j, ring_a + (j + 1) % k, ring_b + (j + 1) % k, ring_b + j) for j in range(k)
         ]
     idx = [*range(ring_a, ring_a + k), *range(ring_b, ring_b + k)]
+    from scipy.spatial import ConvexHull  # slow import, needed only here
+
     hull = ConvexHull(verts[idx])
     sides = [
         tuple(idx[i] for i in tri) for tri in hull.simplices if 0 < sum(i < k for i in tri) < 3

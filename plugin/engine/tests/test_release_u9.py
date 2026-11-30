@@ -1,4 +1,4 @@
-"""U9: release 1.0.0 (versions, migration, self-update, start-up, plain errors, self-containment)."""
+"""U9: release 1.0.0 (versions, migration, self-update, start-up, errors, self-containment)."""
 
 import importlib.util
 import json
@@ -18,7 +18,7 @@ from aeroforge.descriptor import DESC_SIZE, DESC_VERSION
 from aeroforge.errors import GeometryError
 from aeroforge.facet_ends import FacetError
 from aeroforge.genetable import genome_length
-from aeroforge.migrate import MARKER_FILE, migrate_home
+from aeroforge.migrate import migrate_history, migrate_marks
 from aeroforge.plain import SETUP_FIX, explain, explain_text
 
 REPO = Path(__file__).resolve().parents[3]
@@ -71,20 +71,22 @@ def _history_row(desc_len: int, version: int | None) -> str:
     return json.dumps(row) + "\n"
 
 
-def test_migration_moves_an_old_history_and_starts_a_new_one(tmp_path: Path) -> None:
-    old = _history_row(16, None) + _history_row(DESC_SIZE, DESC_VERSION)
-    (tmp_path / "history.jsonl").write_text(old, encoding="utf-8")
-    moved = migrate_home(tmp_path, date(2026, 12, 1))
+def test_migration_moves_an_old_history_and_keeps_the_current_rows(tmp_path: Path) -> None:
+    old_row, new_row = _history_row(16, None), _history_row(DESC_SIZE, DESC_VERSION)
+    history = tmp_path / "history.jsonl"
+    history.write_text(old_row + new_row, encoding="utf-8")
+    moved = migrate_history(history, date(2026, 12, 1))
     assert [m.copy for m in moved] == ["history.2026-12-01.jsonl"]
-    assert (tmp_path / "history.2026-12-01.jsonl").read_text(encoding="utf-8") == old
-    assert (tmp_path / "history.jsonl").read_text(encoding="utf-8") == ""
+    assert (tmp_path / "history.2026-12-01.jsonl").read_text(encoding="utf-8") == old_row + new_row
+    assert history.read_text(encoding="utf-8") == new_row
 
 
-def test_migration_keeps_a_current_history_in_place(tmp_path: Path) -> None:
+def test_migration_leaves_a_current_history_in_place(tmp_path: Path) -> None:
     current = _history_row(DESC_SIZE, DESC_VERSION)
-    (tmp_path / "history.jsonl").write_text(current, encoding="utf-8")
-    assert migrate_home(tmp_path, date(2026, 12, 1)) == []
-    assert (tmp_path / "history.jsonl").read_text(encoding="utf-8") == current
+    history = tmp_path / "history.jsonl"
+    history.write_text(current, encoding="utf-8")
+    assert migrate_history(history, date(2026, 12, 1)) == []
+    assert history.read_text(encoding="utf-8") == current
 
 
 def test_migration_moves_a_marks_file_of_another_genome_length(tmp_path: Path) -> None:
@@ -92,21 +94,30 @@ def test_migration_moves_a_marks_file_of_another_genome_length(tmp_path: Path) -
     fresh = {"items": [{"genome": [0.0] * genome_length()}]}
     (tmp_path / "marks_old.json").write_text(json.dumps(stale), encoding="utf-8")
     (tmp_path / "marks_new.json").write_text(json.dumps(fresh), encoding="utf-8")
-    moved = migrate_home(tmp_path, date(2026, 12, 1))
+    moved = migrate_marks(tmp_path, date(2026, 12, 1))
     assert [m.source for m in moved] == ["marks_old.json"]
     assert (tmp_path / "marks_old.2026-12-01.json").is_file()
     assert (tmp_path / "marks_new.json").is_file()
 
 
-def test_migration_runs_once_and_never_overwrites_a_dated_copy(tmp_path: Path) -> None:
-    (tmp_path / "history.2026-12-01.jsonl").write_text("keep\n", encoding="utf-8")
-    (tmp_path / "history.jsonl").write_text(_history_row(16, None), encoding="utf-8")
-    moved = migrate_home(tmp_path, date(2026, 12, 1))
+def test_migration_never_overwrites_a_dated_copy_and_is_then_idempotent(tmp_path: Path) -> None:
+    history = tmp_path / "history.jsonl"
+    (tmp_path / "history.2026-12-01.jsonl").write_text("keep" + chr(10), encoding="utf-8")
+    history.write_text(_history_row(16, None), encoding="utf-8")
+    moved = migrate_history(history, date(2026, 12, 1))
     assert moved[0].copy == "history.2026-12-01.1.jsonl"
-    assert (tmp_path / "history.2026-12-01.jsonl").read_text(encoding="utf-8") == "keep\n"
-    assert (tmp_path / MARKER_FILE).read_text(encoding="utf-8").strip() == aeroforge.__version__
-    (tmp_path / "history.jsonl").write_text(_history_row(16, None), encoding="utf-8")
-    assert migrate_home(tmp_path, date(2026, 12, 2)) == []  # marker set: nothing moves again
+    assert (tmp_path / "history.2026-12-01.jsonl").read_text(encoding="utf-8") == "keep" + chr(10)
+    assert migrate_history(history, date(2026, 12, 2)) == []  # the new file holds no old rows
+
+
+def test_a_search_command_migrates_the_history_it_is_given_not_the_home_one(
+    tmp_path: Path,
+) -> None:
+    history = tmp_path / "history.jsonl"
+    history.write_text(_history_row(16, None), encoding="utf-8")
+    proc = _cli("report", str(tmp_path), "--history", str(history))
+    assert (tmp_path / f"history.{date.today().isoformat()}.jsonl").is_file()
+    assert "migrated" in proc.stdout or proc.returncode != 0
 
 
 def test_a_version_mismatch_plans_a_reinstall_without_changing_anything() -> None:
@@ -232,42 +243,83 @@ def test_a_bad_brief_exits_2_with_a_message(tmp_path: Path) -> None:
     assert json.loads(proc.stdout)["error"]
 
 
-def _copy_working_tree(dest: Path) -> None:
-    """Every tracked or untracked-not-ignored file, as `git archive` of the working tree."""
-    files = subprocess.run(
-        ["git", "ls-files", "-co", "--exclude-standard", "-z"],
-        cwd=REPO,
+def _installed_from_archive(tmp_path: Path) -> tuple[Path, dict[str, str]]:
+    """`git archive HEAD plugin` installed (no source tree on the path) into tmp_path/site."""
+    archive = tmp_path / "plugin.tar"
+    subprocess.run(["git", "archive", "HEAD", "plugin", "-o", str(archive)], cwd=REPO, check=True)
+    unpacked = tmp_path / "copy"
+    unpacked.mkdir()
+    shutil.unpack_archive(archive, unpacked)
+    site = tmp_path / "site"
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-q", "--no-deps", "--no-build-isolation"]
+        + ["--target", str(site), str(unpacked / "plugin" / "engine")],
+        check=True,
+        capture_output=True,
+    )
+    return unpacked, {"PYTHONPATH": str(site)}
+
+
+def test_an_installed_archive_runs_validate_controls_and_derive(tmp_path: Path) -> None:
+    unpacked, env = _installed_from_archive(tmp_path)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    run = lambda *a: subprocess.run(  # noqa: E731
+        [sys.executable, "-m", "aeroforge", *a],
         capture_output=True,
         text=True,
-        check=True,
-    ).stdout.split("\0")
-    for name in filter(None, files):
-        src = REPO / name
-        if src.is_file() and not name.startswith("designs/"):
-            (dest / name).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dest / name)
-
-
-def test_a_copy_of_the_tree_runs_validate_controls_and_derive(tmp_path: Path) -> None:
-    _copy_working_tree(tmp_path)
-    engine_src = tmp_path / "plugin" / "engine" / "src"
-    env = {"PYTHONPATH": str(engine_src)}
-    brief = tmp_path / "plugin" / "engine" / "tests" / "fixtures" / "brief_sample.yaml"
-    where = _cli("--help", env=env)
-    assert where.returncode == 0
-    probe = subprocess.run(
+        cwd=elsewhere,
+        env={**os.environ, **env},
+    )
+    where = subprocess.run(
         [sys.executable, "-c", "import aeroforge;print(aeroforge.__file__)"],
         capture_output=True,
         text=True,
+        cwd=elsewhere,
         env={**os.environ, **env},
     )
-    assert str(tmp_path) in probe.stdout  # the copy's engine ran, not the editable install
-    out = tmp_path / "requirements.json"
-    runs = [
-        _cli("validate", str(brief), env=env),
-        _cli("controls", "--brief", str(brief), env=env),
-        _cli("derive", str(brief), "--out", str(out), env=env),
-    ]
-    assert [r.returncode for r in runs] == [0, 0, 0]
+    assert str(tmp_path / "site") in where.stdout  # the installed copy ran, not the repo
+    brief = str(unpacked / "plugin" / "engine" / "tests" / "fixtures" / "brief_sample.yaml")
+    out = elsewhere / "requirements.json"
+    codes = [run("validate", brief), run("controls"), run("derive", brief, "--out", str(out))]
+    assert [c.returncode for c in codes] == [0, 0, 0]
+    assert "alienness" in codes[1].stdout  # controls.yaml shipped as package data
     assert out.is_file()
-    assert (tmp_path / "plugin" / "skills" / "forge" / "controls-guide.md").is_file()
+    assert (unpacked / "plugin" / "skills" / "forge" / "controls-guide.md").is_file()
+
+
+def test_a_bad_control_exits_2_naming_the_control_and_a_fix(tmp_path: Path) -> None:
+    brief = tmp_path / "brief.yaml"
+    text = (
+        BRIEF.read_text(encoding="utf-8")
+        + "controls:"
+        + chr(10)
+        + "  wing_aspect_ratio: 999"
+        + chr(10)
+    )
+    brief.write_text(text, encoding="utf-8")
+    proc = _cli("validate", str(brief))
+    out = json.loads(proc.stdout)
+    assert proc.returncode == 2
+    assert out["message"] and out["fix"]
+    assert out["message"].startswith("alienness")
+
+
+def test_a_missing_requirements_file_exits_2_not_as_an_environment_fault(tmp_path: Path) -> None:
+    proc = _cli("check", str(tmp_path / "design.yaml"))
+    out = json.loads(proc.stdout)
+    assert proc.returncode == 2
+    assert SETUP_FIX not in out["fix"]
+
+
+def test_an_infeasible_brief_prints_its_check_message_and_fix(tmp_path: Path) -> None:
+    brief = tmp_path / "brief.yaml"
+    brief.write_text(
+        BRIEF.read_text(encoding="utf-8") + "span_max_m: 0.2" + chr(10), encoding="utf-8"
+    )
+    proc = _cli("derive", str(brief))
+    out = json.loads(proc.stdout)
+    assert proc.returncode == 1
+    assert out["feasible"] is False
+    assert out["check"] in out["message"]
+    assert out["fix"]
