@@ -206,7 +206,9 @@ def derive(brief: Brief) -> Requirements:
             final = _requirements(b, g, vs, (nxt.loiter_ms,))
             first = baseline_prepared(final, b.payload_mass_kg)
             aero = prepared_aero(first, final, b.payload_mass_kg, 1)[1]
-            _require_dash_power(b, final, aero)
+            warn = _require_dash_power(b, final, aero)
+            if warn:
+                final = final.model_copy(update={"notes": (*final.notes, warn)})
             return _with_baselines(final, b.payload_mass_kg, aero)
         chain.append(nxt)
         g = _accelerate(*chain) if len(chain) == 3 else nxt
@@ -216,10 +218,11 @@ def derive(brief: Brief) -> Requirements:
     )
 
 
-def _require_dash_power(b: Brief, req: Requirements, aero: AeroResult) -> None:
+def _require_dash_power(b: Brief, req: Requirements, aero: AeroResult) -> str:
     """Stop a brief whose baseline cannot come near the dash speed: electrical power at the dash
     point over installed_power_w (mass.py) above derive_power_infeasible_ratio. Search would only
-    rank designs by how little drag they have (user, novelty plan step 8)."""
+    rank designs by how little drag they have (user, novelty plan step 8). Returns the warning
+    text (needed power, drive mass, fixes) when the need passes derive_power_warn_ratio, else ''."""
     dash = float(b.dash_speed_ms or 0.0)
     need_w = _electric_w(aero, DASH_POINT, dash)
     installed, limit = installed_power_w(req), number("derive_power_infeasible_ratio")
@@ -230,6 +233,36 @@ def _require_dash_power(b: Brief, req: Requirements, aero: AeroResult) -> None:
             f" {need_w / installed:.1f} x the {installed:.0f} W installed (limit {limit:g} x):"
             " lower the dash speed or raise the mass limit",
         )
+    if dash <= 0.0 or need_w <= number("derive_power_warn_ratio") * installed:
+        return ""
+    return _power_warning(need_w, installed, req.mtow_kg, (dash, b.cruise_speed_ms))
+
+
+def _power_warning(
+    need_w: float, installed_w: float, mtow_kg: float, speeds_ms: tuple[float, float]
+) -> str:
+    """Estimate of the dash-power shortfall with three fixes (power goes with speed cubed, the
+    installed power with MTOW; the drive mass uses the motor and ESC specific powers)."""
+    drive_kg = need_w / number("motor_specific_power_w_per_kg") + need_w / number(
+        "esc_specific_power_w_per_kg"
+    )
+    dash_ms, cruise_ms = speeds_ms
+    slower_ms = dash_ms * (installed_w / need_w) ** (1.0 / 3.0)
+    slower = (
+        f"dash speed about {slower_ms:.0f} m/s"
+        if slower_ms >= cruise_ms
+        else f"dash and cruise speed both near {slower_ms:.0f} m/s (the dash alone cannot go"
+        f" below the {cruise_ms:.0f} m/s cruise)"
+    )
+    heavier_kg = need_w / number("installed_power_w_per_kg")
+    return (
+        f"power: the baseline needs {need_w:.0f} W electrical at the {dash_ms:.0f} m/s dash but"
+        f" {installed_w:.0f} W is installed at {mtow_kg:.2f} kg MTOW"
+        f" ({need_w / installed_w:.1f} x);"
+        f" motor and ESC for it weigh about {drive_kg:.2f} kg. Fixes: (1) {slower};"
+        f" (2) mass limit about {heavier_kg:.1f} kg; (3) drop dash_speed_ms"
+        " and accept a design that only looks right"
+    )
 
 
 def _with_baselines(req: Requirements, payload_mass_kg: float, aero: AeroResult) -> Requirements:

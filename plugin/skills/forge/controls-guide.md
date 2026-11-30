@@ -19,6 +19,7 @@ PY and the engine-call rules are in SKILL.md. Read this file once per run.
    - exit 2 → `error` names the conflicting controls. Show that line, propose the fix, ask once.
    - exit 1 (`feasible: false`) → the mission as stated cannot be built: `check` and `reason` say why (for example power at a 500 m/s dash, or a wing too big for the stowage box). Show that reason **before** any search, with one concrete fix (a lower dash speed, a bigger box, a catapult launch). Do not search until the user changes the mission or says to go on anyway.
    - `over_limit`, or names in `untagged` → fix the brief first.
+   - `warnings` not empty (feasible but risky: for example the dash power needs several times the installed power) → show each warning in full, with its needed power and its 2-3 fixes, **above the table** and again in the go question. The user may still say go; the delivered design is then labelled LOOKS-ONLY if it fails mass, power or efficiency.
    - `derive_notes` / `span_max_m` below the brief's: say it (the stowage box lowers the span limit).
 7. Show the user the table (one AskUserQuestion call, at most 4 questions): columns **control | value or range | words it came from**, then the mission figures (MTOW, span limit, any note). One option is always **go**; the others are "edit a control" and "change the mission". An edit is another round of steps 5–6, then ask again. Nothing runs until the user says go.
 

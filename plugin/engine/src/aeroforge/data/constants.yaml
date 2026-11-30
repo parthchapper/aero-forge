@@ -161,6 +161,7 @@ derive_battery_wh_per_kg: {value: 20.0, unit: Wh/kg, source: "assumed first batt
 derive_min_aspect_ratio: {value: 4.0, unit: "-", source: "s0_aspect_ratio gene lower bound: smallest wing the span limit must hold"}
 layout_tune_frac: {value: 0.25, unit: "-", source: "assumed: a named layout keeps its slot values; the slot gene shifts a float by this share of its offset from the range middle (0.25: about +-12 % of the range at the extremes)"}
 derive_power_infeasible_ratio: {value: 10.0, unit: "-", source: "user, novelty plan step 8 (plan example: 3): derive stops when the baseline electrical power at the dash point exceeds this multiple of installed_power_w; measured electrical / installed: 80 m/s dash stand-in 4.2 x (must pass), 500 m/s dash 11,158 x (must stop), sample brief 0.25 x; 3 would reject the 80 m/s case, 10 sits 2.4 x above it and ~1000 x below 500 m/s"}
+derive_power_warn_ratio: {value: 1.0, unit: "-", source: "user, U8 gate: derive and plan warn when the baseline electrical power at the dash point exceeds installed_power_w (coastline brief 100 m/s at 1.26 kg MTOW: pick failed mass, power, efficiency)"}
 derive_mtow_ceiling_kg: {value: 1000000.0, unit: kg, source: "guard lifted on user request (was 25.0, small-UAV class limit); closure beyond it is infeasible"}
 ref_length_per_sqrt_area: {value: 1.6, unit: "-", source: "stub brief: 1.2 m / sqrt(0.55 m2)"}
 battery_sizing_margin: {value: 1.15, unit: "-", source: "assumed battery energy margin over the baseline mission"}
@@ -341,3 +342,4 @@ mission_controls_max: {value: 15, unit: count, source: "user, U8 (Fix/plan.md): 
 plan_decode_count: {value: 20, unit: count, source: "user, U8: genomes the `plan` dry run decodes inside the controls' bounds"}
 plan_decode_seed: {value: 1, unit: "-", source: "U8 ASSUMED: seed of the `plan` dry run's genomes, so the same brief gives the same dry run"}
 sample_leaves_max: {value: 5.0e+6, unit: count, source: "U8 ASSUMED: most sample triangles one faceted body may need (area / spacing^2); more is an absurd body (a 92-million-triangle one asked for 6 GiB and crashed a search): the candidate fails instead"}
+looks_only_checks: {value: ["mass", "power", "efficiency"], unit: "-", source: "user, U8 gate: a delivered design that fails any of these is labelled LOOKS-ONLY - NOT FLYABLE in report.md and viewer.html"}

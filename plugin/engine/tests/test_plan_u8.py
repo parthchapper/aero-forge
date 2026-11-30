@@ -57,8 +57,8 @@ def _rows(name: str) -> list[dict[str, str]]:
     return control_rows(resolve_controls(b), reasons_of(path), written)
 
 
-def test_there_are_ten_mission_sentences() -> None:
-    assert len(ALL) == 10
+def test_there_are_eleven_mission_sentences() -> None:
+    assert len(ALL) == 11
     first = [(MISSIONS / n).read_text(encoding="utf-8").splitlines()[0] for n in ALL]
     assert all(line.startswith("# mission:") for line in first)
 
@@ -145,3 +145,12 @@ def test_plan_flags_what_cannot_be_built_and_decodes_the_rest(name: str) -> None
     run = out["dry_run"]
     assert run["decoded"] == run["genomes"] == number("plan_decode_count")
     assert not out["untagged"] and not out["over_limit"]
+
+
+@pytest.mark.slow
+def test_the_coastline_dash_brief_is_flagged_before_any_run_with_power_and_fixes() -> None:
+    out, code = plan_cmd(MISSIONS / "m11_coastline_dash.yaml", 0, None)
+    assert code == 0 and out["feasible"] is True and out["mtow_kg"] == pytest.approx(1.26, abs=0.01)
+    (warning,) = out["warnings"]
+    assert "at the 100 m/s dash" in warning and "W is installed at 1.26 kg MTOW" in warning
+    assert all(f"({i})" in warning for i in (1, 2, 3))

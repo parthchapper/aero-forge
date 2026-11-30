@@ -363,9 +363,21 @@ def run_verify(
             key=lambda ec: (ec[1][0].bar_violation, ec[0]["id"]),
         )
     ]
-    payload = {"finalists": rows, "passing": passing, "order": order, "fallback": not passing}
+    payload = {
+        "finalists": rows,
+        "passing": passing,
+        "order": order,
+        "preferred": feasible_first(order, rows),
+        "fallback": not passing,
+    }
     write_json(folder / VERIFIED_FILE, payload)
     return payload, out
+
+
+def feasible_first(order: list[str], rows: list[dict]) -> list[str]:
+    """`order` with the finalists that pass every check first (stable): the ones to deliver."""
+    ok = {r["id"] for r in rows if r["feasible"]}
+    return [i for i in order if i in ok] + [i for i in order if i not in ok]
 
 
 def verify_cmd(folder: Path, history: Path, workers: int) -> Summary:
@@ -375,6 +387,7 @@ def verify_cmd(folder: Path, history: Path, workers: int) -> Summary:
     return {
         "cmd": "verify",
         "passing": payload["passing"],
+        "preferred": payload["preferred"],
         "fallback": payload["fallback"],
         "failed": {r["id"]: r["failed"] for r in payload["finalists"]},
         "verified": str(folder / VERIFIED_FILE),

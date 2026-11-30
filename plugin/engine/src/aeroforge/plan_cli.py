@@ -13,10 +13,11 @@ from aeroforge.brief import BriefError, load_brief
 from aeroforge.constants import number
 from aeroforge.controls import BRIEF, USER, ControlError, table
 from aeroforge.controls_cli import controls_cmd
+from aeroforge.critique import CritiqueError, load_critique
 from aeroforge.derive import InfeasibleError, derive
 from aeroforge.genome import DecodeError, decode, random_genomes
 from aeroforge.models import Adjust, Brief, Requirements
-from aeroforge.physics_cli import validate_cmd
+from aeroforge.physics_cli import SpecError, validate_cmd
 from aeroforge.project import project
 from aeroforge.resolve import ResolvedControls, resolve_controls
 
@@ -24,7 +25,9 @@ Summary = dict[str, object]
 EXIT_OK, EXIT_INFEASIBLE = 0, 1
 TAG = re.compile(r"^\s*([A-Za-z0-9_]+):.*#\s*(?:from|asked):\s*(.+?)\s*$")
 NOTES_SHOWN = 8
-BRIEF_COMMANDS = ("validate", "controls", "plan")
+WARN_PREFIXES = ("power:",)  # derive notes that the plan shows as warnings before "go"
+BRIEF_COMMANDS = ("validate", "controls", "plan", "check-critique")
+CRITIQUE_FILE = "critique.json"
 EITHER_OR_FIELDS = ("endurance_min", "range_km")  # one of them is always given: the mission
 
 
@@ -34,6 +37,9 @@ def add_plan_parser(sub: argparse._SubParsersAction) -> None:
     p.add_argument("brief", type=Path)
     p.add_argument("--decode", type=int, default=None, help="genomes to decode (default: 20)")
     p.add_argument("--seed", type=int, default=None, help="seed of the dry run's genomes")
+    c = sub.add_parser("check-critique", help="validate the visual critic's critique.json")
+    c.add_argument("folder", type=Path)
+    c.add_argument("--ids", nargs="+", required=True, help="the finalists the critic was given")
 
 
 def reasons_of(path: Path) -> dict[str, str]:
@@ -122,6 +128,7 @@ def plan_cmd(path: Path, decode_n: int | None, seed: int | None) -> tuple[Summar
         "mtow_kg": round(req.mtow_kg, 3),
         "span_max_m": round(req.span_max_m, 3),
         "derive_notes": list(req.notes),
+        "warnings": [n for n in req.notes if n.startswith(WARN_PREFIXES)],
     }
     n = decode_n if decode_n is not None else int(number("plan_decode_count"))
     if n > 0:
@@ -130,10 +137,24 @@ def plan_cmd(path: Path, decode_n: int | None, seed: int | None) -> tuple[Summar
     return out, EXIT_OK
 
 
+def check_critique_cmd(folder: Path, ids: list[str]) -> Summary:
+    """Validate critique.json (schema v2: fit with reasons, least_torpedo) and that it scores
+    exactly the finalists the critic was given; SpecError (exit 2) names what is wrong."""
+    try:
+        c = load_critique(folder / CRITIQUE_FILE)
+    except CritiqueError as exc:
+        raise SpecError(str(exc)) from exc
+    if sorted(c.scores) != sorted(ids):
+        raise SpecError(f"{CRITIQUE_FILE} scores {sorted(c.scores)}, expected {sorted(ids)}")
+    return {"cmd": "check-critique", "valid": True, "pick": c.pick}
+
+
 def brief_run(args: argparse.Namespace) -> tuple[Summary, int]:
     """Dispatch the commands that read one brief: validate, controls, plan."""
     if args.cmd == "validate":
         return validate_cmd(args.brief)
+    if args.cmd == "check-critique":
+        return check_critique_cmd(args.folder, args.ids), EXIT_OK
     if args.cmd == "controls":
         return controls_cmd(args.group, args.brief, args.randomness), EXIT_OK
     return plan_cmd(args.brief, args.decode, args.seed)

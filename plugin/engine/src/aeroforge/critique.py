@@ -68,6 +68,8 @@ class Critique(BaseModel):
     reason: str
     mission: str
     alienness: float | None = Field(default=None, ge=0.0, le=1.0)
+    # the brief's own `critic_strangeness_weight` control (user, U8): replaces c(alienness)
+    strangeness_weight: float | None = Field(default=None, ge=0.0)
     least_torpedo: str
     scores: dict[str, Looks]
 
@@ -94,7 +96,11 @@ def strangeness_weight(alienness: float | None) -> float:
 def best_id(c: "Critique") -> str:
     """Finalist with the highest pick total; ties go to the higher defects score, then the
     earlier id in the file."""
-    w = strangeness_weight(c.alienness)
+    w = (
+        c.strangeness_weight
+        if c.strangeness_weight is not None
+        else strangeness_weight(c.alienness)
+    )
     ids = list(c.scores)
     return max(
         ids, key=lambda i: (pick_total(c.scores[i], w), c.scores[i].defects.score, -ids.index(i))

@@ -8,6 +8,7 @@ from aeroforge.coarse_metrics import coarse_rows
 from aeroforge.constants import constant, load_table
 from aeroforge.edge_report import edge_rows
 from aeroforge.fit_report import fit_rows
+from aeroforge.flyable import looks_only_banner
 from aeroforge.models import Brief, Design, Requirements
 
 ASSUMED_TABLES = ("constants", "checks")
@@ -177,7 +178,9 @@ def report_md(
 ) -> str:
     """Markdown report of one delivered design."""
     verdict = "feasible" if report.feasible else "NOT feasible (FAIL rows below)"
+    banner = looks_only_banner(report)
     lines = [
+        *([banner, ""] if banner else []),
         f"# aero-forge design report — {finalist}",
         "",
         f"Tier-{report.tier} checks: {verdict}; total violation {report.violation:.4f}."

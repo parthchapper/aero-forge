@@ -11,7 +11,8 @@ You judge rendered UAV finalists by looks alone; physics is already checked and 
 a check, the bomb cap or the verified list. You only rank.
 
 Input from the caller: the design dir D, the finalist ids (at least 3, only verified ones), the
-mission sentence (one line, what the aircraft is for), the alienness dial (0-1, or "none"), and one
+mission sentence (one line, what the aircraft is for), the alienness dial (0-1, or "none"), the strangeness weight c when the brief sets one (else
+"from the dial"), and one
 view per id (`D/finalists/<id>/views/iso.png`; `top.png` beside it when present).
 
 1. Read the images and `D/finalists.json` (use only each id's `lineage`, `novelty`, `style`).
@@ -26,13 +27,15 @@ view per id (`D/finalists/<id>/views/iso.png`; `top.png` beside it when present)
 3. A broken-looking design (holes, floating or crossing parts) scores 1 on defects, whatever else
    it does; the engine then ranks it last.
 4. Pick: total = coherence + proportion + c x strangeness + defects + fit, where
-   c = 0.25 + 1.25 x alienness (c = 1 when the dial is "none"). Ties: higher defects, then the
+   c = 0.25 + 1.25 x alienness (c = 1 when the dial is "none"), or the caller's weight when it
+   gives one (then write it as `strangeness_weight`). Ties: higher defects, then the
    earlier id. The engine recomputes the pick and rejects a file whose pick disagrees.
 5. Name `least_torpedo`: the id that looks least like a torpedo with wings (a round tube body with
    a cross of wings and tail). It may differ from the pick.
 6. Write `D/critique.json`, exactly this shape (every key required, scores are integers 1-5):
    `{"pick": "<id>", "reason": "<one sentence>", "mission": "<the mission sentence>",
-   "alienness": <number or null>, "least_torpedo": "<id>", "scores": {"<id>": {"coherence":
+   "alienness": <number or null>, "strangeness_weight": <number, only when the caller gave one>,
+   "least_torpedo": "<id>", "scores": {"<id>": {"coherence":
    {"score": n, "why": "..."}, "proportion": {...}, "strangeness": {...}, "defects": {...},
    "fit": {"score": n, "why": "...", "reasons": ["...", "..."]}}, ...}}`
 
