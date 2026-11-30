@@ -106,3 +106,9 @@ def mission_fit(b: Brief, d: Design) -> MissionFit:
         return MissionFit((lo + hi) / 2, (neutral,))
     mean = sum(VERDICT_VALUE[r.verdict] for r in reasons) / len(reasons)
     return MissionFit(lo + (hi - lo) * mean, tuple(reasons))
+
+
+def fit_unit(b: Brief, d: Design) -> float:
+    """Mission fit rescaled from the critic's 1-5 to 0-1 (the ranking scale)."""
+    lo, hi = number("fit_score_min", TABLE), number("fit_score_max", TABLE)
+    return (mission_fit(b, d).score - lo) / (hi - lo)

@@ -270,15 +270,16 @@ def select(
     refs: References | None = None,
 ) -> list[Scored]:
     """Finalists (user, novelty plan step 8): qualifiers ranked by
-    w z(novelty) + (1 - w) z(style), z = rank-normalised among the qualifiers, then spread
-    at least finalist_spread x d_min apart. Drag, power and energy are not in the ranking."""
+    w z(novelty) + (1 - w) z(looks), looks = weighted style and mission fit (U7, assumed 0.5 each),
+    z = rank-normalised among the qualifiers, then spread at least finalist_spread x d_min apart.
+    Drag, power and energy are not in the ranking."""
     good = qualifiers(evaluated, d_min, s_min, r, refs)
     if not good:
         return []
     k = as_knobs(r)
     w = k.rank_weight
     score = w * _rank01(np.array([s.novelty for s in good]))
-    score += (1.0 - w) * _rank01(np.array([s.candidate.style for s in good]))
+    score += (1.0 - w) * _rank01(np.array([s.candidate.looks for s in good]))
     order = sorted(range(len(good)), key=lambda i: (-score[i], good[i].index))
     return _spread([good[i] for i in order], k.spread * d_min)
 

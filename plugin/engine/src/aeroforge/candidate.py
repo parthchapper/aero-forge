@@ -18,6 +18,7 @@ from aeroforge.constants import constant, number
 from aeroforge.descriptor import DescriptorError, body_top_share, desc
 from aeroforge.finish import LayoutError
 from aeroforge.genome import DecodeError, decode
+from aeroforge.mission_fit import fit_unit
 from aeroforge.models import Adjust, Brief, Design, Requirements
 from aeroforge.resolve import bomb_cap_of, bounds_of
 from aeroforge.style import features, packaged_model, score
@@ -57,6 +58,14 @@ class Candidate:
     adjust: Adjust | None
     reason: str | None
     over_cap: float = 0.0  # body_top_share above the bomb cap, when rejected for it
+    fit: float = 0.5  # rule-based mission fit on 0-1 (U7); neutral until a design is evaluated
+
+    @property
+    def looks(self) -> float:
+        """Combined looks score for ranking finalists: weighted style and mission fit (U7). It
+        only orders qualifiers; the style floor, the bomb cap and the checks do not see it."""
+        ws, wf = number("looks_weight_style"), number("looks_weight_fit")
+        return (ws * self.style + wf * self.fit) / (ws + wf)
 
     @property
     def passable(self) -> bool:
@@ -110,7 +119,7 @@ def _checked(
         bounds=bounds,
     )
     style = score(features(design), packaged_model())
-    return Candidate(g, x, style, report, adjust, None), design
+    return Candidate(g, x, style, report, adjust, None, fit=fit_unit(brief, design)), design
 
 
 def run_limited(work: Callable[[], _T], limit_s: float, on_timeout: Callable[[], _T]) -> _T:

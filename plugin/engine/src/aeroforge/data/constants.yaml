@@ -117,6 +117,8 @@ outer_panel_height_max_ref_frac: {value: 0.3, unit: "-", source: "novelty plan s
 style_panel_min_m: {value: 1.0e-6, unit: m, source: "panels shorter than this (coincident join stations) are skipped"}
 critic_strangeness_weight_a0: {value: 0.25, unit: "-", source: "U7 assumed: weight c of the critic's strangeness score at alienness 0"}
 critic_strangeness_weight_a1: {value: 1.5, unit: "-", source: "U7 assumed: weight c of the critic's strangeness score at alienness 1"}
+looks_weight_style: {value: 0.5, unit: "-", source: "assumed (user, U7): share of the style score in the finalist ranking (style 0.5, mission fit 0.5); ranks only, never touches the style floor, bomb cap or checks"}
+looks_weight_fit: {value: 0.5, unit: "-", source: "assumed (user, U7): share of the rule-based mission fit (1-5 rescaled to 0-1) in the finalist ranking"}
 style_l2: {value: 1.0, unit: "-", source: "assumed ridge strength on standardised weights (a few dozen marks)"}
 style_k_folds: {value: 5, unit: count, source: "k-fold accuracy printed by tune-style"}
 style_fold_seed: {value: 7, unit: "-", source: "seed of the fold split (determinism)"}

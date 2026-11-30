@@ -1,6 +1,7 @@
 import functools
 import json
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -310,3 +311,20 @@ def test_at_r1_a_finalist_failing_power_energy_and_efficiency_is_still_delivered
     rows = [_row("f00", True, ["power", "energy", "efficiency"]), _row("f01", False, ["trim"])]
     assert accepted(rows, accept_other_failures_max(1.0), 3) == ["f00"]
     assert accepted(rows, accept_other_failures_max(0.0), 3) == []
+
+
+def test_select_ranks_by_style_and_mission_fit_together() -> None:
+    """U7: at equal novelty the order follows 0.5 style + 0.5 fit; the style floor still acts
+    first (a high fit cannot rescue a design under it)."""
+    d_min = 0.2
+    lo, hi = novelty_band(SAFE_R)
+    nov = (lo + hi) / 2 * d_min
+
+    def with_fit(s: Scored, fit: float) -> Scored:
+        return Scored(s.index, replace(s.candidate, fit=fit), s.novelty, s.lineage)
+
+    styled = with_fit(_scored(0.1, 0, nov, style=0.9), 0.0)  # looks 0.45
+    fitting = with_fit(_scored(0.2, 1, nov, style=0.7), 1.0)  # looks 0.85
+    low_style = with_fit(_scored(0.3, 2, nov, style=0.1), 1.0)  # under the style floor: out
+    got = select([styled, fitting, low_style], d_min, 0.5, SAFE_R)
+    assert [s.index for s in got] == [1, 0]

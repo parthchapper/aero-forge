@@ -805,6 +805,12 @@
 
 - Suite: fast suite 580 passed, 2 skipped (42 min, while other jobs ran). Slow suite file by file (serial, log `~/.aero-forge/u7_gate/slow.log`): `test_style` 5 passed (35 min); `test_tune`, `test_edge_alignment_u3`, `test_gallery`, `test_search` were still running when this entry was written; read the log for their result. Gate (user): waiting; review `~/.aero-forge/u7_gate/gallery/index.html`.
 
+- user, U7: style weights fitted from marks round (seed 2637481). Result: inconclusive, NOT used. 60 tiles, 44 good / 15 bad / 1 none; tune-style k-fold 0.627 < majority baseline 0.746 (train 0.814); the fit kept tip_join_share at +0.74, and joined-wing designs still held the top six of the U7 top 12 under the fitted weights. style.yaml reverted to the assumed U7 weights.
+- user, U7: marks round inconclusive; assumed weights kept; redo marks with ~50/50 good/bad later.
+- user, U7: finalists are ranked by looks = 0.5 style + 0.5 mission fit (fit 1-5 rescaled to 0-1; `looks_weight_style`, `looks_weight_fit` in constants.yaml, ASSUMED). `Candidate.fit` / `Candidate.looks` (candidate.py, fit from `mission_fit.fit_unit` at evaluation), `select` ranks z(looks) in place of z(style). The style floor `s_min` still uses style alone; the bomb cap, the passable bar and every filter act before the ranking, so style and fit never override them. Test: `test_select_ranks_by_style_and_mission_fit_together`.
+- U7 top 12 re-scored (assumed style weights, rule-based fit): new order by looks = f02 0.96, f03 0.87, f10 0.86, f11 0.84, f08 0.83, f06 0.75, f05 0.74, f00 0.74, f07 0.73, f09 0.70, f01 0.61, f04 0.56 (old style order: f03 f10 f05 f00 f01 f07 f02 f09 f04 f06 f11 f08). Those 12 were chosen under the old ranking; a new search would draw its own 12.
+- Suite after the ranking change: fast suite 581 passed, 2 skipped (47 min). Slow suite: test_search (the only slow file touching Candidate / select) 4 passed, 1 skipped (2 h 31 min, `~/.aero-forge/u7_gate/slow2.log`); earlier slow files (test_style 5, test_tune 1 + 1 skipped, test_gallery 3, test_search 4 + 1 skipped) passed before the change.
+
 ## Rebuild            (exact commands from a fresh clone)
 - `git clone <repo> aero-forge` then `cd aero-forge`
 - `python plugin/scripts/setup_env.py --dev` (any Python ≥ 3.8; finds or installs 3.11 via uv; creates ~/.aero-forge/venv)
