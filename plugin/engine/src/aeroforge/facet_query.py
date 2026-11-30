@@ -164,6 +164,14 @@ def sample_points(poly: Polyhedron, spacing_m: float) -> np.ndarray:
     tris = np.array(
         [[v[f[0]], v[f[i]], v[f[i + 1]]] for f in poly.faces for i in range(1, len(f) - 1)]
     )
+    leaves = (
+        float(
+            np.linalg.norm(cross3(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]), axis=1).sum()
+        )
+        / spacing_m**2
+    )
+    if leaves > number("sample_leaves_max"):
+        raise FacetError(f"body too large to sample: about {leaves:.2g} sample triangles")
     pts = np.vstack([v, _split_long_edges(tris, spacing_m).reshape(-1, 3)])
     # fan triangulation differs between a face and its mirror image, so keep the right half and
     # mirror it: the sample set is then exactly symmetric about y = 0 (SPEC §5 invariant 1)

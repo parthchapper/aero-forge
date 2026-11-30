@@ -340,3 +340,4 @@ alienness_range_scale: {value: 1.0, a0: 0.25, a1: 1.0, unit: "-", source: "U6 AS
 mission_controls_max: {value: 15, unit: count, source: "user, U8 (Fix/plan.md): most controls a mission sentence may set unless the user named more themselves"}
 plan_decode_count: {value: 20, unit: count, source: "user, U8: genomes the `plan` dry run decodes inside the controls' bounds"}
 plan_decode_seed: {value: 1, unit: "-", source: "U8 ASSUMED: seed of the `plan` dry run's genomes, so the same brief gives the same dry run"}
+sample_leaves_max: {value: 5.0e+6, unit: count, source: "U8 ASSUMED: most sample triangles one faceted body may need (area / spacing^2); more is an absurd body (a 92-million-triangle one asked for 6 GiB and crashed a search): the candidate fails instead"}
