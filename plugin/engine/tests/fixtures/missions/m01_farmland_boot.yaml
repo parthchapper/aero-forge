@@ -1,0 +1,15 @@
+# mission: "I want the drone to map farmland for 2 hours with a 0.5 kg camera looking down, fit in my car boot, made of about 40 flat panels, and look alien."
+payload_mass_kg: 0.5
+payload_box_m: [0.12, 0.08, 0.08]   # asked: camera size
+span_max_m: 2.5                     # asked
+cruise_speed_ms: 18                 # asked
+endurance_min: 120
+launch: hand                        # asked
+alienness: 0.9                      # from: "look alien"
+controls:
+  payload_view: down                # from: "camera looking down"
+  stowage_box_m: [1.0, 0.9, 0.4]    # from: "fit in my car boot" (asked size)
+  body_style: faceted               # from: "flat panels"
+  body_panel_count: 40              # from: "about 40 flat panels"
+  wing_area_scale: [1.5, 3]         # from: "2 hours"
+  s0_aspect_ratio: [10, 20]         # from: "2 hours"

@@ -1,0 +1,18 @@
+# mission: survey a 2 km coastline for 40 min, 100 m/s dash, 60 m/s cruise, 200 g camera (U8 gate brief)
+# Mission: survey a 2 km coastline, 40 min flight, blended wing body (wide flat body into a delta wing, body <= 5 cm thick), two props, dash 100 m/s, cruise 60 m/s, 200 g camera in a 5x5x4 cm box sticking out 3 cm.
+payload_mass_kg: 0.2          # asked: "200 g camera"
+payload_box_m: [0.05, 0.05, 0.04]  # asked: "5x5x4 cm box"
+span_max_m: 2.0               # asked: answered 2.0 m
+cruise_speed_ms: 60           # asked: "cruise 60 m/s"
+endurance_min: 40             # asked: "max flight time 40 minutes"
+launch: runway                # asked: answered runway
+dash_speed_ms: 100            # from: "Max speed 100 m/s"
+controls:
+  layout: conventional        # from: "must have a tail"
+  body_style: faceted         # from: "a faceted body"
+  fam_sweep_deg: [30, 55]     # from: "delta wing"
+  fam_taper: [0.3, 0.5]       # from: "delta wing"
+  body_width_ratio: [1.5, 2]  # from: "wide flat body"
+  roof_pitch_deg: [10, 25]    # from: "wide flat body"
+  prop_pattern: centre_pods   # from: "4 props" (3 motors is the most the engine has)
+  payload_view: down          # from: "survey ... camera"

@@ -29,9 +29,11 @@ def _row(c: Control) -> dict[str, object]:
         "kind": c.kind,
         "range": _range_text(c),
         "default": c.default,
+        "wired_in": c.step if c.live else f"not yet ({c.step})",
         "status": c.status,
         "in_brief": c.is_brief_field,
         "meaning": c.meaning,
+        "effect": c.effect,
         "cues": list(c.cues),
     }
 

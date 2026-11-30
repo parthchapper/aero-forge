@@ -22,6 +22,7 @@ body{margin:0;font:13px/1.4 system-ui,sans-serif;background:#f4f5f7;color:#16181
   display:flex;height:100vh}
 #view{flex:1;min-width:0;position:relative}
 #side{width:360px;overflow:auto;border-left:1px solid #d5d8de;background:#fff}
+#banner{background:#b3261e;color:#fff;font-weight:bold;padding:8px 12px}
 h1{font-size:15px;margin:12px}h2{font-size:13px;margin:12px 12px 4px}
 table{border-collapse:collapse;width:100%}
 td,th{padding:3px 12px;text-align:left;border-bottom:1px solid #eceef1}
@@ -31,7 +32,8 @@ pre{margin:0 12px 12px;white-space:pre-wrap;word-break:break-word;font-size:12px
 </style></head><body>
 <div id="view"><div id="hint">drag: orbit · wheel: zoom · click a part (internals first)
 or a table row</div></div>
-<div id="side"><h1>__TITLE__</h1><h2 id="selname">no part selected</h2><pre id="fields"></pre>
+<div id="side">__BANNER__<h1>__TITLE__</h1>
+<h2 id="selname">no part selected</h2><pre id="fields"></pre>
 <h2>Parts</h2><table id="table"><tr><th>part</th><th>kind</th></tr>__ROWS__</table></div>
 <script id="glb" type="application/octet-stream">__GLB__</script>
 <script id="parts" type="application/json">__PARTS__</script>
@@ -141,7 +143,9 @@ def _script_json(payload: object) -> str:
     return json.dumps(payload, separators=(",", ":")).replace("</", "<\\/")
 
 
-def viewer_html(title: str, glb: bytes, table: dict[str, dict[str, object]]) -> str:
+def viewer_html(
+    title: str, glb: bytes, table: dict[str, dict[str, object]], banner: str = ""
+) -> str:
     """Self-contained viewer page: base64 GLB, part table, three.js from cdn.jsdelivr.net."""
     rows = "".join(
         f'<tr class="part" data-name="{html.escape(n)}"><td>{html.escape(n)}</td>'
@@ -149,7 +153,10 @@ def viewer_html(title: str, glb: bytes, table: dict[str, dict[str, object]]) -> 
         for n, row in table.items()
     )
     return (
-        PAGE.replace("__TITLE__", html.escape(title))
+        PAGE.replace(
+            "__BANNER__", f'<div id="banner">{html.escape(banner)}</div>' if banner else ""
+        )
+        .replace("__TITLE__", html.escape(title))
         .replace("__ROWS__", rows)
         .replace("__V__", str(constant("constants", "viewer_three_version")))
         .replace("__COLOURS__", _script_json(constant("constants", "render_colours")))

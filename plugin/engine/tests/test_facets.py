@@ -263,3 +263,10 @@ def test_a_faceted_body_longer_than_the_length_cap_is_refused() -> None:
         size_faceted_body(short, fam, floor_m=0.01, holds_boxes=True)
     length, _ = size_faceted_body(req, fam, floor_m=req.ref_length_m * 0.5, holds_boxes=True)
     assert length <= number("facet_length_max_ref_mult") * req.ref_length_m
+
+
+def test_sample_points_refuses_a_body_that_would_need_millions_of_samples() -> None:
+    poly = f.facet_body(BodyShape(style="faceted"), LENGTH_M, AXES_M)
+    spacing_m = LENGTH_M**2 / number("sample_leaves_max") ** 0.5 / 10.0
+    with pytest.raises(FacetError, match="body too large to sample"):
+        q.sample_points(poly, spacing_m)

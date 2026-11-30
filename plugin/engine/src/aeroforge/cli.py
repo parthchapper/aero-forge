@@ -14,7 +14,7 @@ from threadpoolctl import threadpool_limits
 
 from aeroforge.brief import BRIEFS, brief_requirements
 from aeroforge.constants import number
-from aeroforge.controls_cli import add_controls_parser, controls_cmd
+from aeroforge.controls_cli import add_controls_parser
 from aeroforge.deliver_cli import build_cmd, render_cmd, report_cmd
 from aeroforge.demo_cli import demo_cmd
 from aeroforge.finish import fin_capped
@@ -24,7 +24,8 @@ from aeroforge.genome import DecodeError, decode, random_genomes
 from aeroforge.geom import GeometryError, build_parts, exact_volumes_m3
 from aeroforge.mesh import MeshError, tessellate
 from aeroforge.models import Requirements
-from aeroforge.physics_cli import INPUT_ERRORS, check_cmd, derive_cmd, validate_cmd
+from aeroforge.physics_cli import INPUT_ERRORS, check_cmd, derive_cmd
+from aeroforge.plan_cli import BRIEF_COMMANDS, add_plan_parser, brief_run
 from aeroforge.render import render_png
 from aeroforge.search_cli import DEFAULT_HISTORY, search_cmd, verify_cmd
 from aeroforge.style import (
@@ -103,6 +104,7 @@ def _parser() -> argparse.ArgumentParser:
     validate = sub.add_parser("validate", help="brief.yaml -> exit code")
     validate.add_argument("brief", type=Path)
     add_controls_parser(sub)
+    add_plan_parser(sub)
     derive = sub.add_parser("derive", help="brief.yaml -> requirements.json")
     derive.add_argument("brief", type=Path)
     derive.add_argument(
@@ -340,10 +342,8 @@ def _tune(paths: list[Path], briefs: list[str] | None, out: Path) -> dict[str, o
 
 def _run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
     """Dispatch one parsed command to (summary, exit code); raises on unusable input."""
-    if args.cmd == "validate":
-        return validate_cmd(args.brief)
-    if args.cmd == "controls":
-        return controls_cmd(args.group, args.brief, args.randomness), EXIT_OK
+    if args.cmd in BRIEF_COMMANDS:
+        return brief_run(args)
     if args.cmd == "derive":
         return derive_cmd(args.brief, args.out)
     if args.cmd == "check":

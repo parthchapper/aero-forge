@@ -17,6 +17,7 @@ from aeroforge.checks import CheckReport
 from aeroforge.constants import number
 from aeroforge.critique import Critique, CritiqueError, load_critique
 from aeroforge.descriptor import contributions, median_nearest
+from aeroforge.flyable import looks_only_banner
 from aeroforge.geom import GeometryError, build_parts, exact_volumes_m3
 from aeroforge.hardpoints import containment_failures, hardpoints
 from aeroforge.internals import missing
@@ -316,12 +317,14 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
     (folder / REPORT_FILE).write_text(text, encoding="utf-8", newline="\n")
     names = [m.name for m in read_glb(glb_path)]
     table = part_table(design, hardpoints(design, req.recovery), names)
-    page = viewer_html(f"aero-forge {folder.name} ({name})", glb_path.read_bytes(), table)
+    banner = looks_only_banner(report)
+    page = viewer_html(f"aero-forge {folder.name} ({name})", glb_path.read_bytes(), table, banner)
     (folder / VIEWER_FILE).write_text(page, encoding="utf-8", newline="\n")
     appended = _deliver(folder, b, int(gen["seed"]), plain_desc(genome, folder), history)
     return {
         "cmd": "report",
         "feasible": report.feasible,
+        "looks_only": banner,
         "history_appended": appended,
         "nearest_reference": [novelty.reference, round(novelty.reference_distance, 4)],
         "nearest_past": [novelty.past, novelty.past_distance],
