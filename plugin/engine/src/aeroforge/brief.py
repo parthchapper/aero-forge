@@ -5,6 +5,7 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 
+from aeroforge.alienness import randomness_floor
 from aeroforge.constants import constant, load_table, number
 from aeroforge.genetable import GenomeError
 from aeroforge.models import Brief, Requirements
@@ -49,10 +50,12 @@ def resolve(b: Brief) -> Brief:
 
 
 def effective_randomness(b: Brief, override: float | None = None) -> float:
-    """Search randomness r in [0, 1]: the CLI override, else the brief's, else the default."""
+    """Search randomness r in [0, 1]: the CLI override, else the brief's, else the default raised
+    to the alienness floor (U6: a randomness you set yourself wins over the dial)."""
     r = override if override is not None else b.randomness
     if r is None:
-        return number("randomness_default")
+        base = number("randomness_default")
+        return base if b.alienness is None else max(base, randomness_floor(b.alienness))
     if not 0.0 <= r <= 1.0:
         raise BriefError(f"randomness must be within [0, 1], got {r}")
     return float(r)

@@ -15,16 +15,18 @@ from aeroforge.aero import AeroError
 from aeroforge.bounds import Bounds
 from aeroforge.checks import CheckError, CheckReport, evaluate
 from aeroforge.constants import constant, number
-from aeroforge.descriptor import DescriptorError, desc
+from aeroforge.descriptor import DescriptorError, body_top_share, desc
 from aeroforge.edges import soft_style_bonus
 from aeroforge.finish import LayoutError
 from aeroforge.genome import DecodeError, decode
 from aeroforge.models import Adjust, Brief, Design, Requirements
-from aeroforge.resolve import bounds_of
+from aeroforge.resolve import bomb_cap_of, bounds_of
 from aeroforge.style import features, packaged_model, score
 
 _T = TypeVar("_T")
 
+OVER_CAP = "body_top_share over bomb_cap"
+REASON_CHARS = 120
 CANDIDATE_ERRORS = (
     AeroError,
     CheckError,
@@ -55,6 +57,7 @@ class Candidate:
     report: CheckReport | None
     adjust: Adjust | None
     reason: str | None
+    over_cap: float = 0.0  # body_top_share above the bomb cap, when rejected for it
 
     @property
     def passable(self) -> bool:
@@ -66,7 +69,7 @@ class Candidate:
         """Sum of negative margins over the passable-bar checks (inf when evaluation failed)."""
         if self.report is None:
             return float("inf")
-        bar = passable_bar()
+        bar = frozenset(self.report.bar) or passable_bar()
         return float(sum(max(0.0, -c.margin) for c in self.report.checks if c.id in bar))
 
 
@@ -87,9 +90,15 @@ def _checked(
     """Candidate and the delivered (prepared) design at the tier."""
     g = tuple(float(v) for v in genome)
     bounds = bounds_of(brief)
-    x = decoded_desc(genome, req, bounds)
-    if x is None:
-        return Candidate(g, None, 0.0, None, None, "genome does not decode"), None
+    try:
+        x = tuple(float(v) for v in desc(decode(genome, req, Adjust(bounds=bounds))))
+    except CANDIDATE_ERRORS as exc:
+        why = f"genome does not decode: {type(exc).__name__}: {str(exc)[:REASON_CHARS]}"
+        return Candidate(g, None, 0.0, None, None, why), None
+    cap = bomb_cap_of(brief)
+    share = body_top_share(np.array(x))
+    if share > cap:  # early reject: no checks are spent on a bomb
+        return Candidate(g, x, 0.0, None, None, f"{OVER_CAP} {cap:.2f}", share - cap), None
     try:
         design, report = evaluate(np.asarray(genome, float), brief, req, tier)
     except CANDIDATE_ERRORS as exc:

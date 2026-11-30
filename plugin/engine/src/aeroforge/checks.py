@@ -15,6 +15,7 @@ from aeroforge.mass import (
     spar_length_m,
     total_mass_kg,
 )
+from aeroforge.mission_checks import mission_margins
 from aeroforge.models import Brief, Design, Frozen, Requirements
 from aeroforge.prepare import prepare, prepare_tier2, prepared_aero
 from aeroforge.resolve import bounds_of
@@ -47,6 +48,7 @@ class CheckReport(Frozen):
     violation: float
     checks: tuple[CheckResult, ...]
     passable: bool
+    bar: tuple[str, ...] = ()  # check ids of this run's passable bar (U6: set mission checks join)
     body_shift_m: float = 0.0
     fin_scale: float = 1.0
     battery_shift_m: float = 0.0
@@ -280,16 +282,20 @@ def _report(
     results = [c(x) for c in CHECKS]
     if tier == 2:
         results.insert(LATERAL_INDEX + 1, check_stall_order(x))
+    extra = mission_margins(d, brief)
+    results += [_result(cid, {"margin": m}, detail) for cid, (m, detail) in sorted(extra.items())]
     violation = float(sum(max(0.0, -r.margin) for r in results))
     bar = constant("checks", "passable_checks")
     if not isinstance(bar, list):
         raise CheckError("checks.yaml passable_checks must be a list")
+    bar = [*bar, *sorted(extra)]  # a check you set joins the bar for this run
     return CheckReport(
         tier=tier,
         feasible=all(r.passed for r in results),
         violation=violation,
         checks=tuple(results),
         passable=all(r.passed for r in results if r.id in bar),
+        bar=tuple(bar),
         notes=fidelity_notes(d, tier),
     )
 

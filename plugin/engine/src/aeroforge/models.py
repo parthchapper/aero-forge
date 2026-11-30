@@ -103,6 +103,7 @@ class Requirements(Frozen):
     points: tuple[FlightPoint, ...] = ()
     baseline_cruise_ld_tier1: PositiveFloat | None = None
     baseline_cruise_ld_tier2: PositiveFloat | None = None
+    notes: tuple[str, ...] = ()  # what derive changed from the brief (U6: stowage lowers the span)
 
 
 class Adjust(Frozen):

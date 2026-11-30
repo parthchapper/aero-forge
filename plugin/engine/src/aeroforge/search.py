@@ -12,6 +12,7 @@ from ribs.schedulers import Scheduler
 from aeroforge.candidate import Candidate
 from aeroforge.constants import knob, number
 from aeroforge.descriptor import DESC_SIZE, body_top_share, novelty
+from aeroforge.filters import BOMB_CAP, References, failed_filters
 from aeroforge.genetable import genome_length
 from aeroforge.genome import random_genomes
 from aeroforge.resolve import Knobs, as_knobs, default_knobs
@@ -49,6 +50,7 @@ class Run:
     seed: int
     randomness: float
     knobs: Knobs | None = None  # resolved controls; None = the knobs of `randomness` alone
+    refs: References | None = None  # known aircraft for the family filters (U6)
 
 
 @dataclass(frozen=True)
@@ -64,10 +66,14 @@ class SearchResult:
     s_min: float
     randomness: float
     knobs: Knobs | None = None
+    qualifiers: int = 0  # designs that passed every check and filter, before the spread
 
 
 def objective(c: Candidate) -> float:
-    """Style score when passable, else minus the bar violation; a failure gets a finite floor."""
+    """Style score when passable, else minus the bar violation; a failure gets a finite floor, an
+    over-cap design a lower one that falls with the overshoot (fitness penalty, U6)."""
+    if c.over_cap > 0.0:  # a bomb sits below every other failure, the more so the bigger it is
+        return number("search_fail_objective") - number("search_over_cap_penalty") * c.over_cap
     if c.report is None or not np.isfinite(c.bar_violation):
         return number("search_fail_objective")
     return c.style if c.passable else -c.bar_violation
@@ -194,15 +200,17 @@ def over_bomb_cap(c: Candidate, cap: float | None = None) -> bool:
     return c.desc is None or body_top_share(np.array(c.desc)) > limit
 
 
-def qualifies(s: Scored, d_min: float, s_min: float, r: float | Knobs) -> bool:
+def qualifies(
+    s: Scored, d_min: float, s_min: float, r: float | Knobs, refs: References | None = None
+) -> bool:
     """SPEC §9 filter with the passable bar (§14.3), the novelty band (user Deviation §9) and the
-    bomb cap (U4)."""
+    filters (bomb cap U4; layouts, conventional distance, surfaces, tip joins U6)."""
     c = s.candidate
     return (
         c.passable
         and c.style >= s_min
         and band_gap(s.novelty, d_min, r) == 0.0
-        and not over_bomb_cap(c, as_knobs(r).bomb_cap)
+        and not failed_filters(c.desc, as_knobs(r), refs, d_min)
     )
 
 
@@ -243,13 +251,28 @@ def _spread(ranked: Sequence[Scored], gap: float) -> list[Scored]:
     return chosen
 
 
+def qualifiers(
+    evaluated: Sequence[Scored],
+    d_min: float,
+    s_min: float,
+    r: float | Knobs,
+    refs: References | None = None,
+) -> list[Scored]:
+    """Distinct designs that pass the bar, the style floor, the band and every filter."""
+    return _unique([s for s in evaluated if qualifies(s, d_min, s_min, r, refs)])
+
+
 def select(
-    evaluated: Sequence[Scored], d_min: float, s_min: float, r: float | Knobs
+    evaluated: Sequence[Scored],
+    d_min: float,
+    s_min: float,
+    r: float | Knobs,
+    refs: References | None = None,
 ) -> list[Scored]:
     """Finalists (user, novelty plan step 8): qualifiers ranked by
     w z(novelty) + (1 - w) z(style), z = rank-normalised among the qualifiers, then spread
     at least finalist_spread x d_min apart. Drag, power and energy are not in the ranking."""
-    good = _unique([s for s in evaluated if qualifies(s, d_min, s_min, r)])
+    good = qualifiers(evaluated, d_min, s_min, r, refs)
     if not good:
         return []
     k = as_knobs(r)
@@ -261,16 +284,22 @@ def select(
 
 
 def fallback(
-    evaluated: Sequence[Scored], d_min: float, s_min: float, r: float | Knobs
+    evaluated: Sequence[Scored],
+    d_min: float,
+    s_min: float,
+    r: float | Knobs,
+    refs: References | None = None,
 ) -> list[Scored]:
-    """Nothing qualified: closest candidates (under the bomb cap, passable, styled, near the band,
-    least violation)."""
+    """Too few qualified: the closest candidates (under the bomb cap, fewest filters failed,
+    passable, styled, near the band, least violation); their failures are shown, never hidden."""
     checked = [s for s in evaluated if s.candidate.report is not None]
 
     def key(s: Scored) -> tuple[float, ...]:
         c = s.candidate
+        failed = failed_filters(c.desc, as_knobs(r), refs, d_min)
         return (
-            float(over_bomb_cap(c, as_knobs(r).bomb_cap)),
+            float(BOMB_CAP in failed),
+            float(len(failed)),
             -float(c.passable),
             -float(c.style >= s_min),
             band_gap(s.novelty, d_min, r),
@@ -283,7 +312,9 @@ def fallback(
 
 
 def search(run: Run, evaluate: BatchFn) -> SearchResult:
-    """Run the budget; nothing qualifies → one more budget; still nothing → flagged fallback."""
+    """Run the budget; fewer qualifiers than finalists wanted -> one more budget; none at all ->
+    the flagged fallback. A short list is delivered short (the funnel says why), never padded
+    with designs that break a filter."""
     if run.budget < 1 or len(run.seeds) == 0:
         raise SearchError("search needs a positive budget and at least one seed genome")
     rng = np.random.default_rng(run.seed)
@@ -299,14 +330,13 @@ def search(run: Run, evaluate: BatchFn) -> SearchResult:
     scheduler = Scheduler(archive, _emitters(archive, run, rng, first))
     evaluated: list[Scored] = []
     r = run.knobs or default_knobs(run.randomness)
-    s_min = r.s_min
+    args = (run.d_min, r.s_min, r, run.refs)
     _spend(scheduler, run, evaluate, evaluated, run.budget, first_lineages)
-    finalists, doubled = select(evaluated, run.d_min, s_min, r), False
-    if not finalists:
-        doubled = True
+    doubled = len(qualifiers(evaluated, *args)) < int(number("search_finalists"))
+    if doubled:
         _spend(scheduler, run, evaluate, evaluated, 2 * run.budget, first_lineages)
-        finalists = select(evaluated, run.d_min, s_min, r)
-    picked = finalists or fallback(evaluated, run.d_min, s_min, r)
+    finalists = select(evaluated, *args)
+    picked = finalists or fallback(evaluated, *args)
     return SearchResult(
         tuple(evaluated),
         tuple(picked),
@@ -314,7 +344,8 @@ def search(run: Run, evaluate: BatchFn) -> SearchResult:
         doubled,
         not finalists,
         run.d_min,
-        s_min,
+        r.s_min,
         run.randomness,
         r,
+        len(qualifiers(evaluated, *args)),
     )

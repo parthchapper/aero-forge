@@ -9,7 +9,6 @@ import json
 import logging
 import multiprocessing
 import time
-from collections import Counter
 from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
@@ -31,6 +30,8 @@ from aeroforge.candidate import (
 )
 from aeroforge.constants import knob, number
 from aeroforge.descriptor import DESC_SIZE, DESC_VERSION, median_nearest, novelty
+from aeroforge.filters import References
+from aeroforge.funnel import search_funnel
 from aeroforge.genome import decode, random_genomes
 from aeroforge.models import Brief, Design, Requirements
 from aeroforge.physics_cli import (
@@ -44,7 +45,7 @@ from aeroforge.physics_cli import (
 from aeroforge.project import project
 from aeroforge.reference import reference_genome, reference_names
 from aeroforge.resolve import ResolvedControls, controls_payload, resolve_controls
-from aeroforge.search import BatchFn, Run, Scored, SearchResult, over_bomb_cap, qualifies, search
+from aeroforge.search import BatchFn, Run, Scored, SearchResult, search
 
 log = logging.getLogger(__name__)
 FINALISTS_FILE, VERIFIED_FILE, HISTORY_FILE = "finalists.json", "verified.json", "history.jsonl"
@@ -165,6 +166,7 @@ def make_run(
         seed=seed,
         randomness=randomness,
         knobs=rc.knobs if rc is not None else None,
+        refs=References(names, ref_arr),
     )
 
 
@@ -207,27 +209,6 @@ def finalist_entry(k: int, s: Scored, req: Requirements) -> dict[str, object]:
     }
 
 
-def funnel(result: SearchResult) -> dict[str, object]:
-    """Counts along the selection filter and lineage of the finalists."""
-    ev = result.evaluated
-    passable = [s for s in ev if s.candidate.passable]
-    styled = [s for s in passable if s.candidate.style >= result.s_min]
-    cap = result.knobs.bomb_cap if result.knobs is not None else None
-    return {
-        "evaluated": len(ev),
-        "failed": sum(s.candidate.report is None for s in ev),
-        "passable": len(passable),
-        "passable_styled": len(styled),
-        "over_bomb_cap": sum(over_bomb_cap(s.candidate, cap) for s in styled),
-        "novel": sum(s.novelty >= result.d_min for s in styled),
-        "qualifying": sum(
-            qualifies(s, result.d_min, result.s_min, result.knobs or result.randomness)
-            for s in styled
-        ),
-        "finalist_lineage": dict(sorted(Counter(s.lineage for s in result.finalists).items())),
-    }
-
-
 def search_payload(
     result: SearchResult,
     b: Brief,
@@ -235,6 +216,7 @@ def search_payload(
     seed: int,
     budget: int,
     rc: ResolvedControls | None = None,
+    refs: References | None = None,
 ) -> dict[str, object]:
     """finalists.json content (no wall-clock: same inputs give the same bytes); the controls the
     run resolved to, with their sources, ride along for verify and the report."""
@@ -250,7 +232,7 @@ def search_payload(
         "brief_hash": brief_hash(b),
         "controls": controls_payload(rc) if rc is not None else [],
         "knobs": asdict(result.knobs) if result.knobs is not None else None,
-        "funnel": funnel(result),
+        "funnel": search_funnel(result, refs),
         "finalists": [finalist_entry(k, s, req) for k, s in enumerate(result.finalists)],
     }
 
@@ -270,7 +252,7 @@ def run_search(
     start = time.perf_counter()
     run = make_run(pool, req, read_history(history), budget, seed, randomness, rc)
     result = search(run, batch_fn(pool, b, req))
-    payload = search_payload(result, b, req, seed, budget, rc)
+    payload = search_payload(result, b, req, seed, budget, rc, run.refs)
     write_json(folder / FINALISTS_FILE, payload)
     return payload, time.perf_counter() - start
 
@@ -278,6 +260,11 @@ def run_search(
 def write_json(path: Path, payload: object) -> None:
     """Indented JSON, LF line ends."""
     path.write_text(json.dumps(payload, indent=1), encoding="utf-8", newline="\n")
+
+
+def _funnel_summary(f: dict[str, object]) -> dict[str, object]:
+    """The funnel without the per-stage table (finalists.json has it) so stdout stays short."""
+    return {k: v for k, v in f.items() if k not in ("stages", "finalist_lineage")}
 
 
 def search_cmd(
@@ -303,7 +290,7 @@ def search_cmd(
             k: payload[k]
             for k in ("seed", "randomness", "budget_used", "doubled", "fallback", "d_min")
         },
-        "funnel": payload["funnel"],
+        "funnel": _funnel_summary(payload["funnel"]),  # type: ignore[arg-type]
         "finalists": [(f["id"], round(f["novelty"], 4)) for f in payload["finalists"]],
         "wall_time_s": round(wall, 1),
         "workers": workers,

@@ -63,7 +63,11 @@ def _surface_notes(d: Design, v: Genes, bounds: Bounds, req: Requirements) -> li
     aspect ratios that came out different."""
     out, names = [], {s.name: s for s in d.surfaces}
     for i in range(1, surface_count()):
-        used = [g for g in (*bounds.num, *bounds.pick) if g.startswith(f"s{i}_")]
+        used = [
+            g
+            for g in (*bounds.num, *bounds.pick)
+            if g.startswith(f"s{i}_") and g not in bounds.derived
+        ]
         if used and v.pick[f"s{i}_active"] == "on" and f"surface{i}" not in names:
             out.append(
                 f"control {', '.join(sorted(used))} has no effect: the decoder dropped surface{i}"
@@ -117,7 +121,11 @@ def with_control_notes(d: Design, v: Genes, bounds: Bounds | None, req: Requirem
     """d with a note for every set control that is dead on it or that a decoder rule beat."""
     if bounds is None:
         return d
-    named = [c for c in table().values() if bounds.typed(c.name) or c.name == "body_panel_count"]
+    named = [
+        c
+        for c in table().values()
+        if (bounds.typed(c.name) and c.name not in bounds.derived) or c.name == "body_panel_count"
+    ]
     notes = [n for c in named if (n := _needs_note(c, v, d))]
     live = [c for c in named if _needs_note(c, v, d) is None]
     for c in live:

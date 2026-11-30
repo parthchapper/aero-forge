@@ -42,7 +42,7 @@ def _brief_rows(b: Brief, req: Requirements) -> list[str]:
         for k, v in b.model_dump(exclude={"controls"}).items()
         if v is not None
     ]
-    derived = req.model_dump(exclude={"points", "payload_box_m", "span_max_m", "recovery"})
+    derived = req.model_dump(exclude={"points", "payload_box_m", "span_max_m", "recovery", "notes"})
     rows += [f"| derived {k} | {_fmt(v)} |" for k, v in derived.items() if v is not None]
     rows += [
         f"| point {p.id} | {_fmt(p.speed_ms)} m/s, n {_fmt(p.load_factor)} |" for p in req.points
@@ -62,6 +62,30 @@ def controls_rows(controls: list[dict[str, str]] | None) -> list[str]:
         "Every control not listed is at its default (the full range). Precedence, highest first:"
         " user, brief, alienness, randomness, default."
     )
+    return rows
+
+
+def funnel_rows(funnel: dict | None) -> list[str]:
+    """The Search funnel section (U6): what each check and filter removed and why, and the plain
+    sentence when fewer finalists than requested were delivered."""
+    if not funnel or "stages" not in funnel:
+        return ["No funnel recorded for this design (a search run before U6)."]
+    rows = [
+        f"{funnel['evaluated']} designs evaluated ({funnel['failed']} did not decode or evaluate),"
+        f" {funnel['qualifiers']} qualified, {funnel['delivered']} of {funnel['requested']}"
+        " finalists delivered. A design can fail several stages: `removed` counts every design"
+        " that fails the stage, `alone` those that fail only it (they would qualify if it were"
+        " relaxed).",
+        "",
+        "| stage | removed | alone | why | control |",
+        "|---|---|---|---|---|",
+    ]
+    rows += [
+        f"| {n} | {v['removed']} | {v['sole']} | {v['why']} | {v['control'] or '-'} |"
+        for n, v in funnel["stages"].items()
+    ]
+    if funnel.get("shortfall"):
+        rows += ["", f"**{funnel['shortfall']}**"]
     return rows
 
 
@@ -148,6 +172,7 @@ def report_md(
     randomness: float,
     finalist: str,
     controls: list[dict[str, str]] | None = None,
+    funnel: dict | None = None,
 ) -> str:
     """Markdown report of one delivered design."""
     verdict = "feasible" if report.feasible else "NOT feasible (FAIL rows below)"
@@ -155,13 +180,17 @@ def report_md(
         f"# aero-forge design report — {finalist}",
         "",
         f"Tier-{report.tier} checks: {verdict}; total violation {report.violation:.4f}."
-        f" Search seed {seed}, randomness {randomness:g}.",
+        f" Search seed {seed}, randomness {randomness:g}"
+        f"{'' if b.alienness is None else f', alienness {b.alienness:g}'}.",
         "",
         "## Brief",
         *_brief_rows(b, req),
         "",
         "## Controls",
         *controls_rows(controls),
+        "",
+        "## Search funnel",
+        *funnel_rows(funnel),
         "",
         "## Checks (brief vs achieved)",
         *_check_rows(report),

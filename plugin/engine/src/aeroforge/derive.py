@@ -9,6 +9,7 @@ from aeroforge.brief import launch_speed_ms, resolve
 from aeroforge.constants import number
 from aeroforge.genome import DecodeError, decode
 from aeroforge.mass import installed_power_w, total_mass_kg
+from aeroforge.mission_checks import effective_span_max_m
 from aeroforge.models import Brief, Design, FlightPoint, Requirements
 from aeroforge.prepare import Prepared, prepare, prepare_tier2, prepared_aero
 from aeroforge.reference import BASELINE, reference_genome
@@ -83,7 +84,8 @@ def _requirements(b: Brief, g: Guess, vs_ms: float, loiter: tuple[float, ...]) -
     """Requirements for one iterate; the stall speed fixes S, the span limit bounds it."""
     rho = float(asb.Atmosphere(altitude=float(b.altitude_m or 0.0)).density())
     area = 2 * g.mtow_kg * number("gravity_m_s2") / (rho * vs_ms**2 * g.clmax)
-    area_max = b.span_max_m**2 / number("derive_min_aspect_ratio")
+    span_m, notes = effective_span_max_m(b)
+    area_max = span_m**2 / number("derive_min_aspect_ratio")
     if area > area_max:
         raise InfeasibleError(
             "stall",
@@ -93,13 +95,14 @@ def _requirements(b: Brief, g: Guess, vs_ms: float, loiter: tuple[float, ...]) -
     return Requirements(
         mtow_kg=g.mtow_kg,
         lifting_area_min_m2=area,
-        span_max_m=b.span_max_m,
+        span_max_m=span_m,
         ref_length_m=number("ref_length_per_sqrt_area") * float(np.sqrt(area)),
         battery_wh=g.battery_wh,
         payload_box_m=b.payload_box_m,
         recovery=b.recovery,
         altitude_m=float(b.altitude_m or 0.0),
         points=_points(b, vs_ms, loiter),
+        notes=notes,
     )
 
 
