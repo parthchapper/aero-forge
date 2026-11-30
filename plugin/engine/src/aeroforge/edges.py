@@ -157,10 +157,3 @@ def alignment_score(d: Design) -> float:
     return (
         sum(e.length_m * float(np.exp(-((edge_gap_deg(e, d) / sigma) ** 2))) for e in edges) / total
     )
-
-
-def soft_style_bonus(d: Design) -> float:
-    """Added to the style score of a design whose edge_alignment gene is soft; 0 otherwise."""
-    if d.family.edge_alignment != "soft":
-        return 0.0
-    return number("edge_soft_weight") * alignment_score(d)

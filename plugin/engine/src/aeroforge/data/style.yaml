@@ -1,13 +1,16 @@
 # Style model: score = sigmoid(sum(weight * (f - mean) / std) + bias). Written by `aeroforge tune-style`.
-source: tune-style on marks_stub.json, marks_small_boxes.json, marks_stub_seed2.json,
+# U7: rows 14-21 carry ASSUMED weights until a marks round on 1.0 designs refits them (tune-style does).
+source: 'tune-style on marks_stub.json, marks_small_boxes.json, marks_stub_seed2.json,
   marks_small_boxes_seed2.json, marks_stub_seed3.json, marks_small_boxes_seed3.json;
-  briefs from files
+  briefs from files; U7: the first 13 rows keep that fit (body_fineness pinned to
+  0, no positive push); the last 8 rows are ASSUMED weights (no 1.0-genome marks yet)
+  with mean/std from 180 random decodes of the stub brief'
 bias: 2.383168269477045
 features:
 - name: body_fineness
   mean: 9.000655097840694
   std: 2.3766600300746026
-  weight: 0.12634239619215273
+  weight: 0.0
 - name: bodyless
   mean: 0.011538461538461539
   std: 0.10679571828396026
@@ -56,3 +59,35 @@ features:
   mean: 0.25347336583457913
   std: 0.18899621529178648
   weight: -0.05638970411553565
+- name: span_ratio
+  mean: 0.0242
+  std: 0.3462
+  weight: 0.1
+- name: body_top_share
+  mean: 0.3612
+  std: 0.1767
+  weight: -0.35
+- name: body_width_ratio
+  mean: 0.1675
+  std: 0.1088
+  weight: -0.2
+- name: layout_tailless
+  mean: 0.2111
+  std: 0.4081
+  weight: 0.0
+- name: layout_front_surface
+  mean: 0.3111
+  std: 0.4629
+  weight: 0.0
+- name: chine_sharpness
+  mean: 0.2944
+  std: 0.3112
+  weight: 0.1
+- name: edge_alignment_score
+  mean: 0.4764
+  std: 0.4074
+  weight: 0.25
+- name: panel_count_norm
+  mean: 0.2581
+  std: 0.2967
+  weight: -0.2

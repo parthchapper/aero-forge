@@ -24,6 +24,14 @@ FEATURES = (
     "tip_join_share",
     "planform_compactness",
     "side_height_ratio",
+    "span_ratio",
+    "body_top_share",
+    "body_width_ratio",
+    "layout_tailless",
+    "layout_front_surface",
+    "chine_sharpness",
+    "edge_alignment_score",
+    "panel_count_norm",
 )
 
 
@@ -103,8 +111,9 @@ def _spread(values: list[float]) -> float:
     return float(np.std(values)) if len(values) > 1 else 0.0
 
 
-def _geometry(d: Design, wings: tuple[Surface, ...]) -> tuple[float, float]:
-    """(planform compactness, side-view height / length) of bodies and non-fin panels."""
+def _geometry(d: Design, wings: tuple[Surface, ...]) -> tuple[float, float, float, float]:
+    """(planform compactness, side-view height / length, span / length, span [m]) of bodies and
+    non-fin panels."""
     pts, area = [], 0.0
     for s in wings:
         for p in panels(s):
@@ -117,9 +126,9 @@ def _geometry(d: Design, wings: tuple[Surface, ...]) -> tuple[float, float]:
     pts.extend(_body_points(b) for b in d.bodies)
     ext = np.ptp(np.concatenate(pts), axis=0)
     if ext[0] <= 0.0:
-        return 0.0, 0.0
+        return 0.0, 0.0, 0.0, float(ext[1])
     compact = area / (ext[0] * ext[1]) if ext[1] > 0.0 else 0.0
-    return float(compact), float(ext[2] / ext[0])
+    return float(compact), float(ext[2] / ext[0]), float(ext[1] / ext[0]), float(ext[1])
 
 
 def _body_terms(d: Design) -> tuple[float, float]:
@@ -172,7 +181,7 @@ def features(d: Design) -> np.ndarray:
     wings = wing_surfaces(d)
     fineness, bodyless = _body_terms(d)
     ar_rest, balance = _layout_terms(wings)
-    compact, height = _geometry(d, wings)
+    compact, height, span_over_length, span_m = _geometry(d, wings)
     parts = (
         sum(_instances(b.mirrored) for b in d.bodies)
         + sum(_instances(s.mirrored) for s in wings)
@@ -193,7 +202,12 @@ def features(d: Design) -> np.ndarray:
         compact,
         height,
     )
-    return np.array(values, dtype=float)
+    # areas.py (via body_terms) imports panels from this module, so the import waits for a call
+    from aeroforge.style_terms import new_terms
+
+    return np.concatenate(
+        [np.array(values, dtype=float), new_terms(d, wings, span_over_length, span_m)]
+    )
 
 
 def fin_terms(d: Design) -> np.ndarray:

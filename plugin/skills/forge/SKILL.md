@@ -48,8 +48,10 @@ Mode = first word of `$ARGUMENTS` (`setup`, `new`, `status`); the rest is the mi
    of `order` when `fallback` is true.
    For each id F: `PY -m aeroforge build D --finalist F`, then `PY -m aeroforge render D
    --finalist F`. If a build exits 1, replace F with the next id in `order`.
-6. Agent `aero-forge:visual-critic` with: the design dir D, the 3 ids, and their views
-   `D/finalists/<F>/views/iso.png`. It writes `D/critique.json` with its `pick`.
+6. Agent `aero-forge:visual-critic` with: the design dir D, the 3 ids, their views
+   `D/finalists/<F>/views/iso.png`, the user's mission sentence and the alienness dial. It
+   writes `D/critique.json` (`pick`, per-finalist scores incl. `fit` with named reasons,
+   `least_torpedo`); `report` prints the reasons in report.md.
 7. `PY -m aeroforge build D --full` (adopts the pick), `PY -m aeroforge render D`,
    `PY -m aeroforge report D`. A build exit 1 lists missing or uncontained internals: report it.
 8. Reply: the absolute path of `D/viewer.html`, then a 5-line summary from the JSON you have:

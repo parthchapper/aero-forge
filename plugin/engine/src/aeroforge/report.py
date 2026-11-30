@@ -173,6 +173,7 @@ def report_md(
     finalist: str,
     controls: list[dict[str, str]] | None = None,
     funnel: dict | None = None,
+    looks: list[str] | None = None,
 ) -> str:
     """Markdown report of one delivered design."""
     verdict = "feasible" if report.feasible else "NOT feasible (FAIL rows below)"
@@ -202,6 +203,7 @@ def report_md(
         f" {report.incidence_deg:+.2f} deg ({report.incidence_rule}).",
         *[f"- note: {n}" for n in report.notes],
         "",
+        *(["## Looks and mission fit", *looks, ""] if looks else []),
         "## Decoder notes (controls the decoder dropped or moved)",
         *decoder_note_rows(design),
         "",

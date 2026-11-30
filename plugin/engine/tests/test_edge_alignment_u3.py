@@ -1,5 +1,6 @@
 """U3: top-view edge angles are measured on every design; strict alignment snaps them, soft
-rewards them in the style score, off changes nothing; whatever is not snapped is a decoder note."""
+rewards them through the edge_alignment_score style feature (U7), off changes nothing; whatever
+is not snapped is a decoder note."""
 
 import numpy as np
 import pytest
@@ -10,16 +11,17 @@ from aeroforge.edge_report import edge_rows, shared_angles
 from aeroforge.edges import (
     Edge,
     alignment_misses,
+    alignment_score,
     allowed_angles_deg,
     angle_gap_deg,
     body_angles_deg,
     body_edges,
-    soft_style_bonus,
     surface_edges,
 )
 from aeroforge.genetable import pin_choice
 from aeroforge.genome import decode, random_genomes
 from aeroforge.models import Design, Requirements
+from aeroforge.style import FEATURES, features
 
 SEED = 20261126
 N = 30
@@ -110,15 +112,16 @@ def test_misses_are_measured_on_the_finished_design(strict: list[Design]) -> Non
         assert listed == noted
 
 
-def test_off_and_soft_decode_the_same_geometry_and_only_soft_pays_a_style_bonus(
+def test_off_and_soft_decode_the_same_geometry_and_only_soft_scores_alignment_as_a_feature(
     req: Requirements,
 ) -> None:
     off = [decode(g, req) for g in _pinned("off")[:8]]
     soft = [decode(g, req) for g in _pinned("soft")[:8]]
     for a, b in zip(off, soft, strict=True):
         assert a.surfaces == b.surfaces and a.bodies == b.bodies
-        assert soft_style_bonus(a) == 0.0
-        assert 0.0 < soft_style_bonus(b) <= number("edge_soft_weight")
+        col = FEATURES.index("edge_alignment_score")
+        assert features(a)[col] == 0.0
+        assert features(b)[col] == pytest.approx(alignment_score(b)) and features(b)[col] > 0.0
 
 
 def test_the_report_lists_measured_edges_for_every_alignment_mode(req: Requirements) -> None:

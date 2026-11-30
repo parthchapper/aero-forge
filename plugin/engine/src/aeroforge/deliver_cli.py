@@ -15,11 +15,13 @@ import numpy as np
 from aeroforge.candidate import decoded_desc
 from aeroforge.checks import CheckReport
 from aeroforge.constants import number
+from aeroforge.critique import Critique, CritiqueError, load_critique
 from aeroforge.descriptor import contributions, median_nearest
 from aeroforge.geom import GeometryError, build_parts, exact_volumes_m3
 from aeroforge.hardpoints import containment_failures, hardpoints
 from aeroforge.internals import missing
 from aeroforge.internals_geom import internal_parts
+from aeroforge.looks_report import looks_rows
 from aeroforge.mesh import MeshError, PartMesh, read_glb, tessellate, write_glb
 from aeroforge.models import Brief, Design
 from aeroforge.panels import write_panels
@@ -73,7 +75,10 @@ def _order(folder: Path) -> list[str]:
     order = list(_read_json(folder / VERIFIED_FILE)["order"])
     if not (folder / CRITIQUE_FILE).is_file():
         return order
-    pick = _read_json(folder / CRITIQUE_FILE).get("pick")
+    try:
+        pick = load_critique(folder / CRITIQUE_FILE).pick
+    except CritiqueError as exc:
+        raise SpecError(str(exc)) from exc
     if pick not in order:
         raise SpecError(f"{folder / CRITIQUE_FILE}: pick {pick!r} is not in verified order {order}")
     return [pick, *(f for f in order if f != pick)]
@@ -272,6 +277,14 @@ def _deliver(folder: Path, b: Brief, seed: int, x: np.ndarray, history: Path) ->
     return True
 
 
+def _critique_of(folder: Path) -> Critique | None:
+    """The folder's critique.json, None when the critic has not run."""
+    try:
+        return load_critique(folder / CRITIQUE_FILE) if (folder / CRITIQUE_FILE).is_file() else None
+    except CritiqueError as exc:
+        raise SpecError(str(exc)) from exc
+
+
 def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
     """`report`: report.md and viewer.html of a built design dir."""
     b, req = load_folder(folder)
@@ -298,6 +311,7 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
         _read_json(folder / FINALISTS_FILE).get("funnel")
         if (folder / FINALISTS_FILE).is_file()
         else None,
+        looks_rows(b, design, name, _critique_of(folder)),
     )
     (folder / REPORT_FILE).write_text(text, encoding="utf-8", newline="\n")
     names = [m.name for m in read_glb(glb_path)]

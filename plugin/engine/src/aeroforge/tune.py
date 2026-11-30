@@ -5,7 +5,7 @@ from typing import Literal
 import numpy as np
 from pydantic import BaseModel, ConfigDict
 
-from aeroforge.constants import number
+from aeroforge.constants import constant, number
 from aeroforge.style import FEATURES, StyleModel, scores, sigmoid
 
 Mark = Literal["good", "bad", "none"]
@@ -87,6 +87,18 @@ def deployed(model: StyleModel, kept: int) -> StyleModel:
     return StyleModel(model.mean[:kept], model.std[:kept], model.weights[:kept], model.bias)
 
 
+def no_push(model: StyleModel) -> StyleModel:
+    """model with the weights of the no-push features clamped to <= 0 (U7: fineness is not
+    rewarded; a fit may still punish it)."""
+    barred = set(constant("constants", "style_no_push_features"))
+    weights = np.array(
+        [min(w, 0.0) if n in barred else w for n, w in zip(FEATURES, model.weights, strict=False)]
+    )
+    return StyleModel(
+        model.mean, model.std, np.concatenate([weights, model.weights[len(weights) :]]), model.bias
+    )
+
+
 def kfold_accuracy(
     x: np.ndarray,
     y: np.ndarray,
@@ -109,7 +121,7 @@ def kfold_accuracy(
         if not test.any():
             continue
         model = fit_logistic(x[~test], y[~test], l2)
-        predicted = scores(deployed(model, kept), x[test][:, :kept]) >= 0.5
+        predicted = scores(no_push(deployed(model, kept)), x[test][:, :kept]) >= 0.5
         hits += int(np.sum(predicted == (y[test] == 1)))
     return hits / len(y)
 
