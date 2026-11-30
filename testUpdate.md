@@ -7570,3 +7570,13 @@ U6 gate search a09 (alienness 0.9, seed 7, budget 700, 14 workers): done, 2607 s
 - 10:55:18 PASSED tests/test_vec3.py::test_cross3_is_bit_identical_to_np_cross[shape3] (0.0 s)
 - 10:55:18 PASSED tests/test_vec3.py::test_cross3_broadcasts_like_np_cross (0.0 s)
 - 10:55:18 PASSED tests/test_vec3.py::test_next_row_is_np_roll_by_minus_one (0.0 s)
+
+## run 2026-11-30 10:57:27: pytest -q --tb=short -m slow tests/test_style.py
+- 11:25:32 PASSED tests/test_style.py::test_features_are_finite_on_every_design[stub-full] (9.6 s)
+- 11:32:37 PASSED tests/test_style.py::test_features_are_finite_on_every_design[small_boxes-full] (2.6 s)
+- 11:32:49 PASSED tests/test_style.py::test_removing_fin_surfaces_leaves_features_unchanged[full] (11.3 s)
+- 11:32:49 PASSED tests/test_style.py::test_fin_terms_are_zero_without_fin_panels[full] (0.1 s)
+- 11:32:50 PASSED tests/test_style.py::test_packaged_model_scores_inside_unit_interval[full] (1.4 s)
+
+## run 2026-11-30 11:33:15: pytest -q --tb=short -m slow tests/test_tune.py
+- 11:33:48 SKIPPED tests/test_tune.py::test_cli_tune_style_recovers_weights_and_is_deterministic[smoke] (0.0 s)

@@ -803,6 +803,8 @@
 - Gate gallery: `~/.aero-forge/u7_gate/gallery/index.html` + `contact_sheet.png` (scripts make_search.py / make_gallery.py beside it). One search, seed 7, dial 0.6, budget 700: 1452 evaluations (budget doubled by the rule), 26 qualifiers, 12 delivered by calling select() for 12 (the CLI delivers 10; `search_finalists` unchanged). Tiles show style, rule fit with reasons, and the real visual critic's scores and fit reasons (critic pick f00, least-torpedo f00; its output is the fixture `tests/fixtures/critique_u7.json`, validated by the schema test). Critic ran from the prompt rubric (the agent file may be cached per session) and read only the iso views.
 - Tests: new/changed files test_style_u7, test_mission_fit_u7, test_edge_alignment_u3, test_style, test_tune: pass (19 + earlier groups); fast suite and slow suite: see below.
 
+- Suite: fast suite 580 passed, 2 skipped (42 min, while other jobs ran). Slow suite file by file (serial, log `~/.aero-forge/u7_gate/slow.log`): `test_style` 5 passed (35 min); `test_tune`, `test_edge_alignment_u3`, `test_gallery`, `test_search` were still running when this entry was written; read the log for their result. Gate (user): waiting; review `~/.aero-forge/u7_gate/gallery/index.html`.
+
 ## Rebuild            (exact commands from a fresh clone)
 - `git clone <repo> aero-forge` then `cd aero-forge`
 - `python plugin/scripts/setup_env.py --dev` (any Python ≥ 3.8; finds or installs 3.11 via uv; creates ~/.aero-forge/venv)
