@@ -45,6 +45,7 @@ from aeroforge.tune import (
     kfold_accuracy,
     labelled,
     model_table,
+    no_push,
     top_and_random,
 )
 
@@ -303,7 +304,7 @@ def _tune(paths: list[Path], briefs: list[str] | None, out: Path) -> dict[str, o
     x, y, groups, stale = _rows(sets)
     l2 = number("style_l2")
     full = fit_logistic(x, y, l2)
-    model = deployed(full, len(FEATURES))
+    model = no_push(deployed(full, len(FEATURES)))
     rng = np.random.default_rng(int(number("style_fold_seed")))
     acc = kfold_accuracy(x, y, groups, int(number("style_k_folds")), l2, rng)
     source = f"tune-style on {', '.join(p.name for p in paths)}; briefs {briefs or 'from files'}"

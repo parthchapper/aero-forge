@@ -16,7 +16,6 @@ from aeroforge.bounds import Bounds
 from aeroforge.checks import CheckError, CheckReport, evaluate
 from aeroforge.constants import constant, number
 from aeroforge.descriptor import DescriptorError, body_top_share, desc
-from aeroforge.edges import soft_style_bonus
 from aeroforge.finish import LayoutError
 from aeroforge.genome import DecodeError, decode
 from aeroforge.models import Adjust, Brief, Design, Requirements
@@ -110,7 +109,7 @@ def _checked(
         incidence_deg=report.incidence_deg,
         bounds=bounds,
     )
-    style = min(1.0, score(features(design), packaged_model()) + soft_style_bonus(design))
+    style = score(features(design), packaged_model())
     return Candidate(g, x, style, report, adjust, None), design
 
 

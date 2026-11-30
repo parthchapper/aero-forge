@@ -6894,3 +6894,24 @@ U6 gate search a09 (alienness 0.9, seed 7, budget 700, 14 workers): done, 2607 s
 - 02:11:11 PASSED tests/test_search.py::test_pool_and_inline_evaluation_agree (36.3 s)
 - 02:24:05 PASSED tests/test_search.py::test_same_seed_history_and_brief_give_identical_finalists (773.8 s)
 - 03:05:31 PASSED tests/test_search.py::test_chained_runs_give_tier2_passing_winners_beyond_d_min (2485.9 s)
+
+## run 2026-11-30 09:09:44: pytest -q -x --tb=short tests/test_style.py tests/test_tune.py tests/test_mission_fit_u7.py tests/test_edge_alignment_u3.py -m not slow
+- 09:12:14 PASSED tests/test_style.py::test_features_are_finite_on_every_design[stub-smoke] (1.5 s)
+
+## run 2026-11-30 09:12:22: pytest -q -x --tb=short tests/test_style_u7.py tests/test_style.py tests/test_mission_fit_u7.py
+- 09:12:24 PASSED tests/test_style_u7.py::test_there_are_44_references (0.0 s)
+- 09:12:24 PASSED tests/test_style_u7.py::test_every_known_aircraft_passes_the_style_floor (0.0 s)
+- 09:12:24 PASSED tests/test_style_u7.py::test_bent_wings_score_below_the_plain_conventional (0.0 s)
+- 09:12:24 PASSED tests/test_style_u7.py::test_a_plain_tail_scores_at_least_as_high_as_an_exotic_one (0.0 s)
+- 09:12:24 PASSED tests/test_style_u7.py::test_no_reference_is_a_wide_outlier (0.0 s)
+- 09:12:24 PASSED tests/test_style_u7.py::test_each_feature_moves_the_score_the_way_its_sign_says[crease_max_deg-True] (0.0 s)
+- 09:12:24 PASSED tests/test_style_u7.py::test_each_feature_moves_the_score_the_way_its_sign_says[panel_count_norm-True] (0.0 s)
+- 09:12:24 PASSED tests/test_style_u7.py::test_each_feature_moves_the_score_the_way_its_sign_says[body_top_share-True] (0.0 s)
+- 09:12:24 PASSED tests/test_style_u7.py::test_each_feature_moves_the_score_the_way_its_sign_says[body_width_ratio-True] (0.0 s)
+- 09:12:24 PASSED tests/test_style_u7.py::test_each_feature_moves_the_score_the_way_its_sign_says[edge_alignment_score-False] (0.0 s)
+- 09:12:24 PASSED tests/test_style_u7.py::test_body_fineness_is_never_rewarded (0.0 s)
+- 09:14:23 PASSED tests/test_style.py::test_features_are_finite_on_every_design[small_boxes-smoke] (1.5 s)
+- 09:14:24 FAILED tests/test_style.py::test_removing_fin_surfaces_leaves_features_unchanged[smoke] (0.1 s)
+- 09:14:27 PASSED tests/test_style.py::test_features_are_finite_on_every_design[stub-smoke] (1.5 s)
+
+## run 2026-11-30 09:16:28: pytest -q --tb=short tests/test_style.py tests/test_style_u7.py tests/test_mission_fit_u7.py tests/test_tune.py tests/test_edge_alignment_u3.py -m not slow
