@@ -3,12 +3,13 @@
 import numpy as np
 
 from aeroforge.constants import load_table
+from aeroforge.errors import InputError
 from aeroforge.genetable import gene_table
 
 BASELINE = "conventional"
 
 
-class ReferenceError(KeyError):
+class ReferenceError(InputError, KeyError):
     """Unknown reference name, unknown gene, or a value outside its gene range."""
 
 

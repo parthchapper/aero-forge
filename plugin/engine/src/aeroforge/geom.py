@@ -9,21 +9,13 @@ from OCP.BRepOffsetAPI import BRepOffsetAPI_ThruSections
 from OCP.gp import gp_Pnt
 
 from aeroforge.constants import number
+from aeroforge.errors import GeometryError
 from aeroforge.facet_query import volume_m3
 from aeroforge.facet_wing import wing_polyhedron
 from aeroforge.models import Body, Design, Polyhedron, Propulsor, Surface, instance_names
 from aeroforge.shapes import axis_sign, blade_rings, body_rings, body_stations, section_outline
 
 log = logging.getLogger(__name__)
-
-
-class GeometryError(RuntimeError):
-    """A part could not be built as one valid solid."""
-
-    def __init__(self, part: str, reason: str) -> None:
-        super().__init__(f"{part}: {reason}")
-        self.part = part
-        self.reason = reason
 
 
 def _wire(points: np.ndarray) -> cq.Wire:

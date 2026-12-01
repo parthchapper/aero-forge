@@ -7,7 +7,6 @@ import pytest
 
 from aeroforge.airfoil import facet_outline, facet_sides
 from aeroforge.brief import brief_requirements
-from aeroforge.cli import _pinned
 from aeroforge.coarse import level, stepped_levels
 from aeroforge.coarse_body import min_turn_deg, polygon_move_m
 from aeroforge.coarse_metrics import coarse_notes, coarse_rows, design_measures, measure
@@ -18,6 +17,7 @@ from aeroforge.facet_planar import planarize
 from aeroforge.facet_query import is_closed, planarity_m
 from aeroforge.facet_wing import _part_length, wing_geometry
 from aeroforge.facets import facet_body_info
+from aeroforge.gallery_cli import _pinned
 from aeroforge.genetable import gene_table, genome_length, pin_choice, random_genomes
 from aeroforge.genome import decode
 from aeroforge.models import Family, Polyhedron

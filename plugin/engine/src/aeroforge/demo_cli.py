@@ -13,14 +13,15 @@ from aeroforge.brief import effective_randomness, load_brief
 from aeroforge.candidate import Candidate
 from aeroforge.constants import number
 from aeroforge.derive import derive
+from aeroforge.errors import GeometryError, MeshError
 from aeroforge.gallery import Tile, gallery_html
-from aeroforge.geom import GeometryError, build_parts, exact_volumes_m3
-from aeroforge.mesh import MeshError, tessellate
+from aeroforge.geom import build_parts, exact_volumes_m3
+from aeroforge.mesh import tessellate
 from aeroforge.models import Design
+from aeroforge.paths import HISTORY_FILE
 from aeroforge.physics_cli import BRIEF_FILE, REQUIREMENTS_FILE
 from aeroforge.render import render_png
 from aeroforge.search_cli import (
-    HISTORY_FILE,
     append_history,
     brief_hash,
     run_search,

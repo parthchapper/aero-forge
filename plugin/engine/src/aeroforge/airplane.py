@@ -1,19 +1,23 @@
 """Design → aerosandbox Airplane (wings with pitch control, fuselages) for both aero tiers."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cache, lru_cache
 from itertools import pairwise
 from math import hypot
 
-import aerosandbox as asb
 import numpy as np
 
 from aeroforge.airfoil import naca_outline
 from aeroforge.constants import number
 from aeroforge.facet_query import equivalent_exponent, slice_section, surface_area_m2
+from aeroforge.lazy import LazyModule
 from aeroforge.models import Body, Design, Polyhedron, Requirements, Section, Surface
 from aeroforge.shapes import body_axis_z, body_radius_frac, body_stations
 from aeroforge.style import wing_surfaces
+
+asb = LazyModule("aerosandbox")  # imported on first use (about 3 s)
 
 FRAC_TOL = 1e-9  # control span fractions are compared to station fractions with this slack
 
@@ -131,21 +135,28 @@ def wing(s: Surface, deflection_deg: float, vlm: bool) -> asb.Wing:
     return asb.Wing(name=s.name, xsecs=xsecs, symmetric=s.mirrored)
 
 
-class FacetedFuselage(asb.Fuselage):
-    """Equivalent fuselage of a flat-panel body whose skin-friction area is the exact area of its
+@cache
+def _faceted_fuselage_class() -> type:
+    """FacetedFuselage, built on the first call so importing this module does not load asb.
+
+    Equivalent fuselage of a flat-panel body whose skin-friction area is the exact area of its
     faces: the equivalent sections keep width, height and area but their perimeters undercount the
-    polygon's by 2 to 20 %, and AeroBuildup takes friction from `area_wetted`."""
+    polygon's by 2 to 20 %, and AeroBuildup takes friction from `area_wetted`.
+    """
 
-    def __init__(self, *args: object, wetted_m2: float, **kwargs: object) -> None:
-        # AeroBuildup keys its fuselage defaults on the exact class, so a subclass gets them here
-        defaults = asb.AeroBuildup.default_analysis_specific_options[asb.Fuselage]
-        kwargs.setdefault("analysis_specific_options", {asb.AeroBuildup: dict(defaults)})
-        super().__init__(*args, **kwargs)  # type: ignore[arg-type]
-        self.wetted_m2 = wetted_m2
+    class FacetedFuselage(asb.Fuselage):
+        def __init__(self, *args: object, wetted_m2: float, **kwargs: object) -> None:
+            # AeroBuildup keys its fuselage defaults on the exact class, so a subclass gets them
+            defaults = asb.AeroBuildup.default_analysis_specific_options[asb.Fuselage]
+            kwargs.setdefault("analysis_specific_options", {asb.AeroBuildup: dict(defaults)})
+            super().__init__(*args, **kwargs)  # type: ignore[arg-type]
+            self.wetted_m2 = wetted_m2
 
-    def area_wetted(self) -> float:
-        """Exact wetted area [m^2] of the flat faces."""
-        return self.wetted_m2
+        def area_wetted(self) -> float:
+            """Exact wetted area [m^2] of the flat faces."""
+            return self.wetted_m2
+
+    return FacetedFuselage
 
 
 def _faceted_fuselage(b: Body, y_sign: float, poly: Polyhedron) -> asb.Fuselage:
@@ -163,7 +174,7 @@ def _faceted_fuselage(b: Body, y_sign: float, poly: Polyhedron) -> asb.Fuselage:
                 shape=equivalent_exponent(width, height, area),
             )
         )
-    return FacetedFuselage(name=b.name, xsecs=xsecs, wetted_m2=surface_area_m2(poly))
+    return _faceted_fuselage_class()(name=b.name, xsecs=xsecs, wetted_m2=surface_area_m2(poly))
 
 
 def _fuselage(b: Body, y_sign: float) -> asb.Fuselage:

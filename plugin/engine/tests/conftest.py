@@ -46,7 +46,46 @@ def population(request: pytest.FixtureRequest) -> int:
     return int(request.param)
 
 
+# Tiers (U9): `-m smoke` is the real fast tier (limit 90 s, run after every edit: pure and small
+# tests of the brief, controls, filters, critic, plain errors and the plugin scripts);
+# `-m "not slow"` is the standard tier (smoke included, about 20 min); `-m slow` runs the full
+# 1,000-genome populations and the searches. A module joins the smoke tier here, by file name.
+SMOKE_MODULES = frozenset(
+    {
+        "test_alienness",
+        "test_brief",
+        "test_candidate_timeout",
+        "test_conflicts",
+        "test_controls",
+        "test_controls_gate",
+        "test_controls_resolve",
+        "test_filters",
+        "test_hook",
+        "test_mission_checks",
+        "test_models",
+        "test_release_u9",
+        "test_rules",
+        "test_smoke",
+        "test_style_u7",
+        "test_vec3",
+    }
+)
+
+
+# tests of a smoke module that need an install or a subprocess search: standard tier
+NOT_SMOKE = ("installed_archive", "migrates_the_history_it_is_given")
+
+
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Add the smoke marker to the modules listed in SMOKE_MODULES."""
+    for item in items:
+        in_smoke = item.module.__name__.rsplit(".", 1)[-1] in SMOKE_MODULES
+        if in_smoke and not any(k in item.name for k in NOT_SMOKE):
+            item.add_marker(pytest.mark.smoke)
+    skip_slow_smoke_variants(items)
+
+
+def skip_slow_smoke_variants(items: list[pytest.Item]) -> None:
     """A slow test runs on the full population only: its smoke variant would need more genomes
     than 50 (it is skipped, the full variant is not)."""
     skip = pytest.mark.skip(reason="slow tests run on the full population")

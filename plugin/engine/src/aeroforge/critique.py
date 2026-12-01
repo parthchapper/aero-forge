@@ -6,13 +6,14 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
-from aeroforge.constants import number
+from aeroforge.constants import load_table
+from aeroforge.errors import InputError
 
 SCORE_MIN, SCORE_MAX = 1, 5
 BROKEN_DEFECTS = 1  # a design scoring this on defects looks broken, whatever else it does
 
 
-class CritiqueError(ValueError):
+class CritiqueError(InputError):
     """critique.json is unreadable or breaks the schema."""
 
 
@@ -87,10 +88,10 @@ class Critique(BaseModel):
 def strangeness_weight(alienness: float | None) -> float:
     """c(alienness): strangeness counts little for a dial near 0 and fully (or more) near 1;
     1.0 (neutral) when the brief has no dial."""
+    row = load_table("constants")["critic_strangeness_weight"]
     if alienness is None:
-        return 1.0
-    lo, hi = number("critic_strangeness_weight_a0"), number("critic_strangeness_weight_a1")
-    return lo + (hi - lo) * alienness
+        return float(row["value"])
+    return float(row["a0"]) + (float(row["a1"]) - float(row["a0"])) * alienness
 
 
 def best_id(c: "Critique") -> str:

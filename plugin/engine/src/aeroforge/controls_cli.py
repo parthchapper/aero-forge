@@ -5,7 +5,7 @@ from pathlib import Path
 
 from aeroforge.brief import load_brief
 from aeroforge.controls import Control, table
-from aeroforge.physics_cli import SpecError
+from aeroforge.errors import SpecError
 from aeroforge.resolve import controls_payload, resolve_controls
 
 Summary = dict[str, object]

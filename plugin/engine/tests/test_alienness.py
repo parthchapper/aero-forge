@@ -33,7 +33,8 @@ def test_alienness_0_half_and_1_match_the_plan_table() -> None:
     assert (lo.min_conventional_distance, mid.min_conventional_distance) == (0.0, 3.0)
     assert hi.min_conventional_distance == 6.0
     assert (lo.rank_weight, mid.rank_weight, hi.rank_weight) == pytest.approx((0.2, 0.6, 1.0))
-    assert (lo.critic_weight, mid.critic_weight, hi.critic_weight) == pytest.approx((1, 2, 3))
+    weights = (lo.critic_weight, mid.critic_weight, hi.critic_weight)
+    assert weights == pytest.approx((0.25, 0.875, 1.5))  # the weights the critic really uses
     assert (lo.exclude_layouts, mid.exclude_layouts) == ((), ("conventional",))
     assert hi.exclude_layouts == ("conventional", "canard", "tandem", "three_surface")
 

@@ -11,12 +11,12 @@ from functools import lru_cache
 from itertools import product
 
 import numpy as np
-from scipy.spatial import ConvexHull
 
 from aeroforge.constants import number
 from aeroforge.facet_decimate import min_crease_deg
 from aeroforge.facet_ends import FacetError, apex_points, end_faces, end_panel_count
 from aeroforge.facet_planar import Merged, merge_sheets
+from aeroforge.lazy import spatial
 from aeroforge.models import BodyShape, Polyhedron
 
 NOSES = ("point", "chisel", "blunt")
@@ -301,7 +301,7 @@ def _lateral(
             (ring_a + j, ring_a + (j + 1) % k, ring_b + (j + 1) % k, ring_b + j) for j in range(k)
         ]
     idx = [*range(ring_a, ring_a + k), *range(ring_b, ring_b + k)]
-    hull = ConvexHull(verts[idx])
+    hull = spatial.ConvexHull(verts[idx])
     sides = [
         tuple(idx[i] for i in tri) for tri in hull.simplices if 0 < sum(i < k for i in tri) < 3
     ]

@@ -7,13 +7,14 @@ from functools import cache
 from typing import Any
 
 from aeroforge.constants import load_table
+from aeroforge.errors import InputError
 
 FORMS = ("float", "count", "choice", "bool", "box", "brief")
 ENTRY_KEYS = frozenset({"value", "source", "from"})
 USER, BRIEF = "user", "brief"
 
 
-class ControlError(ValueError):
+class ControlError(InputError):
     """A control is unknown, out of range, malformed or duplicates a brief field."""
 
 

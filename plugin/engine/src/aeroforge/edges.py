@@ -10,9 +10,9 @@ from dataclasses import dataclass
 from itertools import pairwise
 
 import numpy as np
-from scipy.spatial import ConvexHull
 
 from aeroforge.constants import number, numbers
+from aeroforge.lazy import spatial
 from aeroforge.models import Body, Design, Surface
 from aeroforge.shapes import section_outline
 
@@ -102,7 +102,7 @@ def body_edges(b: Body) -> list[Edge]:
     if b.facets is None:
         return []
     v = np.asarray(b.facets.vertices_m)[:, :2] + np.asarray(b.nose_m)[:2]
-    hull = v[ConvexHull(v).vertices]
+    hull = v[spatial.ConvexHull(v).vertices]
     out = []
     for p, q in zip(hull, np.roll(hull, -1, axis=0), strict=True):
         if (p[1] + q[1]) / 2.0 < -1e-9:

@@ -2,9 +2,7 @@
 
 from functools import lru_cache
 
-import aerosandbox as asb
 import numpy as np
-from aerosandbox.geometry.airfoil.airfoil_families import get_NACA_coordinates
 
 from aeroforge.constants import number
 from aeroforge.facet_decimate import Decimated, decimate, min_crease_deg, segment_limit, unpack
@@ -15,6 +13,8 @@ def naca_outline(
     camber_frac: float, camber_loc_frac: float, tc: float, n_per_side: int
 ) -> np.ndarray:
     """Unit-chord outline [x/c, y/c], upper trailing edge → leading edge → lower trailing edge."""
+    from aerosandbox.geometry.airfoil.airfoil_families import get_NACA_coordinates  # slow import
+
     coords = get_NACA_coordinates(
         max_camber=camber_frac,
         camber_loc=camber_loc_frac,
@@ -105,5 +105,7 @@ def local_thickness_frac(
             np.interp(x_over_c, upper[:, 0], upper[:, 1])
             - np.interp(x_over_c, lower[:, 0], lower[:, 1])
         )
+    import aerosandbox as asb  # slow import, only the smooth path needs it
+
     airfoil = asb.Airfoil(name="section", coordinates=outline)
     return float(np.ravel(airfoil.local_thickness(x_over_c))[0])

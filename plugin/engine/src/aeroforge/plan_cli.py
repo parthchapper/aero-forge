@@ -15,9 +15,10 @@ from aeroforge.controls import BRIEF, USER, ControlError, table
 from aeroforge.controls_cli import controls_cmd
 from aeroforge.critique import CritiqueError, load_critique
 from aeroforge.derive import InfeasibleError, derive
+from aeroforge.errors import SpecError
 from aeroforge.genome import DecodeError, decode, random_genomes
 from aeroforge.models import Adjust, Brief, Requirements
-from aeroforge.physics_cli import SpecError, validate_cmd
+from aeroforge.physics_cli import _plain_fields, validate_cmd
 from aeroforge.project import project
 from aeroforge.resolve import ResolvedControls, resolve_controls
 
@@ -121,7 +122,7 @@ def plan_cmd(path: Path, decode_n: int | None, seed: int | None) -> tuple[Summar
     try:
         req = derive(b)
     except InfeasibleError as exc:
-        out |= {"feasible": False, "check": exc.check, "reason": str(exc)}
+        out |= {"feasible": False, "check": exc.check, "reason": str(exc), **_plain_fields(exc)}
         return out, EXIT_INFEASIBLE
     out |= {
         "feasible": True,

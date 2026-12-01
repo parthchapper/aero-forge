@@ -1,19 +1,21 @@
 ---
 name: forge
-description: Design a novel, physics-checked small fixed-wing UAV from a mission sentence and deliver CAD, report and a 3D viewer. Use for "/forge setup", "/forge new <mission>", "/forge dry <mission>", "/forge controls [group]", "/forge status".
-argument-hint: "setup | new <mission in plain words> | dry <mission> | controls [group] | status"
+description: Design a novel, physics-checked small fixed-wing UAV from a mission sentence and deliver CAD, report and a 3D viewer. Use for "/forge setup", "/forge new <mission>", "/forge dry <mission>", "/forge controls [group]", "/forge status", "/forge refresh".
+argument-hint: "setup | new <mission in plain words> | dry <mission> | controls [group] | status | refresh"
 allowed-tools: Bash, Read, Write, Edit, Glob, AskUserQuestion, Agent
 ---
 
 # aero-forge
 
-Mode = first word of `$ARGUMENTS` (`setup`, `new`, `dry`, `controls`, `status`); the rest is the mission text.
+Mode = first word of `$ARGUMENTS` (`setup`, `new`, `dry`, `controls`, `status`, `refresh`); the rest is the mission text.
 The mission-to-controls procedure (brief, controls, checks, what to show) is `${CLAUDE_PLUGIN_ROOT}/skills/forge/controls-guide.md`: read it for `new`, `dry` and `controls`.
 
 ## Engine rules
 - PY = `~/.aero-forge/venv/Scripts/python.exe` on Windows, `~/.aero-forge/venv/bin/python` elsewhere.
 - Engine call = `PY -m aeroforge <cmd> ...`: one command per Bash call, no `cd`, `&&` or pipes.
 - stdout is a JSON summary; exit 0 ok, 1 check failed, 2 bad input, 3 environment (→ run setup).
+  A failure's JSON has `message` (one plain line) and `fix` (one thing to try): tell the user both,
+  in your own words, instead of pasting the raw `error`.
 - Read only JSON summaries and small JSON files. Never open STEP, GLB, STL or meshes.
 - `search` and `verify` take minutes to tens of minutes: run them with `run_in_background` and
   `timeout: 7200000` (the background default stops them at 10 min), then wait for the
@@ -21,8 +23,17 @@ The mission-to-controls procedure (brief, controls, checks, what to show) is `${
 
 ## setup
 1. `python "${CLAUDE_PLUGIN_ROOT}/scripts/setup_env.py"` (`python3` if `python` is missing;
-   any Python ≥ 3.8). It creates the venv on Python 3.11, installs the engine, verifies imports.
-2. Report `venv_python` from its JSON, or the error and that exit 3 means the environment.
+   any Python ≥ 3.8). It creates the venv on Python 3.11, installs the engine, verifies imports,
+   and reinstalls the engine when its version differs from this plugin's (`--check` only reports).
+2. Report `venv_python` and `action` (create, reinstall, none) from its JSON, or the `error` and
+   `fix` (exit 3 is the environment).
+
+## refresh
+Use when the plugin behaves like an old version (a stale copy is cached by version number).
+1. `python "${CLAUDE_PLUGIN_ROOT}/scripts/refresh_plugin.py"` reports `stale`, both versions and
+   the commands. Exit 0 = current: say so and stop.
+2. If stale, ask the user, then run it with `--apply` (it clears the cached copy, updates the
+   marketplace, reinstalls). Tell them to restart Claude Code, then run `/aero-forge:forge setup`.
 
 ## new
 1. Brief and controls: follow controls-guide.md parts A and B. Id = short kebab-case slug of the

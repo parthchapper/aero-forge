@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass, replace
 
-import aerosandbox as asb
 import numpy as np
 
 from aeroforge.brief import launch_speed_ms, resolve
@@ -82,6 +81,8 @@ def _loiter_candidates(b: Brief, vs_ms: float) -> tuple[float, ...]:
 
 def _requirements(b: Brief, g: Guess, vs_ms: float, loiter: tuple[float, ...]) -> Requirements:
     """Requirements for one iterate; the stall speed fixes S, the span limit bounds it."""
+    import aerosandbox as asb  # slow import
+
     rho = float(asb.Atmosphere(altitude=float(b.altitude_m or 0.0)).density())
     area = 2 * g.mtow_kg * number("gravity_m_s2") / (rho * vs_ms**2 * g.clmax)
     span_m, notes = effective_span_max_m(b)

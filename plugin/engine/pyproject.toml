@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aeroforge"
-version = "0.3.0"
+version = "1.0.0"
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "aerosandbox==4.2.10",
@@ -30,7 +30,10 @@ aeroforge = ["data/*.yaml", "data/airfoils/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["slow: CAD-heavy or search tests"]
+markers = [
+    "smoke: the fast tier (90 s limit), see tests/conftest.py SMOKE_MODULES",
+    "slow: CAD-heavy or search tests",
+]
 
 [tool.ruff]
 line-length = 100

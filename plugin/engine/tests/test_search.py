@@ -17,12 +17,12 @@ from aeroforge.descriptor import DESC_SIZE, desc, median_nearest
 from aeroforge.genome import decode, random_genomes
 from aeroforge.geom import GeometryError
 from aeroforge.models import Adjust, Brief, Design, Requirements
+from aeroforge.paths import HISTORY_FILE
 from aeroforge.physics_cli import BRIEF_FILE, REQUIREMENTS_FILE
 from aeroforge.reference import reference_genome, reference_names
 from aeroforge.search import Run, Scored, _rank01, novelty_band, objective, search, select
 from aeroforge.search_cli import (
     FINALISTS_FILE,
-    HISTORY_FILE,
     VERIFIED_FILE,
     accept_other_failures_max,
     accepted,

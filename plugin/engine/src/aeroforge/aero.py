@@ -1,9 +1,10 @@
 """Linearised aero samples and trimmed flight points; tier 1 = asb.AeroBuildup (SPEC §8)."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 from functools import lru_cache
 
-import aerosandbox as asb
 import numpy as np
 
 from aeroforge.airplane import (
@@ -17,8 +18,11 @@ from aeroforge.airplane import (
 from aeroforge.constants import number, numbers
 from aeroforge.downwash import bound_span_m, influence
 from aeroforge.facet_aero import facet_profile_drag_n
+from aeroforge.lazy import LazyModule
 from aeroforge.models import Design, FlightPoint, Requirements, Surface
 from aeroforge.style import wing_surfaces
+
+asb = LazyModule("aerosandbox")  # imported on first use (about 3 s)
 
 STALL_POINT, CRUISE_POINT = "P1", "P3"
 

@@ -32,7 +32,7 @@
 ## Tests
 - pytest. Each module gets its tests in the same step.
 - Property tests: seeded loops over random genomes; assert invariants, not snapshots.
-- Fast suite (`pytest -q -m "not slow"`) under 90 s (user, step 4 r2). Mark CAD-heavy and search tests `slow`.
+- Three tiers (user, U9). **Smoke** (`pytest -q -m smoke`): the real fast tier, under 90 s, run after every edit; a module joins it by name in `tests/conftest.py` `SMOKE_MODULES`. **Standard** (`-m "not slow"`, smoke included, about 20 min on this host): run at each step's gate. **Slow** (`-m slow`, serial): the full 1,000-genome populations and the searches, before every merge to main and at user gates. The 90 s limit applies to smoke only; never shrink or weaken a test to fit a tier (user, step 4 r2). Mark CAD-heavy and search tests `slow`.
 - One assertion idea per test; test names state the behaviour.
 
 ## Tokens

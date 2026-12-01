@@ -5,11 +5,12 @@ Every evaluated design is run through the same stages as `qualifies`, but all st
 only that stage, so they would qualify if the stage were relaxed. Pure: no I/O."""
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from aeroforge.candidate import OVER_CAP, passable_bar
 from aeroforge.constants import number
 from aeroforge.filters import BOMB_CAP, FILTERS, References, failed_filters, filter_why
+from aeroforge.plain import explain_text
 from aeroforge.resolve import Knobs, default_knobs
 from aeroforge.search import Scored, SearchResult, band_gap, novelty_band, over_bomb_cap, qualifies
 
@@ -125,6 +126,25 @@ def _short(reason: str | None) -> str:
     return (reason or "no reason recorded")[:REASON_CHARS]
 
 
+def by_lineage(evaluated: Iterable[Scored]) -> dict[str, dict[str, int]]:
+    """Per lineage (random, reference, refine, explore, cross): evaluations and early bomb-cap
+    rejects, so a too-wide sampling prior shows where it comes from."""
+    total: Counter[str] = Counter()
+    capped: Counter[str] = Counter()
+    for s in evaluated:
+        total[s.lineage.split(":")[0]] += 1
+        capped[s.lineage.split(":")[0]] += _no_report_stage(s.candidate.reason) == BOMB_CAP and (
+            s.candidate.report is None
+        )
+    return {k: {"evaluated": total[k], "over_bomb_cap": capped[k]} for k in sorted(total)}
+
+
+def failure_notes(reasons: Iterable[str | None]) -> list[str]:
+    """One plain line with a fix per kind of failure seen (FacetError, AeroError, timeouts)."""
+    notes = {plain.line() for r in reasons if (plain := explain_text(r or "")) is not None}
+    return sorted(notes)
+
+
 def search_funnel(result: SearchResult, refs: References | None = None) -> dict[str, object]:
     """Counts along the selection filter, what each check and filter removed and why (U6), and
     the lineage of the finalists."""
@@ -143,6 +163,8 @@ def search_funnel(result: SearchResult, refs: References | None = None) -> dict[
         "evaluated": len(ev),
         "failed": len(failures),
         "failure_reasons": dict(Counter(_short(s.candidate.reason) for s in failures)),
+        "by_lineage": by_lineage(ev),
+        "failure_notes": failure_notes(s.candidate.reason for s in failures),
         "passable": len(passable),
         "passable_styled": len(styled),
         "over_bomb_cap": sum(over_bomb_cap(s.candidate, cap) for s in styled),
