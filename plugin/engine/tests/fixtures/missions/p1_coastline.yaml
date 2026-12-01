@@ -1,0 +1,12 @@
+# mission: "Survey a 2 km coastline for 45 minutes, hand-launched, carrying a 200 g camera."
+# P1 test brief (Fix/plan2.md); same fields as the 1.0 evaluation in Fix/design_eval_coastline.md
+payload_mass_kg: 0.2                # asked
+payload_box_m: [0.12, 0.08, 0.07]   # from: "200 g camera"
+span_max_m: 1.8                     # from: "hand-launched"
+cruise_speed_ms: 16                 # from: "survey"
+endurance_min: 45                   # asked
+launch: hand                        # asked
+gust_ms: 10                         # from: "coastline"
+n_limit: 4.5                        # from: "coastline"
+controls:
+  payload_view: down                # from: "survey ... camera"
