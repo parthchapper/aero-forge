@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from aeroforge.areas import Areas, areas
-from aeroforge.checks import CheckReport
+from aeroforge.checks import CheckReport, check_basis
 from aeroforge.coarse_metrics import coarse_rows
 from aeroforge.constants import constant, load_table
 from aeroforge.edge_report import edge_rows
@@ -92,10 +92,12 @@ def funnel_rows(funnel: dict | None) -> list[str]:
 
 def _check_rows(report: CheckReport) -> list[str]:
     """One row per check: PASS/FAIL, margin and the achieved values behind it."""
-    rows = ["| check | result | margin | achieved |", "|---|---|---|---|"]
+    rows = ["| check | result | margin | mass basis | achieved |", "|---|---|---|---|---|"]
     for c in report.checks:
         detail = ", ".join(f"{k} {_fmt(v)}" for k, v in c.detail.items())
-        rows.append(f"| {c.id} | {'PASS' if c.passed else 'FAIL'} | {c.margin:+.4f} | {detail} |")
+        basis = check_basis(c.id, report.mass_basis)
+        result = "PASS" if c.passed else "FAIL"
+        rows.append(f"| {c.id} | {result} | {c.margin:+.4f} | {basis} | {detail} |")
     return rows
 
 

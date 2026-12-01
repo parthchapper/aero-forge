@@ -1,0 +1,114 @@
+"""P1 (Fix/plan2.md): the flight checks fly at the baseline MTOW or at the design's own mass."""
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from aeroforge.brief import load_brief
+from aeroforge.checks import CheckReport, evaluate, run_checks
+from aeroforge.mass import flight_requirements, mass_items, total_mass_kg
+from aeroforge.models import Brief, Design, Requirements
+from aeroforge.prepare import prepare_tier2
+from aeroforge.resolve import bounds_of
+
+P1_REF = Path(__file__).parent / "fixtures" / "p1_ref"
+WEIGHT_FALLS = ("stall", "power", "energy")
+
+
+@pytest.fixture(scope="module")
+def brief() -> Brief:
+    return load_brief(P1_REF / "brief.yaml")
+
+
+@pytest.fixture(scope="module")
+def req() -> Requirements:
+    return Requirements.model_validate_json((P1_REF / "requirements.json").read_text("utf-8"))
+
+
+@pytest.fixture(scope="module")
+def finalists() -> list[dict]:
+    return json.loads((P1_REF / "finalists.json").read_text("utf-8"))["finalists"]
+
+
+@pytest.fixture(scope="module")
+def pick(finalists: list[dict]) -> np.ndarray:
+    order = json.loads((P1_REF / "verified.json").read_text("utf-8"))["order"]
+    return np.array(next(f["genome"] for f in finalists if f["id"] == order[0]), float)
+
+
+@pytest.fixture(scope="module")
+def pick_design(pick: np.ndarray, brief: Brief, req: Requirements) -> Design:
+    return prepare_tier2(pick, req, brief.payload_mass_kg, bounds_of(brief)).design
+
+
+def _margins(r: CheckReport) -> dict[str, float]:
+    return {c.id: c.margin for c in r.checks}
+
+
+def test_the_baseline_basis_flies_at_the_requirements_themselves(
+    pick_design: Design, brief: Brief, req: Requirements
+) -> None:
+    items = mass_items(pick_design, req, brief.payload_mass_kg)
+    assert flight_requirements(req, items, "baseline") is req
+
+
+def test_baseline_checks_are_byte_identical_to_the_frozen_search_reports(
+    finalists: list[dict], brief: Brief, req: Requirements
+) -> None:
+    # finalists.json was written by the pre-P1 code (main 3bfb73b + CPU timeout) at tier 1
+    for f in finalists:
+        _, report = evaluate(np.array(f["genome"], float), brief, req, 1, "baseline")
+        now = json.dumps(report.model_dump(mode="json")["checks"])
+        assert now == json.dumps(f["report"]["checks"]), f["id"]
+
+
+def test_own_mass_lowers_stall_power_and_energy_margins_on_the_pick(
+    pick: np.ndarray, brief: Brief, req: Requirements
+) -> None:
+    _, base = evaluate(pick, brief, req, 2, "baseline")
+    design, own = evaluate(pick, brief, req, 2, "own")
+    assert total_mass_kg(mass_items(design, req, brief.payload_mass_kg)) > req.mtow_kg
+    b, o = _margins(base), _margins(own)
+    assert all(o[c] < b[c] for c in WEIGHT_FALLS), {c: (b[c], o[c]) for c in WEIGHT_FALLS}
+
+
+@pytest.fixture(scope="module")
+def equal_mass_pair(
+    pick_design: Design, brief: Brief, req: Requirements
+) -> tuple[CheckReport, CheckReport]:
+    """Both bases on the pick with the baseline MTOW set to its own component sum."""
+    items = mass_items(pick_design, req, brief.payload_mass_kg)
+    closed = req.model_copy(update={"mtow_kg": total_mass_kg(items)})
+    return tuple(  # type: ignore[return-value]
+        run_checks(pick_design, brief, closed, 2, items, basis) for basis in ("baseline", "own")
+    )
+
+
+def test_own_mass_equal_to_baseline_gives_identical_checks_except_energy(
+    equal_mass_pair: tuple[CheckReport, CheckReport],
+) -> None:
+    # Deviation (P1): energy is sized at P3 with the own basis, at P2 (loiter) with the baseline
+    base, own = equal_mass_pair
+    strip = [c for c in base.checks if c.id != "energy"]
+    assert strip == [c for c in own.checks if c.id != "energy"]
+
+
+def test_energy_at_cruise_needs_at_least_the_loiter_energy_on_the_test_brief(
+    equal_mass_pair: tuple[CheckReport, CheckReport],
+) -> None:
+    base, own = (next(c for c in r.checks if c.id == "energy") for r in equal_mass_pair)
+    assert (base.detail["point"], own.detail["point"]) == ("P2", "P3")
+    assert float(own.detail["electric_power_w"]) >= float(base.detail["electric_power_w"])
+
+
+def test_report_md_states_the_basis_of_each_check(
+    pick: np.ndarray, brief: Brief, req: Requirements
+) -> None:
+    from aeroforge.report import _check_rows
+
+    _, own = evaluate(pick, brief, req, 1, "own")
+    rows = {r.split("|")[1].strip(): r.split("|")[4].strip() for r in _check_rows(own)[2:]}
+    assert rows["stall"] == "own" and rows["fit"] == "geometry"
+    assert rows["mass"] == "own sum vs baseline MTOW"

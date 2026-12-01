@@ -263,7 +263,9 @@ def test_same_seed_gives_identical_finalists_idle_and_under_cpu_load(
     texts = []
     with worker_pool(POOL_WORKERS) as pool:
         for k in range(2):
-            burners = [ctx.Process(target=_burn, args=(stop,)) for _ in range(k * (os.cpu_count() or 1))]
+            burners = [
+                ctx.Process(target=_burn, args=(stop,)) for _ in range(k * (os.cpu_count() or 1))
+            ]
             for b in burners:
                 b.start()
             folder = _folder(tmp_path / f"run{k}", sample_req)
