@@ -5,6 +5,7 @@ A failure becomes a result with a reason; it never raises into the search loop (
 import faulthandler
 import sys
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TypeVar
@@ -123,7 +124,9 @@ def _checked(
 
 
 def run_limited(work: Callable[[], _T], limit_s: float, on_timeout: Callable[[], _T]) -> _T:
-    """work() in a daemon thread; on_timeout() when it has not finished after limit_s seconds.
+    """work() in a daemon thread; on_timeout() when it has used limit_s seconds of process CPU
+    time (P1: CPU time does not vary with host load, so a seed gives the same finalists) or
+    candidate_wall_factor x limit_s of wall-clock time (safety limit for a blocked task).
     The stuck thread cannot be killed: it is left running (the worker's other tasks go on, at
     a lower speed) and its stack goes to stderr."""
     box: list[tuple[bool, _T | BaseException]] = []
@@ -135,8 +138,13 @@ def run_limited(work: Callable[[], _T], limit_s: float, on_timeout: Callable[[],
             box.append((False, exc))
 
     thread = threading.Thread(target=target, daemon=True)
+    cpu0, wall0 = time.process_time(), time.monotonic()
+    wall_s, poll_s = number("candidate_wall_factor") * limit_s, number("candidate_poll_s")
     thread.start()
-    thread.join(limit_s)
+    while thread.is_alive():
+        if time.process_time() - cpu0 >= limit_s or time.monotonic() - wall0 >= wall_s:
+            break
+        thread.join(poll_s)
     if not box:
         faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
         return on_timeout()
