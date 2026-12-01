@@ -855,3 +855,22 @@
 - `cd plugin/engine` then `~/.aero-forge/venv/Scripts/python.exe -m pytest -q` (POSIX: `~/.aero-forge/venv/bin/python`); fast suite: add `-m "not slow"`
 - Lint: `<venv python> -m ruff check src tests ../scripts ../hooks` and `-m ruff format --check src tests ../scripts ../hooks`
 - Plugin: `claude plugin validate ./plugin`; in Claude Code from the repo root: `/plugin marketplace add ./`, `/plugin install aero-forge@aero-forge-market`, then `/aero-forge:forge setup`
+
+## U10 acceptance (user, U10: reduced scope; 2026-12-01)
+Clean install of tag v1.0.0 from a fresh clone (C:\u10test\aero-forge), ~/.aero-forge moved aside, plugin installed from the clone only, runs from C:\u10test\work with headless `claude -p`. The plan's 18-run matrix and numeric §14 gates were not part of this request and were not run.
+- setup (fresh venv): ok, 434 s.
+- 1 `controls`: ok, 41 s, 101 controls with ranges, defaults, meaning.
+- 2 `dry` 500 m/s, 2 kg: ok, 62 s; refuses in plain words (6.8 MW needed vs 794 W installed, suggests ~50 m/s).
+- 3 `new` coastline survey, budget 700: ok; brief + controls table 57 s, then "go": 1,040 s (780 evaluations, 10 finalists). Delivered finalists.json, verified.json, critique.json, report.md, viewer.html, assembly.step/.glb, parts/*.step, panels/panels.csv + panels.svg. LOOKS-ONLY banner shown because every finalist failed the mass check (legitimate).
+- 4 `refresh`: ok, 9 s (reports up to date).
+- 5 bad brief field (`span_max_m: wide`): ok, exit 2, one-line message with a fix.
+- Blockers: none. No fix commits, no v1.0.1 tag.
+- Restored ~/.aero-forge and the dev marketplace; clone deleted.
+
+### Known issues for 1.1 (non-blockers)
+- Headless `/forge controls`: the Read of `controls-guide.md` was declined (not in `--allowedTools` scope), so kind letters B/C/K/F/G were shown without definitions. Print the legend from the engine instead.
+- LOOKS-ONLY banner lists "mass, efficiency" but omits a failed tier-2 check (stall order on f04).
+- Search of 700 evaluations yields every finalist failing mass at proposed span 1.8 m / cruise 16 m/s: the proposed defaults for a 200 g camera give MTOW 2.06 kg; tune `/forge new` proposals.
+- Brief error text keeps pydantic wording (`float_parsing`) in the message; shorten to "span_max_m must be a number".
+- `setup` takes about 7 min on a clean machine; document it.
+- Plan U10 numeric gates (18-run matrix, body_top_share, layout spread, panel areas = wetted area) still unmeasured.
