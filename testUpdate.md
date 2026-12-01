@@ -13090,3 +13090,13 @@ U6 gate search a09 (alienness 0.9, seed 7, budget 700, 14 workers): done, 2607 s
 
 ## run 2026-12-02 01:19:56: pytest -q -p no:cacheprovider tests/test_candidate_timeout.py::test_a_task_that_burns_cpu_past_the_limit_times_out
 - 01:19:59 FAILED tests/test_candidate_timeout.py::test_a_task_that_burns_cpu_past_the_limit_times_out (2.3 s)
+
+## run 2026-12-02 01:20:29: pytest -q tests/test_mass_basis.py
+- 01:20:33 PASSED tests/test_mass_basis.py::test_the_baseline_basis_flies_at_the_requirements_themselves (0.0 s)
+- 01:20:45 PASSED tests/test_mass_basis.py::test_baseline_checks_are_byte_identical_to_the_frozen_search_reports (12.8 s)
+- 01:20:46 PASSED tests/test_mass_basis.py::test_own_mass_lowers_stall_power_and_energy_margins_on_the_pick (0.3 s)
+- 01:20:46 PASSED tests/test_mass_basis.py::test_own_mass_equal_to_baseline_gives_identical_checks_except_energy (0.0 s)
+- 01:20:46 PASSED tests/test_mass_basis.py::test_energy_at_cruise_needs_at_least_the_loiter_energy_on_the_test_brief (0.0 s)
+- 01:20:46 PASSED tests/test_mass_basis.py::test_report_md_states_the_basis_of_each_check (0.0 s)
+- 01:20:51 PASSED tests/test_mass_basis.py::test_check_on_a_design_dir_keeps_the_delivered_check_json (4.8 s)
+- 01:20:51 PASSED tests/test_mass_basis.py::test_check_on_a_design_dir_checks_the_critics_pick_and_reports_both_bases (0.1 s)

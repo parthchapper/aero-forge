@@ -93,15 +93,32 @@ def _design_genome(spec_path: Path) -> np.ndarray:
     return encode(spec["genes"])
 
 
-def _pick_genome(folder: Path) -> np.ndarray:
-    """Genome of a design dir's pick (P1 gate): the first of verified.json's order, from
+def _pick_genome(folder: Path) -> tuple[str, np.ndarray]:
+    """Id and genome of a design dir's pick (P1 gate): the first of the verified order with
+    critique.json's pick moved first, as build delivers it (P1 audit A3), read from
     finalists.json, so a committed fixture dir checks without a search."""
+    from aeroforge.deliver_cli import _order  # deliver_cli imports this module
+
     try:
-        order = json.loads((folder / "verified.json").read_text(encoding="utf-8"))["order"]
+        pick = _order(folder)[0]
         rows = json.loads((folder / "finalists.json").read_text(encoding="utf-8"))["finalists"]
-        return np.array(next(r["genome"] for r in rows if r["id"] == order[0]), float)
+        return pick, np.array(next(r["genome"] for r in rows if r["id"] == pick), float)
     except (OSError, ValueError, KeyError, IndexError, StopIteration) as exc:
         raise SpecError(f"{folder}: no verified pick in verified.json + finalists.json") from exc
+
+
+def _basis_summary(d: Design, req: Requirements, payload_kg: float, basis: MassBasis) -> Summary:
+    """What the bases assume (plan P1 "report both bases", audit A4): the flight mass of this
+    run, the installed power at each basis, and the battery (the same for both)."""
+    from aeroforge.mass import flight_requirements, installed_power_w, mass_items
+
+    items = mass_items(d, req, payload_kg)
+    fly = {k: flight_requirements(req, items, k) for k in ("baseline", "own")}
+    return {
+        "flight_mass_kg": round(fly[basis].mtow_kg, 4),
+        "installed_power_w": {k: round(installed_power_w(r), 1) for k, r in fly.items()},
+        "battery_wh": round(req.battery_wh, 3),
+    }
 
 
 def write_design(path: Path, design: Design) -> None:
@@ -141,12 +158,14 @@ def check_cmd(
 
     req = _requirements(folder / REQUIREMENTS_FILE)
     try:
-        genome = _pick_genome(folder) if spec_path.is_dir() else _design_genome(spec_path)
+        pick, genome = (
+            _pick_genome(folder) if spec_path.is_dir() else (None, _design_genome(spec_path))
+        )
         decode(genome, req, Adjust(bounds=bounds_of(b)))
     except (ReferenceError, DecodeError) as exc:
         raise SpecError(f"{spec_path}: {exc}") from exc
     try:
-        _, report = evaluate(genome, b, req, tier, mass_basis)
+        design, report = evaluate(genome, b, req, tier, mass_basis)
     except AeroError as exc:
         return {
             "cmd": "check",
@@ -163,6 +182,8 @@ def check_cmd(
         "cmd": "check",
         "tier": tier,
         "mass_basis": mass_basis,
+        "finalist": pick,
+        **_basis_summary(design, req, b.payload_mass_kg, mass_basis),
         "feasible": report.feasible,
         "violation": round(report.violation, 4),
         "passable": report.passable,

@@ -125,3 +125,24 @@ def test_check_on_a_design_dir_keeps_the_delivered_check_json(tmp_path: Path) ->
         summary, _ = check_cmd(folder, 1, basis)
         assert summary["check"] == str(folder / f"check_{basis}.json")
     assert (folder / "check.json").read_text(encoding="utf-8") == "delivered"
+
+
+def test_check_on_a_design_dir_checks_the_critics_pick_and_reports_both_bases(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # P1 audit A3, A4: build delivers critique.json's pick, so check checks it and names it
+    import shutil
+
+    from aeroforge import deliver_cli
+    from aeroforge.physics_cli import check_cmd
+
+    folder = shutil.copytree(P1_REF, tmp_path / "d")
+    monkeypatch.setattr(deliver_cli, "_order", lambda _f: ["f02", "f01", "f03"])
+    summary, _ = check_cmd(folder, 1, "own")
+    assert summary["finalist"] == "f02"
+    power = summary["installed_power_w"]
+    assert isinstance(power, dict) and power["own"] > power["baseline"]
+    assert (
+        summary["flight_mass_kg"]
+        > json.loads((P1_REF / "requirements.json").read_text())["mtow_kg"]
+    )
