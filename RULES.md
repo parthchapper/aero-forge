@@ -2,7 +2,7 @@
 
 ## Session
 1. Read CHANGELOG.md: Decisions, Known issues, last step entry.
-2. Read the current PLAN.md step and only the SPEC.md sections it lists.
+2. Read the current step of `Fix/plan.md` and only the SPEC.md sections it lists.
 3. Write a ≤ 5-line plan in CHANGELOG before any code.
 4. Build → test → gate → commit (`step N: <summary>`) → stop. Never start the next step.
 5. Final message ≤ 15 lines: what was built, test result, what the user must do for the gate.
