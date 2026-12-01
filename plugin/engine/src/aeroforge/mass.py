@@ -116,7 +116,6 @@ def _body_item(b: Body) -> MassItem:
 
 
 MassBasis = Literal["baseline", "own"]
-MASS_BASES: tuple[MassBasis, ...] = ("baseline", "own")
 
 
 def flight_requirements(

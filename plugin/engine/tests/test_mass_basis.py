@@ -112,3 +112,16 @@ def test_report_md_states_the_basis_of_each_check(
     rows = {r.split("|")[1].strip(): r.split("|")[4].strip() for r in _check_rows(own)[2:]}
     assert rows["stall"] == "own" and rows["fit"] == "geometry"
     assert rows["mass"] == "own sum vs baseline MTOW"
+
+
+def test_check_on_a_design_dir_keeps_the_delivered_check_json(tmp_path: Path) -> None:
+    import shutil
+
+    from aeroforge.physics_cli import check_cmd
+
+    folder = shutil.copytree(P1_REF, tmp_path / "d")
+    (folder / "check.json").write_text("delivered", encoding="utf-8")
+    for basis in ("baseline", "own"):
+        summary, _ = check_cmd(folder, 1, basis)
+        assert summary["check"] == str(folder / f"check_{basis}.json")
+    assert (folder / "check.json").read_text(encoding="utf-8") == "delivered"

@@ -130,7 +130,8 @@ def check_cmd(
     spec_path: Path, tier: int, mass_basis: MassBasis = "baseline"
 ) -> tuple[Summary, int]:
     """Check the design in design.yaml against brief.yaml + requirements.json beside it, flown at
-    mass_basis; "own" writes check_own.json so both bases sit side by side."""
+    mass_basis; "own" writes check_own.json so both bases sit side by side. A design dir checks
+    its pick and writes check_baseline.json / check_own.json."""
     folder = spec_path if spec_path.is_dir() else spec_path.parent
     b = load_brief(folder / BRIEF_FILE)
     from aeroforge.aero import AeroError
@@ -154,7 +155,9 @@ def check_cmd(
             "feasible": False,
             "error": str(exc),
         }, EXIT_CHECK_FAILED
-    out = folder / (CHECK_FILE if mass_basis == "baseline" else OWN_CHECK_FILE)
+    # a design dir's check.json is the delivered pick's report (build, report): never overwrite it
+    name = f"check_{mass_basis}.json" if spec_path.is_dir() else CHECK_FILE
+    out = folder / (OWN_CHECK_FILE if mass_basis == "own" else name)
     out.write_text(json.dumps(report.model_dump(), indent=1), encoding="utf-8", newline="\n")
     summary: Summary = {
         "cmd": "check",
