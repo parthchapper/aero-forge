@@ -849,6 +849,12 @@
 - (U9) OPEN, 1.1: decode speed. A faceted decode takes about 2 s (72 % planarisation); the remaining speed-ups change decoded numbers (U9 entry). Not applied by the user's decision.
 - (U9) OPEN, 1.1: faceted bodies 68% over bomb cap; body-size prior only partly fixes it (57 % of all evaluations still rejected on the 80 m/s stand-in brief at alienness 0.5).
 
+## Plan 2              (Fix/plan2.md, steps P1-P12; one entry per step)
+### [P1] Own-mass check mode (branch p1-wip from main 3bfb73b) - in progress
+- Decision A: A1, the `mass_basis` switch ("baseline" | "own"), chosen by the user in chat (not unattended).
+- Plan: (1) test brief `tests/fixtures/missions/p1_coastline.yaml` + reference search/verify (budget 700, seed 7, r 0.5) frozen to `tests/fixtures/p1_ref/`; (2) candidate timeout on process CPU time, wall safety 3x; (3) `mass_basis` argument through the final aero (flight_state weight) and power (installed power, T/W) of the checks, default "baseline" everywhere; (4) "own": weight = component sum, installed power = installed_power_w_per_kg x own mass, energy at P3; `check D --mass-basis`, report.md names the basis; (5) tests, then the user gate (check own vs baseline on p1_ref).
+- Machine setup: fresh clone at main 3bfb73b into Documents/Projects/aero-forge; `setup_env.py --dev` reinstalled the editable venv onto this clone; smoke 188 passed, 1 skipped (32 s). Fix/plan2.md was not in the repo: copied in from the user's bundle.
+
 ## Rebuild            (exact commands from a fresh clone)
 - `git clone <repo> aero-forge` then `cd aero-forge`
 - `python plugin/scripts/setup_env.py --dev` (any Python ≥ 3.8; finds or installs 3.11 via uv; creates ~/.aero-forge/venv)
