@@ -845,6 +845,7 @@
 
 
 - User decision (U9 gate): accepted at 7 of 10 finalists on the 700 run; no decode speed-ups (the planarisation trial is skipped for 1.0). Default `search_budget` 5,000 -> 4,000 (constants.yaml, controls.yaml, SPEC 9, README, `--budget` help): 700 evaluations took 7.5 min, so about 40 min is an ESTIMATE by extrapolation, not a timed run.
+- Slow suite (U9 gate, file by file, serial except two lanes for a time): 19 files green. Two failures found and settled: `test_deliver` critique tests used a pre-U7 critique.json (test data fixed, assertions unchanged; the sibling reject-pick test was passing for the wrong reason); `test_search` determinism failed once when a candidate hit the 120 s wall-clock timeout under three parallel lanes (the genome decodes in 11 s alone) and passed alone in 17 min. Note for 1.1: `candidate_timeout_s` makes results load-dependent.
 - (U9) OPEN, 1.1: decode speed. A faceted decode takes about 2 s (72 % planarisation); the remaining speed-ups change decoded numbers (U9 entry). Not applied by the user's decision.
 - (U9) OPEN, 1.1: faceted bodies 68% over bomb cap; body-size prior only partly fixes it (57 % of all evaluations still rejected on the 80 m/s stand-in brief at alienness 0.5).
 

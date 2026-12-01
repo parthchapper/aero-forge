@@ -182,16 +182,37 @@ def test_finalist_preview_of_an_unverified_id_is_bad_input(tmp_path: Path) -> No
     assert main(["build", str(tmp_path), "--finalist", "f09"]) == 2
 
 
+def _critique_for(pick: str, ids: tuple[str, ...] = ("f00", "f01")) -> dict:
+    """A critique.json that passes the U7 schema: `pick` scores 5 everywhere, the rest 3."""
+
+    def looks(score: int) -> dict:
+        part = {"score": score, "why": "stand-in score"}
+        return {
+            **{k: part for k in ("coherence", "proportion", "strangeness", "defects")},
+            "fit": {**part, "reasons": ["stand-in reason"]},
+        }
+
+    scores = {i: looks(5 if i == pick else 3) for i in ids}
+    return {
+        "pick": pick,
+        "reason": "stand-in",
+        "mission": "stand-in mission",
+        "least_torpedo": pick,
+        "scores": scores,
+    }
+
+
 def test_build_adopts_the_critique_pick_over_the_verified_order(tmp_path: Path) -> None:
     _two_finalist_dir(tmp_path)
-    (tmp_path / "critique.json").write_text(json.dumps({"pick": "f01"}))
+    (tmp_path / "critique.json").write_text(json.dumps(_critique_for("f01")))
     main(["build", str(tmp_path)])
     assert json.loads((tmp_path / "genome.json").read_text())["finalist"] == "f01"
 
 
 def test_build_rejects_a_critique_pick_outside_the_verified_order(tmp_path: Path) -> None:
     _two_finalist_dir(tmp_path)
-    (tmp_path / "critique.json").write_text(json.dumps({"pick": "f07"}))
+    bad = _critique_for("f07", ("f00", "f01", "f07"))
+    (tmp_path / "critique.json").write_text(json.dumps(bad))
     assert main(["build", str(tmp_path)]) == 2
 
 
