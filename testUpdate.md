@@ -13032,3 +13032,45 @@ U6 gate search a09 (alienness 0.9, seed 7, budget 700, 14 workers): done, 2607 s
 - 23:12:20 PASSED tests/test_physics_cli.py::test_check_rejects_a_design_yaml_with_an_unknown_gene (0.0 s)
 - 23:12:20 PASSED tests/test_physics_cli.py::test_derive_writes_requirements_json (0.1 s)
 - 23:12:20 PASSED tests/test_physics_cli.py::test_derive_exits_1_and_names_stall_for_ten_km_in_one_hour (0.0 s)
+
+## run 2026-12-01 23:19:29: pytest -q --tb=short -m slow tests/test_balance.py -p no:cacheprovider
+- 23:19:36 PASSED tests/test_balance.py::test_prepared_boxes_stay_inside_their_host_and_apart (0.0 s)
+- 23:19:36 PASSED tests/test_balance.py::test_designs_balanced_on_target_have_the_target_static_margin (0.3 s)
+- 23:19:36 PASSED tests/test_balance.py::test_balancing_a_balanced_design_moves_nothing (0.0 s)
+- 23:19:36 PASSED tests/test_balance.py::test_trim_deflects_the_control_put_on_the_longest_pitch_arm (0.0 s)
+- 23:19:36 PASSED tests/test_balance.py::test_body_shift_moves_the_body_and_keeps_the_surface_spacing (0.0 s)
+- 23:19:36 PASSED tests/test_balance.py::test_adjusted_designs_keep_fit_and_roots_on_their_body (0.0 s)
+- 23:19:36 PASSED tests/test_balance.py::test_gust_point_is_structure_only_and_capped_at_stall (0.0 s)
+- 23:19:37 PASSED tests/test_balance.py::test_tip_joined_design_has_positive_tier2_lift_slopes (0.1 s)
+- 23:19:37 PASSED tests/test_balance.py::test_incidence_zeroes_the_cruise_deflection_at_the_mid_cg (0.0 s)
+- 23:19:37 SKIPPED tests/test_balance.py::test_a_design_without_vertical_area_gets_a_centreline_fin (0.0 s)
+
+## run 2026-12-01 23:19:37: pytest -q --tb=short -m slow tests/test_randomness.py -p no:cacheprovider
+- 23:27:51 PASSED tests/test_randomness.py::test_search_without_a_seed_records_it_and_replays_byte_for_byte (489.2 s)
+- 23:31:58 PASSED tests/test_randomness.py::test_a_seed_beyond_64_bits_survives_the_run_and_the_json (246.9 s)
+
+## run 2026-12-01 23:31:59: pytest -q --tb=short -m slow tests/test_descriptor_v2.py -p no:cacheprovider
+- 23:36:05 PASSED tests/test_descriptor_v2.py::test_v1_descriptor_is_kept_with_its_sixteen_numbers[full] (0.0 s)
+- 23:36:05 PASSED tests/test_descriptor_v2.py::test_the_first_sixteen_numbers_are_descriptor_v1_unchanged[full] (0.1 s)
+- 23:36:05 PASSED tests/test_descriptor_v2.py::test_top_and_front_shares_match_the_area_module[full] (0.1 s)
+- 23:40:13 PASSED tests/test_descriptor_v2.py::test_v2_is_in_unit_range_on_one_thousand_genomes (2.8 s)
+- 23:40:13 PASSED tests/test_descriptor_v2.py::test_no_reference_pair_is_closer_under_v2_than_under_v1 (0.1 s)
+
+## run 2026-12-01 23:40:13: pytest -q --tb=short -m slow tests/test_faceted_u2_physics.py -p no:cacheprovider
+- 23:40:46 PASSED tests/test_faceted_u2_physics.py::test_internals_misfits_stay_under_one_percent_over_four_hundred_genomes[stub-faceted] (29.3 s)
+- 23:40:50 PASSED tests/test_faceted_u2_physics.py::test_internals_misfits_stay_under_one_percent_over_four_hundred_genomes[stub-smooth] (4.2 s)
+- 23:41:21 PASSED tests/test_faceted_u2_physics.py::test_internals_misfits_stay_under_one_percent_over_four_hundred_genomes[small_boxes-faceted] (31.0 s)
+- 23:41:27 PASSED tests/test_faceted_u2_physics.py::test_internals_misfits_stay_under_one_percent_over_four_hundred_genomes[small_boxes-smooth] (6.3 s)
+
+## run 2026-12-01 23:41:28: pytest -q --tb=short -m slow tests/test_faceted_u2.py -p no:cacheprovider
+- 23:41:59 PASSED tests/test_faceted_u2.py::test_cad_builds_for_at_least_98_percent_of_random_faceted_genomes (28.9 s)
+- 23:42:14 PASSED tests/test_faceted_u2.py::test_cad_and_mesh_volumes_match_the_polyhedron_within_one_percent (14.8 s)
+
+## run 2026-12-01 23:42:15: pytest -q --tb=short -m slow tests/test_gallery.py -p no:cacheprovider
+- 23:42:22 PASSED tests/test_gallery.py::test_cli_gallery_writes_page_and_tiles[stub] (6.9 s)
+- 23:42:25 PASSED tests/test_gallery.py::test_cli_gallery_writes_page_and_tiles[small_boxes] (3.6 s)
+- 23:46:35 PASSED tests/test_gallery.py::test_cli_top_by_style_gallery_exports_scores (249.9 s)
+
+## run 2026-12-01 23:46:36: pytest -q --tb=short -m slow tests/test_tune.py -p no:cacheprovider
+- 23:46:36 SKIPPED tests/test_tune.py::test_cli_tune_style_recovers_weights_and_is_deterministic[smoke] (0.0 s)
+- 23:54:03 PASSED tests/test_tune.py::test_cli_tune_style_recovers_weights_and_is_deterministic[full] (202.0 s)
