@@ -54,7 +54,7 @@ triangulated faces of a merged sheet.
 - Delivered designs are appended to `~/.aero-forge/history.jsonl`; the next design must differ.
 
 ## Run time
-A 700-candidate search took about 7.5 minutes on a laptop (10 workers); the default 5,000 is roughly an hour (extrapolated, not timed), mostly decoding flat-panel bodies. `search` and `verify` run in the background. Starting `validate`, `controls` and `derive` takes about 2 s.
+A 700-candidate search took about 7.5 minutes on a laptop (10 workers); the default 4,000 should take about 40 minutes (estimated from the 700 run, not timed; it varies with the brief and CPU), mostly decoding flat-panel bodies. `search` and `verify` run in the background. Starting `validate`, `controls` and `derive` takes about 2 s.
 
 ## Errors
 Every failure prints JSON with `message` (one plain line) and `fix` (one thing to try). Exit

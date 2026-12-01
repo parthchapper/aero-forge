@@ -834,7 +834,7 @@
 - (done in U9) Note: the installed plugin loaded a stale pre-U8 SKILL.md in the user's session, so the plugin needs an update/refresh mechanism (a version check at `/forge` start, or `claude plugin update` instructions in setup).
 
 
-### [U9] Release 1.0.0 (branch u9-wip, from main 490fe6d) - in progress
+### [U9] Release 1.0.0 (branch u9-wip, from main 490fe6d) - gate passed (user), merged, tagged v1.0.0
 - Plan (written after the first part was built; RULES asks for it before code): (1) version 1.0.0 in the three manifests, README for 1.0, migration of stale history / marks to dated copies, lazy imports so `validate` / `controls` / `derive` start in under 3 s, plain-English errors, `setup_env.py` reinstalls on a version mismatch, `refresh_plugin.py` for a stale cached plugin copy; (2) the carry-overs: speed-ups (STOP for approval if decoded numbers change), body-size sampling prior, fast tier split, dead knob, memory-guard genome, SPEC wording; (3) gate: a clean 700-budget search (the user's gate line was cut off after "a clean 700-budget search").
 - Baseline (main 490fe6d, frozen copy outside the repo, 80 m/s stand-in brief, alienness 0.5, seed 7, budget 700, 10 workers; run twice, identical): 780 evaluations, 400-449 s, 573 over the bomb cap (73.5 %), 13 passable, 11 qualifiers, 7 of 10 finalists. Cap rejects by lineage: random 68 %, refine 74 %, explore 73 %, isoline 71 %, all 32 reference seeds 100 %.
 - Built: version 1.0.0 (plugin.json, marketplace.json x2, pyproject.toml; test keeps them equal); `lazy.py` + lazy imports (aerosandbox, scipy.spatial; CAD, ribs and trimesh only in the handlers that need them; `gallery_cli.py` split out of cli.py): `validate` / `controls` start in about 2 s (was 11.8 s); `migrate.py` (stale history rows or marks to dated copies, current rows kept, per file in use, nothing deleted); `plain.py` (one-line message + fix for FacetError, AeroError, timeouts, GeometryError, infeasible briefs, input errors; exit 2 names the field, ImportError exits 3, a missing file exits 2; `message` / `fix` in every failure JSON, `failure_notes` in the funnel); `setup_env.py` reinstalls on a version mismatch (`--check` dry run, `--force`); `refresh_plugin.py` + `/forge refresh` for a stale cached plugin copy; README rewritten; SPEC 5 wording (CAD faces vs cut-list sheets, U3 audit M1).
@@ -844,8 +844,9 @@
 - Memory guard (item 6): the genome behind the absurd body was not found (300 random genomes under the gate brief all decode); not investigated further.
 
 
-- (U9) OPEN: decode speed. A faceted decode takes about 2 s (72 % planarisation); the remaining speed-ups change decoded numbers (U9 entry). The default 5,000-budget search was not run (about an hour by extrapolation).
-- (U9) OPEN: the bomb cap still rejects 57 % of evaluations on the 80 m/s stand-in brief at alienness 0.5; faceted bodies drive it.
+- User decision (U9 gate): accepted at 7 of 10 finalists on the 700 run; no decode speed-ups (the planarisation trial is skipped for 1.0). Default `search_budget` 5,000 -> 4,000 (constants.yaml, controls.yaml, SPEC 9, README, `--budget` help): 700 evaluations took 7.5 min, so about 40 min is an ESTIMATE by extrapolation, not a timed run.
+- (U9) OPEN, 1.1: decode speed. A faceted decode takes about 2 s (72 % planarisation); the remaining speed-ups change decoded numbers (U9 entry). Not applied by the user's decision.
+- (U9) OPEN, 1.1: faceted bodies 68% over bomb cap; body-size prior only partly fixes it (57 % of all evaluations still rejected on the 80 m/s stand-in brief at alienness 0.5).
 
 ## Rebuild            (exact commands from a fresh clone)
 - `git clone <repo> aero-forge` then `cd aero-forge`

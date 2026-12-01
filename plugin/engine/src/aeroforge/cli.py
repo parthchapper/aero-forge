@@ -111,7 +111,7 @@ def _search_parsers(sub: argparse._SubParsersAction) -> None:
     search.add_argument(
         "--randomness", type=float, default=None, help="0 safe .. 1 wild; overrides the brief"
     )
-    search.add_argument("--budget", type=int, default=None, help="default: the brief, else 5,000")
+    search.add_argument("--budget", type=int, default=None, help="default: the brief, else 4,000")
     search.add_argument("--history", type=Path, default=DEFAULT_HISTORY)
     search.add_argument("--workers", type=int, default=workers)
     verify = sub.add_parser("verify", help="design dir -> check.json per finalist")

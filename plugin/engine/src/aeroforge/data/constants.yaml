@@ -210,7 +210,7 @@ desc_surface_count_max: {value: 4, unit: count, source: "genome surface slots (S
 desc_joined_count_max: {value: 3, unit: count, source: "surfaces that can join a tip (slots 1-3)"}
 desc_body_count_max: {value: 3, unit: count, source: "centre body + pod pair"}
 shaft_samples: {value: 41, unit: count, source: "samples along each propeller shaft (attach to hub) for the shaft check (~2 mm apart on a 0.1 m shaft)"}
-search_budget: {value: 5000, unit: count, source: "SPEC §9 default tier-1 evaluations per search"}
+search_budget: {value: 4000, unit: count, source: "user, U9: sized so a default run takes about 40 min on the dev laptop (700 evaluations took 7.5 min)"}
 search_batch_size: {value: 32, unit: count, source: "solutions per emitter per iteration (3 emitters: 96 per batch, ~6 per worker at 16 workers)"}
 search_cells: {value: 300, unit: count, source: "CVT cells; centroids from k-means on descriptors of random decodes + references (probe: 266/300 occupied by 1,000 random designs vs 25 with uniform samples)"}
 search_centroid_samples: {value: 2000, unit: count, source: "random genomes decoded for the CVT centroid samples"}
