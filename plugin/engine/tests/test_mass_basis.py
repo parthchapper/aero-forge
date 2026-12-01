@@ -95,25 +95,18 @@ def test_own_mass_equal_to_baseline_gives_identical_checks_except_energy(
     assert strip == [c for c in own.checks if c.id != "energy"]
 
 
-def test_own_mass_equal_to_baseline_gives_identical_energy_at_the_same_point(
+def test_own_mass_equal_to_baseline_gives_identical_checks_on_a_range_mission(
     pick_design: Design, brief: Brief, req: Requirements
 ) -> None:
-    # P1 audit A5: the energy check differs between the bases only by its point (P2 vs P3)
-    from dataclasses import replace
-
-    from aeroforge.brief import resolve
-    from aeroforge.checks import Inputs, check_energy
-    from aeroforge.mass import cg_range
-    from aeroforge.trim import tier1
-
+    # P1 audit A5: on a range brief both bases size energy at P3, so every check, energy
+    # included, must match at equal mass (16 m/s for 45 min = 43.2 km)
+    rng = brief.model_copy(update={"endurance_min": None, "range_km": 43.2})
     items = mass_items(pick_design, req, brief.payload_mass_kg)
     closed = req.model_copy(update={"mtow_kg": total_mass_kg(items)})
-    energy = []
-    for basis in ("baseline", "own"):
-        aero = tier1(pick_design, flight_requirements(closed, items, basis), cg_range(items))
-        x = Inputs(pick_design, resolve(brief), closed, items, aero, False, basis)
-        energy.append(check_energy(replace(x, mass_basis="own")))  # both at P3
-    assert energy[0] == energy[1]
+    base, own = (run_checks(pick_design, rng, closed, 1, items, b) for b in ("baseline", "own"))
+    energy = [next(c for c in r.checks if c.id == "energy") for r in (base, own)]
+    assert [c.detail["point"] for c in energy] == ["P3", "P3"]
+    assert base.checks == own.checks
 
 
 def test_energy_at_cruise_needs_at_least_the_loiter_energy_on_the_test_brief(

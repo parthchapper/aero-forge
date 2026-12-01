@@ -128,10 +128,11 @@ def _stop(thread: threading.Thread) -> None:
     """Raise SystemExit in a timed-out thread (its target catches it and ends).
     shortcut: it fires at the thread's next Python bytecode, so a thread inside one long C call
     (OCC, BLAS) runs on until that call returns; respawn the worker if that shows in searches."""
-    if thread.ident is not None:
-        ctypes.pythonapi.PyThreadState_SetAsyncExc(
-            ctypes.c_ulong(thread.ident), ctypes.py_object(SystemExit)
-        )
+    if thread.ident is None:
+        return
+    tid = ctypes.c_ulong(thread.ident)
+    if ctypes.pythonapi.PyThreadState_SetAsyncExc(tid, ctypes.py_object(SystemExit)) > 1:
+        ctypes.pythonapi.PyThreadState_SetAsyncExc(tid, None)  # CPython: undo if >1 matched
 
 
 def run_limited(work: Callable[[], _T], limit_s: float, on_timeout: Callable[[], _T]) -> _T:
