@@ -11,6 +11,7 @@ from aeroforge.brief import BriefError, load_brief
 from aeroforge.controls import ControlError
 from aeroforge.derive import InfeasibleError, derive
 from aeroforge.errors import SpecError
+from aeroforge.mass import MassBasis
 from aeroforge.models import Adjust, Design, Requirements
 from aeroforge.plain import explain
 from aeroforge.resolve import bounds_of, resolve_controls
@@ -18,6 +19,7 @@ from aeroforge.resolve import bounds_of, resolve_controls
 EXIT_OK, EXIT_CHECK_FAILED = 0, 1
 BRIEF_FILE, REQUIREMENTS_FILE, CHECK_FILE = "brief.yaml", "requirements.json", "check.json"
 DESIGN_FILE = "design.yaml"
+OWN_CHECK_FILE = "check_own.json"
 
 Summary = dict[str, object]
 
@@ -91,6 +93,17 @@ def _design_genome(spec_path: Path) -> np.ndarray:
     return encode(spec["genes"])
 
 
+def _pick_genome(folder: Path) -> np.ndarray:
+    """Genome of a design dir's pick (P1 gate): the first of verified.json's order, from
+    finalists.json, so a committed fixture dir checks without a search."""
+    try:
+        order = json.loads((folder / "verified.json").read_text(encoding="utf-8"))["order"]
+        rows = json.loads((folder / "finalists.json").read_text(encoding="utf-8"))["finalists"]
+        return np.array(next(r["genome"] for r in rows if r["id"] == order[0]), float)
+    except (OSError, ValueError, KeyError, IndexError, StopIteration) as exc:
+        raise SpecError(f"{folder}: no verified pick in verified.json + finalists.json") from exc
+
+
 def write_design(path: Path, design: Design) -> None:
     """Delivered design.yaml (SPEC §11): the full Design; PyYAML floats round-trip exactly."""
     text = yaml.safe_dump(design.model_dump(mode="json"), sort_keys=False)
@@ -113,9 +126,12 @@ def _requirements(path: Path) -> Requirements:
         raise SpecError(f"{path}: {exc}") from exc
 
 
-def check_cmd(spec_path: Path, tier: int) -> tuple[Summary, int]:
-    """Check the design in design.yaml against brief.yaml + requirements.json beside it."""
-    folder = spec_path.parent
+def check_cmd(
+    spec_path: Path, tier: int, mass_basis: MassBasis = "baseline"
+) -> tuple[Summary, int]:
+    """Check the design in design.yaml against brief.yaml + requirements.json beside it, flown at
+    mass_basis; "own" writes check_own.json so both bases sit side by side."""
+    folder = spec_path if spec_path.is_dir() else spec_path.parent
     b = load_brief(folder / BRIEF_FILE)
     from aeroforge.aero import AeroError
     from aeroforge.checks import evaluate
@@ -124,24 +140,26 @@ def check_cmd(spec_path: Path, tier: int) -> tuple[Summary, int]:
 
     req = _requirements(folder / REQUIREMENTS_FILE)
     try:
-        genome = _design_genome(spec_path)
+        genome = _pick_genome(folder) if spec_path.is_dir() else _design_genome(spec_path)
         decode(genome, req, Adjust(bounds=bounds_of(b)))
     except (ReferenceError, DecodeError) as exc:
         raise SpecError(f"{spec_path}: {exc}") from exc
     try:
-        _, report = evaluate(genome, b, req, tier)
+        _, report = evaluate(genome, b, req, tier, mass_basis)
     except AeroError as exc:
         return {
             "cmd": "check",
             "tier": tier,
+            "mass_basis": mass_basis,
             "feasible": False,
             "error": str(exc),
         }, EXIT_CHECK_FAILED
-    out = folder / CHECK_FILE
+    out = folder / (CHECK_FILE if mass_basis == "baseline" else OWN_CHECK_FILE)
     out.write_text(json.dumps(report.model_dump(), indent=1), encoding="utf-8", newline="\n")
     summary: Summary = {
         "cmd": "check",
         "tier": tier,
+        "mass_basis": mass_basis,
         "feasible": report.feasible,
         "violation": round(report.violation, 4),
         "passable": report.passable,
