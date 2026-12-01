@@ -2,6 +2,7 @@
 
 A failure becomes a result with a reason; it never raises into the search loop (RULES)."""
 
+import ctypes
 import faulthandler
 import sys
 import threading
@@ -123,12 +124,22 @@ def _checked(
     return Candidate(g, x, style, report, adjust, None, fit=fit_unit(brief, design)), design
 
 
+def _stop(thread: threading.Thread) -> None:
+    """Raise SystemExit in a timed-out thread (its target catches it and ends).
+    shortcut: it fires at the thread's next Python bytecode, so a thread inside one long C call
+    (OCC, BLAS) runs on until that call returns; respawn the worker if that shows in searches."""
+    if thread.ident is not None:
+        ctypes.pythonapi.PyThreadState_SetAsyncExc(
+            ctypes.c_ulong(thread.ident), ctypes.py_object(SystemExit)
+        )
+
+
 def run_limited(work: Callable[[], _T], limit_s: float, on_timeout: Callable[[], _T]) -> _T:
     """work() in a daemon thread; on_timeout() when it has used limit_s seconds of process CPU
     time (P1: CPU time does not vary with host load, so a seed gives the same finalists) or
     candidate_wall_factor x limit_s of wall-clock time (safety limit for a blocked task).
-    The stuck thread cannot be killed: it is left running (the worker's other tasks go on, at
-    a lower speed) and its stack goes to stderr."""
+    A timed-out thread's stack goes to stderr and it is stopped (`_stop`), so its CPU does not
+    count against the worker's later candidates (P1 audit A2)."""
     box: list[tuple[bool, _T | BaseException]] = []
 
     def target() -> None:
@@ -147,6 +158,7 @@ def run_limited(work: Callable[[], _T], limit_s: float, on_timeout: Callable[[],
         thread.join(poll_s)
     if not box:
         faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
+        _stop(thread)
         return on_timeout()
     ok, value = box[0]
     if not ok:

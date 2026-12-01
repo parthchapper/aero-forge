@@ -13074,3 +13074,19 @@ U6 gate search a09 (alienness 0.9, seed 7, budget 700, 14 workers): done, 2607 s
 ## run 2026-12-01 23:46:36: pytest -q --tb=short -m slow tests/test_tune.py -p no:cacheprovider
 - 23:46:36 SKIPPED tests/test_tune.py::test_cli_tune_style_recovers_weights_and_is_deterministic[smoke] (0.0 s)
 - 23:54:03 PASSED tests/test_tune.py::test_cli_tune_style_recovers_weights_and_is_deterministic[full] (202.0 s)
+
+## run 2026-12-02 01:19:45: pytest -q tests/test_candidate_timeout.py
+- 01:19:45 PASSED tests/test_candidate_timeout.py::test_a_finished_task_gives_its_value (0.0 s)
+- 01:19:45 PASSED tests/test_candidate_timeout.py::test_an_exception_reaches_the_caller (0.0 s)
+- 01:19:46 PASSED tests/test_candidate_timeout.py::test_a_task_over_the_limit_gives_the_fallback_and_does_not_block (0.6 s)
+- 01:19:46 PASSED tests/test_candidate_timeout.py::test_a_timed_out_candidate_carries_a_reason (0.2 s)
+- 01:19:46 PASSED tests/test_candidate_timeout.py::test_a_task_that_waits_past_the_cpu_limit_still_finishes (0.4 s)
+- 01:19:46 PASSED tests/test_candidate_timeout.py::test_a_task_that_burns_cpu_past_the_limit_times_out (0.3 s)
+- 01:19:48 PASSED tests/test_candidate_timeout.py::test_a_task_slowed_by_host_load_past_the_limit_still_finishes (1.4 s)
+- 01:19:48 PASSED tests/test_candidate_timeout.py::test_a_blocked_task_times_out_at_the_wall_safety_limit (0.3 s)
+
+## run 2026-12-02 01:19:55: pytest -q -p no:cacheprovider tests/test_candidate_timeout.py::test_a_task_slowed_by_host_load_past_the_limit_still_finishes
+- 01:19:56 FAILED tests/test_candidate_timeout.py::test_a_task_slowed_by_host_load_past_the_limit_still_finishes (1.0 s)
+
+## run 2026-12-02 01:19:56: pytest -q -p no:cacheprovider tests/test_candidate_timeout.py::test_a_task_that_burns_cpu_past_the_limit_times_out
+- 01:19:59 FAILED tests/test_candidate_timeout.py::test_a_task_that_burns_cpu_past_the_limit_times_out (2.3 s)
