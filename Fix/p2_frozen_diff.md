@@ -1496,3 +1496,17 @@ For information: re-deriving the test brief with P2 gives MTOW 0.951 kg and batt
 
 ### winners_decoded: 0 of 1073 values changed
 
+
+## Extra frozen expectation found after the refreeze (slow tier, NOT in the approved batch)
+
+Found by `pytest -m slow tests/test_plan_u8.py` (2 failed, 9 passed) after commit f974568. Not changed: waiting for the user.
+
+| value | 1.0 / main | P2 | cause |
+|---|---|---|---|
+| m11_coastline_dash.yaml derive MTOW (dash ignored) | 1.258 kg | 0.875 kg | sheet density 0.18 kg/m2 (lighter baseline) |
+| installed power = 150 W/kg x MTOW | 189 W | 131 W | follows MTOW |
+| dash power check (need 1326 W at 100 m/s, limit 10 x installed) | warning, feasible, mtow 1.26 | **infeasible**, 10.1 x (exit 1) | installed power fell, dash drag did not |
+
+Failing tests: `test_plan_flags_what_cannot_be_built_and_decodes_the_rest[m11_coastline_dash.yaml]` (expects feasible) and `test_the_coastline_dash_brief_is_flagged_before_any_run_with_power_and_fixes` (expects mtow 1.26 and the three-fix warning).
+
+Options: (a) accept: m11 becomes an infeasible example (test expects exit 1 with fix "lower dash_speed_ms or raise the mass limit"; the warning test moves to a dash just under the limit, e.g. 95 m/s); (b) keep the brief feasible by raising its dash limit or mass (changes the U8 gate brief); (c) other.
