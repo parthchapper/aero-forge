@@ -23,6 +23,7 @@ from aeroforge.refine import (
     refine_one,
 )
 from aeroforge.refined_file import REFINED_FILE, read_refined
+from aeroforge.resolve import bounds_of
 from aeroforge.search_cli import FINALISTS_FILE, load_folder, worker_pool, write_json
 
 Summary = dict[str, object]
@@ -42,7 +43,8 @@ def is_repaired(status: str) -> bool:
 def refine_entry(entry: dict, brief: Brief, req: Requirements) -> dict[str, object]:
     """refined.json row of one finalist (runs in a worker)."""
     g0 = np.array(entry["genome"], float)
-    o = refine_one(g0, evaluator(brief, req))
+    bounds = bounds_of(brief)
+    o = refine_one(g0, evaluator(brief, req), bounds)
     kept, rep = o.kept, o.kept.result.report
     after, skip = failing(rep), not_repaired()
     fixed = is_repaired(o.status)
@@ -57,8 +59,8 @@ def refine_entry(entry: dict, brief: Brief, req: Requirements) -> dict[str, obje
         "genome": list(kept.genome),
         "battery_scale": kept.battery_scale,
         "battery_wh": req.battery_wh * kept.battery_scale,
-        "gene_deltas": deltas(g0, kept.genome, SIZE_GENES),
-        "shape_deltas": deltas(g0, kept.genome, SHAPE_GENES),
+        "gene_deltas": deltas(g0, kept.genome, SIZE_GENES, bounds),
+        "shape_deltas": deltas(g0, kept.genome, SHAPE_GENES, bounds),
         "before": _margins(o.before.result.report),
         "after": _margins(rep),
         "balance": kept.result.balance,

@@ -7,8 +7,17 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from aeroforge.bounds import Bounds
 from aeroforge.genetable import gene_table
-from aeroforge.refine import KEPT_GENES, TAIL, TAIL_GENES, apply, shape_coords, size_coords
+from aeroforge.refine import (
+    KEPT_GENES,
+    TAIL,
+    TAIL_GENES,
+    apply,
+    deltas,
+    shape_coords,
+    size_coords,
+)
 
 P1_REF = Path(__file__).parent / "fixtures" / "p1_ref"
 
@@ -64,3 +73,14 @@ def test_shape_deltas_are_within_the_plan_limits(genomes: list[np.ndarray]) -> N
                 assert (c.hi - c.lo) * span[c.name] <= 10.0 + 1e-9
             if c.name == "s0_twist_deg":
                 assert (c.hi - c.lo) * span[c.name] <= 6.0 + 1e-9
+
+
+def test_deltas_use_the_briefs_bounds_when_it_narrows_a_gene(genomes: list[np.ndarray]) -> None:
+    g0 = genomes[0]
+    idx = {g.name: i for i, g in enumerate(gene_table())}
+    g1 = g0.copy()
+    g1[idx["fam_sweep_deg"]] = min(1.0, g0[idx["fam_sweep_deg"]] + 0.1)
+    step = g1[idx["fam_sweep_deg"]] - g0[idx["fam_sweep_deg"]]
+    narrow = Bounds(num={"fam_sweep_deg": (10.0, 20.0)})
+    got = deltas(g0, tuple(g1), ("fam_sweep_deg",), narrow)
+    assert got["fam_sweep_deg"] == pytest.approx(step * 10.0)

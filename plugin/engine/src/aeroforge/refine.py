@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from aeroforge.balance import ON_TARGET
+from aeroforge.bounds import Bounds
 from aeroforge.checks import CheckReport
 from aeroforge.constants import constant, number, numbers
 from aeroforge.genetable import gene_table
@@ -69,9 +70,16 @@ def _gene_index() -> dict[str, int]:
     return {g.name: i for i, g in enumerate(gene_table())}
 
 
-def _span(name: str) -> float:
+def _range(name: str, bounds: Bounds | None) -> tuple[float, float]:
+    """(lo, hi) a float gene's genome unit spans: the brief's control bounds, else the gene's."""
     g = gene_table()[_gene_index()[name]]
-    return float(g.hi - g.lo)  # type: ignore[operator]
+    lo, hi = bounds.num.get(name, (g.lo, g.hi)) if bounds else (g.lo, g.hi)
+    return float(lo), float(hi)  # type: ignore[arg-type]
+
+
+def _span(name: str, bounds: Bounds | None) -> float:
+    lo, hi = _range(name, bounds)
+    return hi - lo
 
 
 def size_coords(genome: np.ndarray) -> list[Coord]:
@@ -81,7 +89,7 @@ def size_coords(genome: np.ndarray) -> list[Coord]:
     return [Coord(BATTERY, lo, hi), *(Coord(n, 0.0, 1.0) for n in SIZE_GENES)]
 
 
-def shape_coords(genome: np.ndarray) -> list[Coord]:
+def shape_coords(genome: np.ndarray, bounds: Bounds | None = None) -> list[Coord]:
     """Tier-2 coordinates: sweep and washout within their deltas, tail multiplier; all clamped to
     the gene ranges."""
     idx, out = _gene_index(), []
@@ -89,7 +97,7 @@ def shape_coords(genome: np.ndarray) -> list[Coord]:
         ("fam_sweep_deg", "refine_sweep_delta_deg"),
         ("s0_twist_deg", "refine_twist_delta_deg"),
     ):
-        u, du = float(genome[idx[name]]), number(key) / _span(name)
+        u, du = float(genome[idx[name]]), number(key) / _span(name, bounds)
         out.append(Coord(name, max(0.0, u - du), min(1.0, u + du)))
     lo, hi = numbers("refine_tail_scale")
     return [*out, Coord(TAIL, lo, hi)]
@@ -103,7 +111,11 @@ def start_of(coords: list[Coord], genome: np.ndarray, battery_scale: float) -> t
 
 
 def apply(
-    coords: list[Coord], x: tuple[float, ...], genome: np.ndarray, battery_scale: float
+    coords: list[Coord],
+    x: tuple[float, ...],
+    genome: np.ndarray,
+    battery_scale: float,
+    bounds: Bounds | None = None,
 ) -> tuple[np.ndarray, float]:
     """Genome and battery scale at coordinate values x (tail multiplier clamped per gene)."""
     idx, g, battery = _gene_index(), genome.copy(), battery_scale
@@ -112,8 +124,7 @@ def apply(
             battery = v
         elif c.name == TAIL:
             for name in TAIL_GENES:
-                gene = gene_table()[idx[name]]
-                lo, span = float(gene.lo), _span(name)  # type: ignore[arg-type]
+                lo, span = _range(name, bounds)[0], _span(name, bounds)
                 g[idx[name]] = float(
                     np.clip(((lo + genome[idx[name]] * span) * v - lo) / span, 0, 1)
                 )
@@ -136,8 +147,9 @@ def _trial(
     base: tuple[np.ndarray, float],
     x0: tuple[float, ...],
     ev: Evaluate,
+    bounds: Bounds | None,
 ) -> Trial:
-    g, s = apply(coords, x, *base)
+    g, s = apply(coords, x, *base, bounds)
     res = ev(g, s)
     dist = sum(
         abs(a - b) / (c.hi - c.lo) for a, b, c in zip(x, x0, coords, strict=True) if c.hi > c.lo
@@ -152,12 +164,13 @@ def search(
     start: Trial | None,
     budget: int,
     ev: Evaluate,
+    bounds: Bounds | None = None,
 ) -> list[Trial]:
     """Coordinate search from the base point: try +/- one step per coordinate, keep the first
     gain, halve every step after a sweep with none; stop when repaired, out of budget or steps
     are tiny. Returns every trial in order (the start first)."""
     x0 = start_of(coords, *base)
-    trials = [start or _trial(coords, x0, base, x0, ev)]
+    trials = [start or _trial(coords, x0, base, x0, ev, bounds)]
     best, steps = trials[0], [number("refine_step_frac") * (c.hi - c.lo) for c in coords]
     while len(trials) < budget and failing(best.result.report):
         gained = False
@@ -166,7 +179,7 @@ def search(
                 v = float(np.clip(best.x[i] + sign * steps[i], c.lo, c.hi))
                 if v == best.x[i] or len(trials) >= budget:
                     continue
-                t = _trial(coords, (*best.x[:i], v, *best.x[i + 1 :]), base, x0, ev)
+                t = _trial(coords, (*best.x[:i], v, *best.x[i + 1 :]), base, x0, ev, bounds)
                 trials.append(t)
                 if t.score > best.score:
                     best, gained = t, True
@@ -183,16 +196,12 @@ def search(
     return trials
 
 
-def value_of(name: str, u: float) -> float:
-    """Gene value of genome unit u (float genes)."""
-    g = gene_table()[_gene_index()[name]]
-    return float(g.lo) + u * _span(name)  # type: ignore[arg-type]
-
-
-def deltas(g0: np.ndarray, g1: tuple[float, ...], names: tuple[str, ...]) -> dict[str, float]:
-    """Changed genes among names, in gene units (value after minus before)."""
+def deltas(
+    g0: np.ndarray, g1: tuple[float, ...], names: tuple[str, ...], bounds: Bounds | None = None
+) -> dict[str, float]:
+    """Changed genes among names, in gene units (value after minus before, inside bounds)."""
     idx = _gene_index()
-    out = {n: value_of(n, g1[idx[n]]) - value_of(n, float(g0[idx[n]])) for n in names}
+    out = {n: (g1[idx[n]] - float(g0[idx[n]])) * _span(n, bounds) for n in names}
     return {n: d for n, d in out.items() if abs(d) > 0.0}
 
 
@@ -214,10 +223,10 @@ def _best(trials: list[Trial]) -> Trial:
     return max(trials, key=lambda t: t.score)
 
 
-def _tier2(best1: Trial, ev: Evaluate) -> list[Trial]:
+def _tier2(best1: Trial, ev: Evaluate, bounds: Bounds | None) -> list[Trial]:
     """Shape search from the size search's best point (that point is not re-evaluated)."""
     base = (np.array(best1.genome), best1.battery_scale)
-    coords = shape_coords(base[0])
+    coords = shape_coords(base[0], bounds)
     start = Trial(
         start_of(coords, *base),
         best1.genome,
@@ -225,21 +234,24 @@ def _tier2(best1: Trial, ev: Evaluate) -> list[Trial]:
         best1.result,
         min_margin(best1.result.report),
     )
-    return search(coords, base, start, int(number("refine_tier2_evals")) + 1, ev)
+    return search(coords, base, start, int(number("refine_tier2_evals")) + 1, ev, bounds)
 
 
-def refine_one(genome: np.ndarray, ev: Evaluate) -> Outcome:
+def refine_one(genome: np.ndarray, ev: Evaluate, bounds: Bounds | None = None) -> Outcome:
     """Size search, then the shape search when the size search did not repair (statuses: P3);
     a CANNOT REPAIR finalist keeps its start point."""
-    t1 = search(size_coords(genome), (genome, 1.0), None, int(number("refine_tier1_evals")), ev)
+    n1 = int(number("refine_tier1_evals"))
+    t1 = search(size_coords(genome), (genome, 1.0), None, n1, ev, bounds)
     before, best1, t2 = t1[0], _best(t1), []
     status, kept = REPAIRED, best1
     if failing(best1.result.report):
-        t2 = _tier2(best1, ev)
+        t2 = _tier2(best1, ev, bounds)
         best2 = _best(t2)
         if not failing(best2.result.report):
             kept = best2
-            status = LOOK_ADJUSTED if deltas(genome, best2.genome, SHAPE_GENES) else REPAIRED
+            status = (
+                LOOK_ADJUSTED if deltas(genome, best2.genome, SHAPE_GENES, bounds) else REPAIRED
+            )
         else:
             fewer = len(failing(best1.result.report)) < len(failing(before.result.report))
             status = PARTIAL if fewer else CANNOT
