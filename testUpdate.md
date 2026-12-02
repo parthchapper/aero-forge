@@ -15328,3 +15328,8 @@ U6 gate search a09 (alienness 0.9, seed 7, budget 700, 14 workers): done, 2607 s
 - 13:53:08 PASSED tests/test_spar.py::test_a_fit_under_the_floor_is_kept (0.0 s)
 - 13:53:12 PASSED tests/test_spar.py::test_sized_wings_pass_the_structure_check_and_fins_carry_the_floor[conventional] (4.2 s)
 - 13:53:12 PASSED tests/test_spar.py::test_sized_wings_pass_the_structure_check_and_fins_carry_the_floor[canard_delta] (0.5 s)
+
+## run 2026-12-02 13:54:38: pytest -q --tb=short tests/test_mass_report.py
+- 13:54:42 PASSED tests/test_mass_report.py::test_the_breakdown_parts_add_up_to_the_component_total[conventional] (4.3 s)
+- 13:54:43 PASSED tests/test_mass_report.py::test_the_breakdown_parts_add_up_to_the_component_total[twin_boom_twin_engine] (0.8 s)
+- 13:54:43 PASSED tests/test_mass_report.py::test_the_mass_section_names_the_material_and_the_unmodelled_wiring (0.1 s)
