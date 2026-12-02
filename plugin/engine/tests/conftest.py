@@ -65,6 +65,7 @@ SMOKE_MODULES = frozenset(
         "test_hook",
         "test_mission_checks",
         "test_models",
+        "test_refine_genes",
         "test_release_u9",
         "test_rules",
         "test_smoke",

@@ -345,3 +345,16 @@ sample_leaves_max: {value: 5.0e+6, unit: count, source: "U8 ASSUMED: most sample
 looks_only_checks: {value: ["mass", "power", "efficiency"], unit: "-", source: "user, U8 gate: a delivered design that fails any of these is labelled LOOKS-ONLY - NOT FLYABLE in report.md and viewer.html"}
 prior_body_width_share: {value: 0.3, unit: "-", source: "U9 assumed: the search's random start draws body_width_ratio from the lower 30 % of its range (study: width ratio and wing area scale drive body_top_share)"}
 prior_wing_area_floor: {value: 0.6, unit: "-", source: "U9 assumed: the search's random start draws wing_area_scale from the upper 40 % of its range"}
+# --- refine (P3, Fix/plan2.md): repair the finalists at their own mass ---
+refine_tier1_evals: {value: 30, unit: count, source: "P3 plan, # assumed: most evaluations (start point included) of the size search per finalist"}
+refine_tier2_evals: {value: 20, unit: count, source: "P3 plan, # assumed: further evaluations of the small shape search when the size search leaves a finalist unrepaired"}
+refine_battery_scale: {value: [0.8, 2.0], unit: "-", source: "user, P3 decision: battery Wh range refine may use, as a multiple of derive's battery_wh"}
+refine_sweep_delta_deg: {value: 5.0, unit: deg, source: "P3 plan, # assumed: tier-2 family sweep change, clamped to the gene range"}
+refine_twist_delta_deg: {value: 3.0, unit: deg, source: "P3 plan, # assumed: tier-2 main-wing washout change, clamped to the gene range"}
+refine_tail_scale: {value: [0.8, 1.3], unit: "-", source: "P3 plan, # assumed: tier-2 multiplier on the area weight of surfaces s1-s3 (tail volume), clamped to the gene range"}
+refine_step_frac: {value: 0.25, unit: "-", source: "# assumed: first coordinate step as a share of each coordinate's range; halved after a sweep with no gain"}
+refine_step_min_frac: {value: 0.02, unit: "-", source: "# assumed: the search stops when every step is below this share of its range"}
+refine_distance_weight: {value: 0.05, unit: "-", source: "# assumed: objective penalty per unit of range-normalised distance from the finalist (keeps the look)"}
+refine_mass_rounds: {value: 3, unit: count, source: "# assumed: most own-mass preparation rounds (the solvers fly at the own mass of the previous round)"}
+refine_mass_tol: {value: 0.01, unit: "-", source: "# assumed: own-mass rounds stop when the mass changes by less than this share"}
+refine_not_repaired: {value: ["efficiency"], unit: "-", source: "user, P2: REPAIRED = every other check passes; efficiency is reported per finalist as 'not repaired'"}
