@@ -21,11 +21,11 @@ from aeroforge.mission_checks import mission_margins
 from aeroforge.models import Brief, Design, Frozen, Requirements
 from aeroforge.prepare import prepare, prepare_tier2, prepared_aero
 from aeroforge.resolve import bounds_of
+from aeroforge.spar import side_loads_n, spar_margins
 from aeroforge.style import wing_surfaces
 from aeroforge.tier2 import tier2
 from aeroforge.trim import AeroResult, cruise_ld, tier1
 
-STRUCTURE_POINTS = ("P5", "P6")
 UNTRIMMABLE_MARGIN = -1.0  # pitch control present but the trim system is singular
 
 
@@ -239,22 +239,11 @@ def check_energy(x: Inputs) -> CheckResult:
 
 def check_structure(x: Inputs) -> CheckResult:
     """At P5, P6: spar root stress x 1.5 <= allowable, tip deflection <= 10 % of spar length."""
-    allow, e_mod = number("spar_allowable_pa"), number("spar_modulus_pa")
-    sf, defl_frac = (
-        number("structure_safety_factor", "checks"),
-        number("tip_deflection_max_frac", "checks"),
-    )
-    index = {s.name: i for i, s in enumerate(x.design.surfaces)}
     stress_m, defl_m = np.inf, np.inf
-    for t in (t for t in x.aero.trims if t.point in STRUCTURE_POINTS):
-        for s in wing_surfaces(x.design):
-            side = abs(t.surface_lift_n[index[s.name]]) / (2 if s.mirrored else 1)
-            span = spar_length_m(s)
-            inertia = np.pi * (s.spar.od_m**4 - s.spar.id_m**4) / 64
-            stress = side * 4 * span / (3 * np.pi) * (s.spar.od_m / 2) / inertia
-            tip = side * span**3 / (8 * e_mod * inertia)
-            stress_m = min(stress_m, (allow - sf * stress) / allow)
-            defl_m = min(defl_m, (defl_frac * span - tip) / (defl_frac * span))
+    for s in wing_surfaces(x.design):
+        for side in side_loads_n(x.design, x.aero.trims, s):
+            stress, defl = spar_margins(side, spar_length_m(s), s.spar.od_m, s.spar.id_m)
+            stress_m, defl_m = min(stress_m, stress), min(defl_m, defl)
     return _result("structure", {"stress": float(stress_m), "deflection": float(defl_m)}, {})
 
 

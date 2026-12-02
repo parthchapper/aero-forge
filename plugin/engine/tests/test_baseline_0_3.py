@@ -24,6 +24,7 @@ def gene_names() -> list[str]:
 
 
 FROZEN = Path(__file__).parent / "fixtures" / "baseline_0.3"
+P2_FROZEN = Path(__file__).parent / "fixtures" / "p2"
 REL = 1e-9
 ABS = 1e-12
 
@@ -75,7 +76,9 @@ def test_the_stub_requirements_are_unchanged_from_0_3() -> None:
     _same(_load("requirements_stub.json"), brief_requirements("stub").model_dump(mode="json"))
 
 
-def test_derive_on_the_sample_brief_reproduces_the_0_3_requirements(
+def test_derive_on_the_sample_brief_reproduces_the_p2_requirements(
     sample_req: Requirements,
 ) -> None:
-    _same(_load("requirements_sample.json"), sample_req.model_dump(mode="json"))
+    # P2 refreeze (user): derive moved with the mass model; the 0.3 file stays the decode input
+    p2 = json.loads((P2_FROZEN / "requirements_sample.json").read_text(encoding="utf-8"))
+    _same(p2, sample_req.model_dump(mode="json"))

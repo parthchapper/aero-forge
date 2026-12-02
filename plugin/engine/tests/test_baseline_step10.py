@@ -92,7 +92,9 @@ def test_the_stub_requirements_are_unchanged() -> None:
 def test_derive_on_the_sample_brief_reproduces_the_frozen_requirements(
     sample_req: Requirements,
 ) -> None:
-    _same(_renamed(_load("requirements_sample.json")), sample_req.model_dump(mode="json"))
+    # P2 refreeze (user): derive moved with the mass model; this file stays the decode input
+    p2 = Path(__file__).parent / "fixtures" / "p2" / "requirements_sample.json"
+    _same(json.loads(p2.read_text(encoding="utf-8")), sample_req.model_dump(mode="json"))
 
 
 def test_random_genomes_keep_their_body_length_when_the_new_genes_sit_at_their_defaults() -> None:

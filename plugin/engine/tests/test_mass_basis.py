@@ -8,13 +8,13 @@ import pytest
 
 from aeroforge.brief import load_brief
 from aeroforge.checks import CheckReport, evaluate, run_checks
+from aeroforge.constants import number
 from aeroforge.mass import flight_requirements, mass_items, total_mass_kg
 from aeroforge.models import Brief, Design, Requirements
 from aeroforge.prepare import prepare_tier2
 from aeroforge.resolve import bounds_of
 
 P1_REF = Path(__file__).parent / "fixtures" / "p1_ref"
-WEIGHT_FALLS = ("stall", "power", "energy")
 
 
 @pytest.fixture(scope="module")
@@ -64,14 +64,25 @@ def test_baseline_checks_are_byte_identical_to_the_frozen_search_reports(
         assert now == json.dumps(f["report"]["checks"]), f["id"]
 
 
-def test_own_mass_lowers_stall_power_and_energy_margins_on_the_pick(
-    pick: np.ndarray, brief: Brief, req: Requirements
+@pytest.mark.parametrize("mtow_scale", [None, 0.5])
+def test_own_mass_moves_stall_and_energy_margins_by_the_sign_of_the_mass_gap(
+    pick: np.ndarray, brief: Brief, req: Requirements, mtow_scale: float | None
 ) -> None:
-    _, base = evaluate(pick, brief, req, 2, "baseline")
-    design, own = evaluate(pick, brief, req, 2, "own")
-    assert total_mass_kg(mass_items(design, req, brief.payload_mass_kg)) > req.mtow_kg
+    # P2 refreeze (user): the pick now weighs less than the frozen MTOW, so the direction is
+    # asserted by sign; the 0.5 copy keeps the heavier case. Energy is sized at P2 (baseline) vs
+    # P3 (own) for endurance briefs (P1 Deviation), so only the heavier case fixes its direction.
+    # Power has no fixed direction: installed power scales with mass while the power required at
+    # the fixed flight-point speeds is mostly parasite (P2 Deviation).
+    design, _ = evaluate(pick, brief, req, 2, "own")
+    own_kg = total_mass_kg(mass_items(design, req, brief.payload_mass_kg, "own"))
+    r = req if mtow_scale is None else req.model_copy(update={"mtow_kg": mtow_scale * own_kg})
+    design, own = evaluate(pick, brief, r, 2, "own")
+    _, base = evaluate(pick, brief, r, 2, "baseline")
+    heavier = total_mass_kg(mass_items(design, r, brief.payload_mass_kg, "own")) > r.mtow_kg
+    assert heavier == (mtow_scale is not None)
     b, o = _margins(base), _margins(own)
-    assert all(o[c] < b[c] for c in WEIGHT_FALLS), {c: (b[c], o[c]) for c in WEIGHT_FALLS}
+    checked = ("stall", "energy") if heavier else ("stall",)
+    assert all((o[c] < b[c]) == heavier for c in checked), {c: (b[c], o[c]) for c in checked}
 
 
 @pytest.fixture(scope="module")
@@ -155,8 +166,32 @@ def test_check_on_a_design_dir_checks_the_critics_pick_and_reports_both_bases(
     summary, _ = check_cmd(folder, 1, "own")
     assert summary["finalist"] == "f02"
     power = summary["installed_power_w"]
-    assert isinstance(power, dict) and power["own"] > power["baseline"]
-    assert (
+    heavier = (
         summary["flight_mass_kg"]
         > json.loads((P1_REF / "requirements.json").read_text())["mtow_kg"]
     )
+    # P2 refreeze (user): own installed power follows own mass, above or below the baseline
+    assert isinstance(power, dict) and (power["own"] > power["baseline"]) == heavier
+
+
+def _drive_kg(items: tuple) -> float:
+    return sum(it.mass_kg for it in items if it.name.endswith("_drive"))
+
+
+def test_own_basis_sizes_motor_and_esc_at_the_own_mass_installed_power(
+    pick_design: Design, brief: Brief, req: Requirements
+) -> None:
+    own = mass_items(pick_design, req, brief.payload_mass_kg, "own")
+    power_w = number("installed_power_w_per_kg") * total_mass_kg(own)
+    per_w = 1 / number("motor_specific_power_w_per_kg") + 1 / number("esc_specific_power_w_per_kg")
+    assert _drive_kg(own) == pytest.approx(power_w * per_w, rel=1e-12)
+
+
+def test_own_basis_changes_only_the_drive_items(
+    pick_design: Design, brief: Brief, req: Requirements
+) -> None:
+    base = mass_items(pick_design, req, brief.payload_mass_kg)
+    own = mass_items(pick_design, req, brief.payload_mass_kg, "own")
+    assert [it for it in base if not it.name.endswith("_drive")] == [
+        it for it in own if not it.name.endswith("_drive")
+    ]

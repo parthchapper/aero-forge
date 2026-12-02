@@ -19,6 +19,8 @@ root_z_usable_frac: {value: 0.9, unit: "-", source: "assumed share of host half-
 spar_chord_frac: {value: 0.30, unit: "-", source: "NACA 4-digit maximum thickness station (x/c = 0.3)"}
 spar_skin_thickness_m: {value: 0.0005, unit: m, source: "assumed 0.5 mm composite/foam skin"}
 spar_tubes_m: {value: [[0.003, 0.002], [0.004, 0.003], [0.005, 0.004], [0.006, 0.004], [0.008, 0.006], [0.010, 0.008], [0.012, 0.010], [0.014, 0.012], [0.016, 0.014], [0.020, 0.018], [0.025, 0.022]], unit: m, source: "common stock carbon tube [OD, ID]"}
+spar_min_od_m: {value: 0.006, unit: m, source: "assumed (plan2 P2): smallest tube load sizing may pick, the plan catalogue's 6 mm, for handling and landing loads the structure check does not model; fins (no load model) get it. spar_tubes_m stays the full stock list so wing snapping (chord_floor_m) is unchanged"}
+spar_size_rounds: {value: 3, unit: count, source: "assumed (plan2 P2): size-then-rebalance rounds; the box slide after sizing moves the CG and so the tail load, so a tube may grow in later rounds (never shrink), stopping when none changes"}
 tc_max: {value: 0.20, unit: "-", source: "assumed upper bound when thickening for a spar"}
 tc_step: {value: 0.01, unit: "-", source: "thickening increment"}
 taper_step: {value: 0.05, unit: "-", source: "surface0 tip-chord increase when no tube fits at tc_max"}
@@ -127,10 +129,8 @@ style_pool_size: {value: 1000, unit: count, source: "random genomes scored per t
 style_gate_top_n: {value: 20, unit: count, source: "PLAN step 2 gate: top 20 by score"}
 s_min: {value: 0.6, unit: "-", source: "SPEC §7"}
 # --- mass (SPEC §8) ---
-surface_areal_density_kg_m2: {value: 0.6, unit: kg/m2, source: "assumed foam core + glass skin per wetted area"}
-body_areal_density_kg_m2: {value: 0.8, unit: kg/m2, source: "assumed glass/foam shell per wetted area"}
-faceted_panel_thickness_m: {value: 0.004, unit: m, source: "U2 assumed sheet thickness of a flat panel (foam core with glass skin)"}
-faceted_panel_density_kg_m3: {value: 200, unit: kg/m3, source: "U2 assumed effective sheet density: 0.004 m x 200 = 0.8 kg/m2, the smooth body shell's areal density (body_areal_density_kg_m2), so a faceted and a smooth body of equal wetted area weigh the same"}
+sheet_material: {value: "5 mm depron / foam board", unit: "-", source: "assumed (plan2 P2 Decision A1, user): the sheet every skin, shell and flat panel is cut from; named in report.md and panels.csv"}
+sheet_areal_density_kg_m2: {value: 0.18, unit: kg/m2, source: "assumed until a sheet is weighed: 5 mm depron / foam board is about 0.15-0.20 kg/m2 (plan2 P2). One value for wing skins (per wetted area), smooth body shells, flat panels and the panels.csv mass column; replaces 0.6 (wings) and 0.8 (bodies, 4 mm x 200 kg/m3) of 1.0"}
 surface_wetted_coeffs: {value: [1.977, 0.52], unit: "-", source: "Raymer: S_wet / S = 1.977 + 0.52 t/c"}
 surface_centroid_chord_frac: {value: 0.4, unit: "-", source: "assumed chordwise mass centroid of a surface"}
 spar_density_kg_m3: {value: 1550, unit: kg/m3, source: "carbon/epoxy tube"}

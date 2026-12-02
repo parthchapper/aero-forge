@@ -23,6 +23,7 @@ from aeroforge.constants import number, numbers
 from aeroforge.genome import decode
 from aeroforge.mass import MassBasis, MassItem, cg_range, flight_requirements, mass_items
 from aeroforge.models import Adjust, ControlSurface, Design, Requirements, Surface
+from aeroforge.spar import size_and_rebalance
 from aeroforge.style import panels, wing_surfaces
 from aeroforge.tier2 import tier2, vlm_samples
 from aeroforge.trim import AeroResult, SampleFn, evaluate, lateral, slopes, trim_point
@@ -301,6 +302,8 @@ def _finish(
         )
         slides = np.add(slides, (bal.battery_shift_m, bal.stack_shift_m))
     _, incidence, bal, slides = min(rounds, key=lambda r: r[0])
+    bal, resized = size_and_rebalance(bal, req, payload_mass_kg, sampler)
+    slides = np.add(slides, resized)
     final = adjust.model_copy(update={"incidence_deg": incidence})
     shift_outcome, capped = outcomes
     return Prepared(
@@ -379,7 +382,7 @@ def prepared_aero(
 ) -> tuple[tuple[MassItem, ...], AeroResult]:
     """Masses and aero of a prepared design (tier 1 re-uses its samples), flown at the weight of
     mass_basis."""
-    items = mass_items(p.design, req, payload_mass_kg)
+    items = mass_items(p.design, req, payload_mass_kg, mass_basis)
     cgs = cg_range(items)
     req = flight_requirements(req, items, mass_basis)
     if tier == 1:

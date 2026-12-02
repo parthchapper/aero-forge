@@ -450,7 +450,7 @@
    "report": {
     "tier": 1,
     "feasible": false,
-    "violation": 1.6871407064298154,
+    "violation": 1.3445915945427689,
     "checks": [
      {
       "id": "stall",
@@ -468,80 +468,80 @@
       "margin": 0.5378213116506045,
       "passed": true,
       "detail": {
-       "deflection": 0.9138200914350579,
+       "deflection": 0.745285026133931,
        "cl": 0.5378213116506045,
-       "pitch_control": "surface0"
+       "pitch_control": "surface1"
       }
      },
      {
       "id": "static",
-      "margin": 0.010698105996562547,
+      "margin": 0.3463026184155996,
       "passed": true,
       "detail": {
-       "low": 0.010698105996562547,
-       "high": 0.6110318744646613,
-       "static_margin_min": 0.051604715899484385,
-       "static_margin_max": 0.1083452188303008
+       "low": 0.36481705955985805,
+       "high": 0.3463026184155996,
+       "static_margin_min": 0.10472255893397872,
+       "static_margin_max": 0.14805460723766006
       }
      },
      {
       "id": "lateral",
-      "margin": 0.03502324392638843,
-      "passed": true,
+      "margin": -0.458549088662054,
+      "passed": false,
       "detail": {
-       "cn_beta": 0.23502324392638843,
-       "cl_beta": 15.268889948361181,
-       "cn_beta_at_scale_cap": 0.03502324392638843,
-       "cn_beta_per_rad": 0.011751162196319422,
-       "cl_beta_per_rad": -0.7634444974180591
+       "cn_beta": -0.25854908866205406,
+       "cl_beta": 14.9626920674379,
+       "cn_beta_at_scale_cap": -0.458549088662054,
+       "cn_beta_per_rad": -0.012927454433102703,
+       "cl_beta_per_rad": -0.748134603371895
       }
      },
      {
       "id": "mass",
-      "margin": -0.9421521001058121,
-      "passed": false,
+      "margin": 0.19112850098879233,
+      "passed": true,
       "detail": {
-       "closure": -0.9421521001058121,
-       "component_sum_kg": 3.991976771537241,
+       "closure": 0.19112850098879233,
+       "component_sum_kg": 1.6625866918637977,
        "mtow_kg": 2.0554398243679013
       }
      },
      {
       "id": "power",
-      "margin": -0.09568728608353771,
+      "margin": -0.1849242116553752,
       "passed": false,
       "detail": {
-       "power": -0.09568728608353771,
+       "power": -0.1849242116553752,
        "thrust_to_weight": 0.9445133388422572,
-       "power_required_w": 175.66530406383575
+       "power_required_w": 189.97215225254746
       }
      },
      {
       "id": "energy",
-      "margin": -0.21648031913643218,
+      "margin": -0.2667621882016481,
       "passed": false,
       "detail": {
-       "energy": -0.21648031913643218,
-       "electric_power_w": 48.93356613287951,
+       "energy": -0.2667621882016481,
+       "electric_power_w": 52.28919117784677,
        "point": "P2"
       }
      },
      {
       "id": "structure",
-      "margin": 0.8472215250491849,
+      "margin": 0.10886905167385189,
       "passed": true,
       "detail": {
-       "stress": 0.8673425445385319,
-       "deflection": 0.8472215250491849
+       "stress": 0.510183614804695,
+       "deflection": 0.10886905167385189
       }
      },
      {
       "id": "efficiency",
-      "margin": -0.43282100110403343,
+      "margin": -0.43435610602369157,
       "passed": false,
       "detail": {
-       "efficiency": -0.43282100110403343,
-       "cruise_ld": 6.21954101512852,
+       "efficiency": -0.43435610602369157,
+       "cruise_ld": 6.202707444017946,
        "baseline_ld": 13.707182889429683
       }
      },
@@ -551,7 +551,7 @@
       "passed": true,
       "detail": {
        "boxes": 0.0,
-       "spar": 0.06814480626951956,
+       "spar": 0.7802413437825326,
        "prop_clearance": 0.8085376757721326,
        "shaft": 0.0
       }
@@ -568,7 +568,8 @@
       }
      }
     ],
-    "passable": true,
+    "passable": false,
+    "mass_basis": "baseline",
     "bar": [
      "static",
      "trim",
@@ -578,16 +579,16 @@
      "fit",
      "payload_view"
     ],
-    "body_shift_m": -1.7133578469823754,
+    "body_shift_m": -1.888391672545786,
     "fin_scale": 3.0,
-    "battery_shift_m": -0.9110407472564499,
-    "stack_shift_m": -7.72862590953189e-13,
+    "battery_shift_m": -0.674425095307215,
+    "stack_shift_m": 1.1534890407869707e-15,
     "shift_outcome": "capped",
-    "balance": "clamped_in_band",
+    "balance": "on_target",
     "tier1_body_shift_m": null,
     "fin_scale_capped": true,
     "added_fin": false,
-    "incidence_deg": -1.1433501998215756,
+    "incidence_deg": 2.3636456785498043,
     "incidence_rule": "set",
     "notes": []
    },
@@ -756,7 +757,7 @@
    "report": {
     "tier": 1,
     "feasible": false,
-    "violation": 0.17050444824570982,
+    "violation": 0.03613930427691166,
     "checks": [
      {
       "id": "stall",
@@ -774,79 +775,79 @@
       "margin": 0.4951165612411663,
       "passed": true,
       "detail": {
-       "deflection": 0.7598548117236981,
+       "deflection": 0.6240413158626654,
        "cl": 0.4951165612411663,
        "pitch_control": "surface1"
       }
      },
      {
       "id": "static",
-      "margin": 0.17903288712743545,
-      "passed": true,
+      "margin": -0.03613930427691166,
+      "passed": false,
       "detail": {
-       "low": 0.6493199783643733,
-       "high": 0.17903288712743545,
-       "static_margin_min": 0.147397996754656,
-       "static_margin_max": 0.1731450669308847
+       "low": 0.846777409412486,
+       "high": -0.03613930427691166,
+       "static_margin_min": 0.17701661141187292,
+       "static_margin_max": 0.20542089564153676
       }
      },
      {
       "id": "lateral",
-      "margin": 0.4089691513415619,
+      "margin": 0.39981615584411084,
       "passed": true,
       "detail": {
-       "cn_beta": 0.6046341788977198,
-       "cl_beta": 0.4089691513415619,
-       "cn_beta_per_rad": 0.030231708944885992,
-       "cl_beta_per_rad": -0.020448457567078096
+       "cn_beta": 0.630670075114454,
+       "cl_beta": 0.39981615584411084,
+       "cn_beta_per_rad": 0.031533503755722704,
+       "cl_beta_per_rad": -0.019990807792205544
       }
      },
      {
       "id": "mass",
-      "margin": -0.17050444824570982,
-      "passed": false,
+      "margin": 0.36242861044799435,
+      "passed": true,
       "detail": {
-       "closure": -0.17050444824570982,
-       "component_sum_kg": 2.405901457524009,
+       "closure": 0.36242861044799435,
+       "component_sum_kg": 1.3104896249627733,
        "mtow_kg": 2.0554398243679013
       }
      },
      {
       "id": "power",
-      "margin": 0.17632586608800702,
+      "margin": 0.1659358879371094,
       "passed": true,
       "detail": {
-       "power": 0.17632586608800702,
+       "power": 0.1659358879371094,
        "thrust_to_weight": 0.9445133388422572,
-       "power_required_w": 132.0549841372671
+       "power_required_w": 133.72075017678915
       }
      },
      {
       "id": "energy",
-      "margin": 0.15532877007139004,
+      "margin": 0.13911234992647584,
       "passed": true,
       "detail": {
-       "energy": 0.15532877007139004,
-       "electric_power_w": 33.1857157141347,
+       "energy": 0.13911234992647584,
+       "electric_power_w": 33.65814805047521,
        "point": "P2"
       }
      },
      {
       "id": "structure",
-      "margin": 0.6227879621276055,
+      "margin": 0.06266392116065929,
       "passed": true,
       "detail": {
-       "stress": 0.7417151612092923,
-       "deflection": 0.6227879621276055
+       "stress": 0.5186400345653231,
+       "deflection": 0.06266392116065929
       }
      },
      {
       "id": "efficiency",
-      "margin": 0.05914235079516908,
+      "margin": 0.050473220762257014,
       "passed": true,
       "detail": {
-       "efficiency": 0.05914235079516908,
-       "cruise_ld": 11.614286326631898,
+       "efficiency": 0.050473220762257014,
+       "cruise_ld": 11.5192228459492,
        "baseline_ld": 13.707182889429683
       }
      },
@@ -856,7 +857,7 @@
       "passed": true,
       "detail": {
        "boxes": 0.0,
-       "spar": 0.033427597539332186,
+       "spar": 0.6271205993522367,
        "prop_clearance": 1.3189693245307639,
        "shaft": 0.0
       }
@@ -873,7 +874,8 @@
       }
      }
     ],
-    "passable": true,
+    "passable": false,
+    "mass_basis": "baseline",
     "bar": [
      "static",
      "trim",
@@ -883,16 +885,16 @@
      "fit",
      "payload_view"
     ],
-    "body_shift_m": -0.3015551832525639,
+    "body_shift_m": -0.31475162844996496,
     "fin_scale": 1.0,
     "battery_shift_m": 0.0,
     "stack_shift_m": 0.0,
-    "shift_outcome": "on_target",
+    "shift_outcome": "capped",
     "balance": "clamped_in_band",
     "tier1_body_shift_m": null,
     "fin_scale_capped": false,
     "added_fin": false,
-    "incidence_deg": 1.7800702474117187,
+    "incidence_deg": 2.0218814013563544,
     "incidence_rule": "set",
     "notes": []
    },
@@ -1061,7 +1063,7 @@
    "report": {
     "tier": 1,
     "feasible": false,
-    "violation": 1.3557251728200301,
+    "violation": 0.6331098655687823,
     "checks": [
      {
       "id": "stall",
@@ -1079,79 +1081,79 @@
       "margin": 0.5361570028056402,
       "passed": true,
       "detail": {
-       "deflection": 0.9283216143973632,
+       "deflection": 0.8803128992966679,
        "cl": 0.5361570028056402,
        "pitch_control": "surface1"
       }
      },
      {
       "id": "static",
-      "margin": 0.2502265847161885,
+      "margin": 0.3495908290961134,
       "passed": true,
       "detail": {
-       "low": 0.2502265847161885,
-       "high": 0.47549379785104384,
-       "static_margin_min": 0.08753398770742829,
-       "static_margin_max": 0.12867593032234342
+       "low": 0.3602766745970961,
+       "high": 0.3495908290961134,
+       "static_margin_min": 0.10404150118956443,
+       "static_margin_max": 0.147561375635583
       }
      },
      {
       "id": "lateral",
-      "margin": 5.310862336942887,
+      "margin": 5.440333926095795,
       "passed": true,
       "detail": {
-       "cn_beta": 5.310862336942887,
-       "cl_beta": 14.52134215457772,
-       "cn_beta_per_rad": 0.2655431168471444,
-       "cl_beta_per_rad": -0.726067107728886
+       "cn_beta": 5.440333926095795,
+       "cl_beta": 14.824065678817224,
+       "cn_beta_per_rad": 0.27201669630478975,
+       "cl_beta_per_rad": -0.7412032839408612
       }
      },
      {
       "id": "mass",
-      "margin": -0.7231514522696619,
-      "passed": false,
+      "margin": 0.2307789531662751,
+      "passed": true,
       "detail": {
-       "closure": -0.7231514522696619,
-       "component_sum_kg": 3.541834118412448,
+       "closure": 0.2307789531662751,
+       "component_sum_kg": 1.5810875734040046,
        "mtow_kg": 2.0554398243679013
       }
      },
      {
       "id": "power",
-      "margin": -0.0588405947834645,
+      "margin": -0.058098510506561576,
       "passed": false,
       "detail": {
-       "power": -0.0588405947834645,
+       "power": -0.058098510506561576,
        "thrust_to_weight": 0.9445133388422572,
-       "power_required_w": 169.7578838416756
+       "power_required_w": 169.6389096947645
       }
      },
      {
       "id": "energy",
-      "margin": -0.1816272176494945,
+      "margin": -0.1819468961135943,
       "passed": false,
       "detail": {
-       "energy": -0.1816272176494945,
-       "electric_power_w": 46.84956898227954,
+       "energy": -0.1819468961135943,
+       "electric_power_w": 46.867876838071346,
        "point": "P2"
       }
      },
      {
       "id": "structure",
-      "margin": 0.7534654791210483,
+      "margin": 0.2004659752925046,
       "passed": true,
       "detail": {
-       "stress": 0.7896777387138905,
-       "deflection": 0.7534654791210483
+       "stress": 0.5225339542044837,
+       "deflection": 0.2004659752925046
       }
      },
      {
       "id": "efficiency",
-      "margin": -0.39210590811740914,
+      "margin": -0.3930644589486265,
       "passed": false,
       "detail": {
-       "efficiency": -0.39210590811740914,
-       "cruise_ld": 6.666012395870756,
+       "efficiency": -0.3930644589486265,
+       "cruise_ld": 6.655501170628907,
        "baseline_ld": 13.707182889429683
       }
      },
@@ -1161,7 +1163,7 @@
       "passed": true,
       "detail": {
        "boxes": 0.0,
-       "spar": 0.02852782265476885,
+       "spar": 0.6891687164435635,
        "prop_clearance": 0.6343413019972529,
        "shaft": 0.0
       }
@@ -1179,6 +1181,7 @@
      }
     ],
     "passable": true,
+    "mass_basis": "baseline",
     "bar": [
      "static",
      "trim",
@@ -1188,16 +1191,16 @@
      "fit",
      "payload_view"
     ],
-    "body_shift_m": -1.319294320972362,
+    "body_shift_m": -1.464125919912994,
     "fin_scale": 1.0,
-    "battery_shift_m": -0.8702887164168045,
-    "stack_shift_m": -8.086282010996805e-13,
+    "battery_shift_m": -0.5855589438931499,
+    "stack_shift_m": -4.5456811353981916e-13,
     "shift_outcome": "capped",
-    "balance": "clamped_in_band",
+    "balance": "on_target",
     "tier1_body_shift_m": null,
     "fin_scale_capped": false,
     "added_fin": false,
-    "incidence_deg": 1.0584416465236135,
+    "incidence_deg": 0.9323670454858346,
     "incidence_rule": "set",
     "notes": []
    },
@@ -1366,7 +1369,7 @@
    "report": {
     "tier": 1,
     "feasible": false,
-    "violation": 1.2097295885746524,
+    "violation": 0.44211769044510707,
     "checks": [
      {
       "id": "stall",
@@ -1376,87 +1379,87 @@
        "stall_speed": 0.3238991632756868,
        "launch_speed": 0.26243545084620384,
        "stall_speed_ms": 6.761008367243132,
-       "clmax": 0.8888156294416798
+       "clmax": 0.8888156294416797
       }
      },
      {
       "id": "trim",
-      "margin": 0.4559985358315575,
+      "margin": 0.3872686555955939,
       "passed": true,
       "detail": {
-       "deflection": 0.5723430374129544,
-       "cl": 0.4559985358315575,
+       "deflection": 0.3872686555955939,
+       "cl": 0.45599853583155747,
        "pitch_control": "surface1"
       }
      },
      {
       "id": "static",
-      "margin": 0.35457342317610047,
+      "margin": 0.3361700990523415,
       "passed": true,
       "detail": {
-       "low": 0.37303332148774637,
-       "high": 0.35457342317610047,
-       "static_margin_min": 0.10595499822316197,
-       "static_margin_max": 0.14681398652358493
+       "low": 0.35614879924502124,
+       "high": 0.3361700990523415,
+       "static_margin_min": 0.1034223198867532,
+       "static_margin_max": 0.14957448514214877
       }
      },
      {
       "id": "lateral",
-      "margin": 4.354025755216302,
+      "margin": 4.391948334245181,
       "passed": true,
       "detail": {
-       "cn_beta": 4.354025755216302,
-       "cl_beta": 12.192031880473994,
-       "cn_beta_per_rad": 0.2177012877608151,
-       "cl_beta_per_rad": -0.6096015940236997
+       "cn_beta": 4.391948334245181,
+       "cl_beta": 12.461725974190006,
+       "cn_beta_per_rad": 0.21959741671225905,
+       "cl_beta_per_rad": -0.6230862987095004
       }
      },
      {
       "id": "mass",
-      "margin": -0.7804112478693819,
-      "passed": false,
+      "margin": 0.1703510715485922,
+      "passed": true,
       "detail": {
-       "closure": -0.7804112478693819,
-       "component_sum_kg": 3.659528182623278,
+       "closure": 0.1703510715485922,
+       "component_sum_kg": 1.7052934477831792,
        "mtow_kg": 2.0554398243679013
       }
      },
      {
       "id": "power",
-      "margin": 0.03193536132169461,
+      "margin": 0.027740895805270033,
       "passed": true,
       "detail": {
-       "power": 0.03193536132169461,
+       "power": 0.027740895805270033,
        "thrust_to_weight": 0.944513338842257,
-       "power_required_w": 155.20429165033352
+       "power_required_w": 155.87676642455648
       }
      },
      {
       "id": "energy",
-      "margin": -0.07683382673998221,
+      "margin": -0.08579844164357793,
       "passed": false,
       "detail": {
-       "energy": -0.07683382673998221,
-       "electric_power_w": 41.531430884817674,
+       "energy": -0.08579844164357793,
+       "electric_power_w": 41.93868602551886,
        "point": "P2"
       }
      },
      {
       "id": "structure",
-      "margin": 0.8100482926436733,
+      "margin": 0.4131003830116659,
       "passed": true,
       "detail": {
-       "stress": 0.8618811492542633,
-       "deflection": 0.8100482926436733
+       "stress": 0.6585999600436154,
+       "deflection": 0.4131003830116659
       }
      },
      {
       "id": "efficiency",
-      "margin": -0.3524845139652883,
+      "margin": -0.35631924880152915,
       "passed": false,
       "detail": {
-       "efficiency": -0.3524845139652883,
-       "cruise_ld": 7.100490552652596,
+       "efficiency": -0.35631924880152915,
+       "cruise_ld": 7.0584398232663395,
        "baseline_ld": 13.707182889429683
       }
      },
@@ -1466,8 +1469,8 @@
       "passed": true,
       "detail": {
        "boxes": 0.0,
-       "spar": 0.04520937980072054,
-       "prop_clearance": 0.30694984599034386,
+       "spar": 0.3065117247509007,
+       "prop_clearance": 0.30694984599035274,
        "shaft": 0.0
       }
      },
@@ -1484,6 +1487,7 @@
      }
     ],
     "passable": true,
+    "mass_basis": "baseline",
     "bar": [
      "static",
      "trim",
@@ -1493,16 +1497,16 @@
      "fit",
      "payload_view"
     ],
-    "body_shift_m": -0.32635428991041615,
+    "body_shift_m": -0.29930809685878795,
     "fin_scale": 1.0,
-    "battery_shift_m": -0.19625081567322938,
-    "stack_shift_m": -4.393436158709371e-15,
+    "battery_shift_m": -0.0008098686031048768,
+    "stack_shift_m": 0.08764887246473621,
     "shift_outcome": "on_target",
     "balance": "on_target",
     "tier1_body_shift_m": null,
     "fin_scale_capped": false,
     "added_fin": false,
-    "incidence_deg": 0.5501858585338429,
+    "incidence_deg": 0.0,
     "incidence_rule": "set",
     "notes": []
    },
@@ -1671,97 +1675,97 @@
    "report": {
     "tier": 1,
     "feasible": false,
-    "violation": 0.4967035087587729,
+    "violation": 0.5653305787754015,
     "checks": [
      {
       "id": "stall",
-      "margin": 0.34654151094688945,
+      "margin": 0.3465401940452199,
       "passed": true,
       "detail": {
-       "stall_speed": 0.40099638503464863,
-       "launch_speed": 0.34654151094688945,
-       "stall_speed_ms": 5.9900361496535135,
-       "clmax": 1.2056460254541803
+       "stall_speed": 0.40099517787478484,
+       "launch_speed": 0.3465401940452199,
+       "stall_speed_ms": 5.9900482212521515,
+       "clmax": 1.2056411660407944
       }
      },
      {
       "id": "trim",
-      "margin": 0.572992003084426,
+      "margin": 0.5729902820015412,
       "passed": true,
       "detail": {
-       "deflection": 0.8469754230209374,
-       "cl": 0.572992003084426,
+       "deflection": 0.7058574154059494,
+       "cl": 0.5729902820015412,
        "pitch_control": "surface1"
       }
      },
      {
       "id": "static",
-      "margin": 0.2261084496352135,
-      "passed": true,
+      "margin": -0.3944631614013079,
+      "passed": false,
       "detail": {
-       "low": 0.46383777114234853,
-       "high": 0.2261084496352135,
-       "static_margin_min": 0.11957566567135229,
-       "static_margin_max": 0.16608373255471798
+       "low": 1.0422576910096328,
+       "high": -0.3944631614013079,
+       "static_margin_min": 0.20633865365144494,
+       "static_margin_max": 0.2591694742101962
       }
      },
      {
       "id": "lateral",
-      "margin": 0.24424088609890157,
+      "margin": 0.33512770674673603,
       "passed": true,
       "detail": {
-       "cn_beta": 0.24424088609890157,
-       "cl_beta": 2.663905453202121,
-       "cn_beta_per_rad": 0.01221204430494508,
-       "cl_beta_per_rad": -0.13319527266010606
+       "cn_beta": 0.33512770674673603,
+       "cl_beta": 2.7392174579607045,
+       "cn_beta_per_rad": 0.016756385337336803,
+       "cl_beta_per_rad": -0.13696087289803524
       }
      },
      {
       "id": "mass",
-      "margin": -0.33917337047740315,
-      "passed": false,
+      "margin": 0.29338931478913355,
+      "passed": true,
       "detail": {
-       "closure": -0.33917337047740315,
-       "component_sum_kg": 2.752590277412244,
+       "closure": 0.29338931478913355,
+       "component_sum_kg": 1.4523957427063057,
        "mtow_kg": 2.0554398243679013
       }
      },
      {
       "id": "power",
-      "margin": 0.12052137224581119,
+      "margin": 0.11945229855310364,
       "passed": true,
       "detail": {
-       "power": 0.12052137224581119,
+       "power": 0.11945229855310364,
        "thrust_to_weight": 0.9445133388422572,
-       "power_required_w": 141.00180090097862
+       "power_required_w": 141.17319939914628
       }
      },
      {
       "id": "energy",
-      "margin": 0.0219298565558024,
+      "margin": 0.01598972654071887,
       "passed": true,
       "detail": {
-       "energy": 0.0219298565558024,
-       "electric_power_w": 37.51765532046227,
+       "energy": 0.01598972654071887,
+       "electric_power_w": 37.73700768657668,
        "point": "P2"
       }
      },
      {
       "id": "structure",
-      "margin": 0.38583040395181173,
+      "margin": 0.31707300129426336,
       "passed": true,
       "detail": {
-       "stress": 0.5857757960432249,
-       "deflection": 0.38583040395181173
+       "stress": 0.5400457822472594,
+       "deflection": 0.31707300129426336
       }
      },
      {
       "id": "efficiency",
-      "margin": -0.15753013828136975,
+      "margin": -0.17086741737409356,
       "passed": false,
       "detail": {
-       "efficiency": -0.15753013828136975,
-       "cruise_ld": 9.23831077872784,
+       "efficiency": -0.17086741737409356,
+       "cruise_ld": 9.092057559710774,
        "baseline_ld": 13.707182889429683
       }
      },
@@ -1771,7 +1775,7 @@
       "passed": true,
       "detail": {
        "boxes": 0.0,
-       "spar": 0.05798575611233657,
+       "spar": 0.2294272450352971,
        "prop_clearance": 1.5007178800630123,
        "shaft": 0.0
       }
@@ -1788,7 +1792,8 @@
       }
      }
     ],
-    "passable": true,
+    "passable": false,
+    "mass_basis": "baseline",
     "bar": [
      "static",
      "trim",
@@ -1798,16 +1803,16 @@
      "fit",
      "payload_view"
     ],
-    "body_shift_m": -0.6763667271377839,
-    "fin_scale": 1.217802092499667,
+    "body_shift_m": -0.7228230231307614,
+    "fin_scale": 1.2578465885251524,
     "battery_shift_m": 0.0,
     "stack_shift_m": 0.0,
-    "shift_outcome": "on_target",
-    "balance": "clamped_in_band",
+    "shift_outcome": "capped",
+    "balance": "out_of_band",
     "tier1_body_shift_m": null,
     "fin_scale_capped": false,
     "added_fin": false,
-    "incidence_deg": -2.9951244410156166,
+    "incidence_deg": -3.3502143927620445,
     "incidence_rule": "set",
     "notes": []
    },
@@ -1976,7 +1981,7 @@
    "report": {
     "tier": 1,
     "feasible": false,
-    "violation": 0.81747576140321,
+    "violation": 0.8007710117355511,
     "checks": [
      {
       "id": "stall",
@@ -1994,79 +1999,79 @@
       "margin": 0.3871103171408892,
       "passed": true,
       "detail": {
-       "deflection": 0.9287644588589348,
+       "deflection": 0.9042633373239755,
        "cl": 0.3871103171408892,
        "pitch_control": "surface0"
       }
      },
      {
       "id": "static",
-      "margin": 0.07348166932103291,
-      "passed": true,
+      "margin": -0.37433641516048566,
+      "passed": false,
       "detail": {
-       "low": 0.07348166932103291,
-       "high": 0.8433987949469259,
-       "static_margin_min": 0.06102225039815494,
-       "static_margin_max": 0.0734901807579611
+       "low": -0.37433641516048566,
+       "high": 1.3007810423990631,
+       "static_margin_min": -0.006150462274072853,
+       "static_margin_max": 0.004882843640140532
       }
      },
      {
       "id": "lateral",
-      "margin": 3.4335375308861575,
+      "margin": 3.281223412357903,
       "passed": true,
       "detail": {
-       "cn_beta": 3.4335375308861575,
-       "cl_beta": 7.338418985443807,
-       "cn_beta_per_rad": 0.17167687654430788,
-       "cl_beta_per_rad": -0.3669209492721904
+       "cn_beta": 3.281223412357903,
+       "cl_beta": 7.447367012167754,
+       "cn_beta_per_rad": 0.16406117061789516,
+       "cl_beta_per_rad": -0.3723683506083877
       }
      },
      {
       "id": "mass",
-      "margin": -0.4209318894200464,
-      "passed": false,
+      "margin": 0.279961016529283,
+      "passed": true,
       "detail": {
-       "closure": -0.4209318894200464,
-       "component_sum_kg": 2.9206399932282903,
+       "closure": 0.279961016529283,
+       "component_sum_kg": 1.4799968017230927,
        "mtow_kg": 2.0554398243679013
       }
      },
      {
       "id": "power",
-      "margin": -0.015708050037895056,
+      "margin": -0.02708952111116635,
       "passed": false,
       "detail": {
-       "power": -0.015708050037895056,
+       "power": -0.02708952111116635,
        "thrust_to_weight": 0.9445133388422572,
-       "power_required_w": 162.84268852635844
+       "power_required_w": 164.6674149808621
       }
      },
      {
       "id": "energy",
-      "margin": -0.08585643210366736,
+      "margin": -0.09944073762245244,
       "passed": false,
       "detail": {
-       "energy": -0.08585643210366736,
-       "electric_power_w": 41.94134648694262,
+       "energy": -0.09944073762245244,
+       "electric_power_w": 42.57400231354939,
        "point": "P2"
       }
      },
      {
       "id": "structure",
-      "margin": 0.32783835286284574,
+      "margin": 0.2817276153307162,
       "passed": true,
       "detail": {
-       "stress": 0.6412693078145746,
-       "deflection": 0.32783835286284574
+       "stress": 0.6327645217789684,
+       "deflection": 0.2817276153307162
       }
      },
      {
       "id": "efficiency",
-      "margin": -0.29497938984160127,
+      "margin": -0.2999043378414466,
       "passed": false,
       "detail": {
-       "efficiency": -0.29497938984160127,
-       "cruise_ld": 7.7310771554067825,
+       "efficiency": -0.2999043378414466,
+       "cruise_ld": 7.677071425042934,
        "baseline_ld": 13.707182889429683
       }
      },
@@ -2093,7 +2098,8 @@
       }
      }
     ],
-    "passable": true,
+    "passable": false,
+    "mass_basis": "baseline",
     "bar": [
      "static",
      "trim",
@@ -2103,16 +2109,16 @@
      "fit",
      "payload_view"
     ],
-    "body_shift_m": -0.703126913505441,
+    "body_shift_m": -0.7516328873643954,
     "fin_scale": 1.0,
     "battery_shift_m": 0.0,
     "stack_shift_m": 0.0,
     "shift_outcome": "capped",
-    "balance": "clamped_in_band",
+    "balance": "out_of_band",
     "tier1_body_shift_m": null,
     "fin_scale_capped": false,
     "added_fin": false,
-    "incidence_deg": 1.1089490817161225,
+    "incidence_deg": 1.1623381280840044,
     "incidence_rule": "set",
     "notes": []
    },
@@ -2281,7 +2287,7 @@
    "report": {
     "tier": 1,
     "feasible": false,
-    "violation": 1.2662875230589206,
+    "violation": 2.176639966010909,
     "checks": [
      {
       "id": "stall",
@@ -2299,79 +2305,79 @@
       "margin": 0.559596189743388,
       "passed": true,
       "detail": {
-       "deflection": 0.8859032928427298,
+       "deflection": 0.9172037251161531,
        "cl": 0.559596189743388,
        "pitch_control": "surface1"
       }
      },
      {
       "id": "static",
-      "margin": 0.43068189890496716,
+      "margin": 0.33579601882234794,
       "passed": true,
       "detail": {
-       "low": 0.43068189890496716,
-       "high": 0.43656341030819235,
-       "static_margin_min": 0.11460228483574508,
-       "static_margin_max": 0.13451548845377115
+       "low": 0.3396213604276995,
+       "high": 0.33579601882234794,
+       "static_margin_min": 0.10094320406415494,
+       "static_margin_max": 0.1496305971766478
       }
      },
      {
       "id": "lateral",
-      "margin": 0.4033758182116569,
-      "passed": true,
+      "margin": -0.8915766076941675,
+      "passed": false,
       "detail": {
-       "cn_beta": 0.4033758182116569,
-       "cl_beta": 15.73552530302209,
-       "cn_beta_per_rad": 0.020168790910582848,
-       "cl_beta_per_rad": -0.7867762651511045
+       "cn_beta": -0.8915766076941675,
+       "cl_beta": 16.909982503978423,
+       "cn_beta_per_rad": -0.044578830384708376,
+       "cl_beta_per_rad": -0.8454991251989212
       }
      },
      {
       "id": "mass",
-      "margin": -0.6040245413007356,
-      "passed": false,
+      "margin": 0.11064634774001827,
+      "passed": true,
       "detail": {
-       "closure": -0.6040245413007356,
-       "component_sum_kg": 3.2969759214529875,
+       "closure": 0.11064634774001827,
+       "component_sum_kg": 1.8280129148022084,
        "mtow_kg": 2.0554398243679013
       }
      },
      {
       "id": "power",
-      "margin": -0.04868706950080997,
+      "margin": -0.32616420274870317,
       "passed": false,
       "detail": {
-       "power": -0.04868706950080997,
+       "power": -0.32616420274870317,
        "thrust_to_weight": 0.944513338842257,
-       "power_required_w": 168.13002694422744
+       "power_required_w": 212.6163558465018
       }
      },
      {
       "id": "energy",
-      "margin": -0.1892969870625897,
+      "margin": -0.37529535750800735,
       "passed": false,
       "detail": {
-       "energy": -0.1892969870625897,
-       "electric_power_w": 47.2927958920884,
+       "energy": -0.37529535750800735,
+       "electric_power_w": 61.37366286731491,
        "point": "P2"
       }
      },
      {
       "id": "structure",
-      "margin": 0.6416665302364051,
+      "margin": 0.05218131551614916,
       "passed": true,
       "detail": {
-       "stress": 0.7380894362218593,
-       "deflection": 0.6416665302364051
+       "stress": 0.5974427828623412,
+       "deflection": 0.05218131551614916
       }
      },
      {
       "id": "efficiency",
-      "margin": -0.42427892519478533,
+      "margin": -0.5836037980600308,
       "passed": false,
       "detail": {
-       "efficiency": -0.42427892519478533,
-       "cruise_ld": 6.313211252523284,
+       "efficiency": -0.5836037980600308,
+       "cruise_ld": 4.566095115564042,
        "baseline_ld": 13.707182889429683
       }
      },
@@ -2381,7 +2387,7 @@
       "passed": true,
       "detail": {
        "boxes": 0.0,
-       "spar": 0.04189802002512472,
+       "spar": 0.3023725250314059,
        "prop_clearance": 1.281615548124554,
        "shaft": 0.0
       }
@@ -2398,7 +2404,8 @@
       }
      }
     ],
-    "passable": true,
+    "passable": false,
+    "mass_basis": "baseline",
     "bar": [
      "static",
      "trim",
@@ -2408,16 +2415,16 @@
      "fit",
      "payload_view"
     ],
-    "body_shift_m": -0.6289793999002572,
+    "body_shift_m": -2.1962564773846545,
     "fin_scale": 1.0,
-    "battery_shift_m": -0.03490516794872987,
-    "stack_shift_m": 0.03849907923838648,
-    "shift_outcome": "on_target",
+    "battery_shift_m": -0.0015131825207865615,
+    "stack_shift_m": 0.40899032978838534,
+    "shift_outcome": "capped",
     "balance": "on_target",
     "tier1_body_shift_m": null,
     "fin_scale_capped": false,
     "added_fin": false,
-    "incidence_deg": -3.9022054892362763,
+    "incidence_deg": -3.8877565641177187,
     "incidence_rule": "set",
     "notes": []
    },
@@ -2586,7 +2593,7 @@
    "report": {
     "tier": 1,
     "feasible": false,
-    "violation": 0.6144376585771041,
+    "violation": 0.21228555306871225,
     "checks": [
      {
       "id": "stall",
@@ -2604,79 +2611,79 @@
       "margin": 0.3060309650965374,
       "passed": true,
       "detail": {
-       "deflection": 0.9115929598557054,
+       "deflection": 0.9107844066538523,
        "cl": 0.3060309650965374,
        "pitch_control": "surface0"
       }
      },
      {
       "id": "static",
-      "margin": 0.4097482544362653,
+      "margin": 0.41520617909484003,
       "passed": true,
       "detail": {
-       "low": 0.41902574053429215,
-       "high": 0.4097482544362653,
-       "static_margin_min": 0.11285386108014384,
-       "static_margin_max": 0.1385377618345602
+       "low": 0.4245179057433316,
+       "high": 0.41520617909484003,
+       "static_margin_min": 0.11367768586149975,
+       "static_margin_max": 0.137719073135774
       }
      },
      {
       "id": "lateral",
-      "margin": 2.9889614059954606,
+      "margin": 3.2146960505714754,
       "passed": true,
       "detail": {
-       "cn_beta": 2.9889614059954606,
-       "cl_beta": 7.546065444487373,
-       "cn_beta_per_rad": 0.14944807029977303,
-       "cl_beta_per_rad": -0.37730327222436866
+       "cn_beta": 3.2146960505714754,
+       "cl_beta": 7.596416107584958,
+       "cn_beta_per_rad": 0.16073480252857378,
+       "cl_beta_per_rad": -0.37982080537924795
       }
      },
      {
       "id": "mass",
-      "margin": -0.3661558372734594,
-      "passed": false,
+      "margin": 0.32095151490412827,
+      "passed": true,
       "detail": {
-       "closure": -0.3661558372734594,
-       "component_sum_kg": 2.8080511142245426,
+       "closure": 0.32095151490412827,
+       "component_sum_kg": 1.395743298942748,
        "mtow_kg": 2.0554398243679013
       }
      },
      {
       "id": "power",
-      "margin": 0.09110562049308141,
+      "margin": 0.11715051791988461,
       "passed": true,
       "detail": {
-       "power": 0.09110562049308141,
+       "power": 0.11715051791988461,
        "thrust_to_weight": 0.9445133388422572,
-       "power_required_w": 145.71786089504852
+       "power_required_w": 141.5422307824235
       }
      },
      {
       "id": "energy",
-      "margin": 0.003928841444550594,
+      "margin": 0.040124243875591624,
       "passed": true,
       "detail": {
-       "energy": 0.003928841444550594,
-       "electric_power_w": 38.190368218510514,
+       "energy": 0.040124243875591624,
+       "electric_power_w": 36.86137723036856,
        "point": "P2"
       }
      },
      {
       "id": "structure",
-      "margin": 0.6292784698775093,
+      "margin": 0.3845775331984778,
       "passed": true,
       "detail": {
-       "stress": 0.7892896898367208,
-       "deflection": 0.6292784698775093
+       "stress": 0.6194120510697174,
+       "deflection": 0.3845775331984778
       }
      },
      {
       "id": "efficiency",
-      "margin": -0.24828182130364462,
+      "margin": -0.21228555306871225,
       "passed": false,
       "detail": {
-       "efficiency": -0.24828182130364462,
-       "cruise_ld": 8.243150845359942,
+       "efficiency": -0.21228555306871225,
+       "cruise_ld": 8.63787679098649,
        "baseline_ld": 13.707182889429683
       }
      },
@@ -2686,7 +2693,7 @@
       "passed": true,
       "detail": {
        "boxes": 0.0,
-       "spar": 0.0032240793432323825,
+       "spar": 0.3281467920161731,
        "prop_clearance": 1.2218475842015575,
        "shaft": 0.0
       }
@@ -2704,6 +2711,7 @@
      }
     ],
     "passable": true,
+    "mass_basis": "baseline",
     "bar": [
      "static",
      "trim",
@@ -2713,16 +2721,16 @@
      "fit",
      "payload_view"
     ],
-    "body_shift_m": -0.4252248058280231,
+    "body_shift_m": -0.2628698088421724,
     "fin_scale": 1.0,
-    "battery_shift_m": -0.1653146510430338,
-    "stack_shift_m": -8.28025200556959e-16,
+    "battery_shift_m": -0.006875200112216651,
+    "stack_shift_m": -3.96819476048871e-16,
     "shift_outcome": "on_target",
     "balance": "on_target",
     "tier1_body_shift_m": null,
     "fin_scale_capped": false,
     "added_fin": false,
-    "incidence_deg": -0.710273290593977,
+    "incidence_deg": -0.7406567750564782,
     "incidence_rule": "set",
     "notes": []
    },
@@ -2891,7 +2899,7 @@
    "report": {
     "tier": 1,
     "feasible": false,
-    "violation": 0.33284156907765095,
+    "violation": 0.2911613275511252,
     "checks": [
      {
       "id": "stall",
@@ -2909,79 +2917,79 @@
       "margin": 0.48276830838615087,
       "passed": true,
       "detail": {
-       "deflection": 0.8037260398223388,
+       "deflection": 0.7079087738998221,
        "cl": 0.48276830838615087,
        "pitch_control": "surface1"
       }
      },
      {
       "id": "static",
-      "margin": 0.3219209931898951,
-      "passed": true,
+      "margin": -0.20536119543581177,
+      "passed": false,
       "detail": {
-       "low": 0.3462357652458908,
-       "high": 0.3219209931898951,
-       "static_margin_min": 0.10193536478688363,
-       "static_margin_max": 0.15171185102151574
+       "low": 0.8770116873751216,
+       "high": -0.20536119543581177,
+       "static_margin_min": 0.18155175310626825,
+       "static_margin_max": 0.23080417931537178
       }
      },
      {
       "id": "lateral",
-      "margin": 0.9505682742991614,
+      "margin": 1.2522610130151581,
       "passed": true,
       "detail": {
-       "cn_beta": 0.9505682742991614,
-       "cl_beta": 8.322056503896823,
-       "cn_beta_per_rad": 0.04752841371495807,
-       "cl_beta_per_rad": -0.4161028251948412
+       "cn_beta": 1.2522610130151581,
+       "cl_beta": 8.389403969003801,
+       "cn_beta_per_rad": 0.06261305065075791,
+       "cl_beta_per_rad": -0.4194701984501901
       }
      },
      {
       "id": "mass",
-      "margin": -0.22378638719337993,
-      "passed": false,
+      "margin": 0.359655774692082,
+      "passed": true,
       "detail": {
-       "closure": -0.22378638719337993,
-       "component_sum_kg": 2.5154192767565893,
+       "closure": 0.359655774692082,
+       "component_sum_kg": 1.3161890220019068,
        "mtow_kg": 2.0554398243679013
       }
      },
      {
       "id": "power",
-      "margin": 0.13714404247220152,
+      "margin": 0.1512015864928211,
       "passed": true,
       "detail": {
-       "power": 0.13714404247220152,
+       "power": 0.1512015864928211,
        "thrust_to_weight": 0.9445133388422572,
-       "power_required_w": 138.33678282806736
+       "power_required_w": 136.08301683467002
       }
      },
      {
       "id": "energy",
-      "margin": 0.06826323859099093,
+      "margin": 0.08987472734159019,
       "passed": true,
       "detail": {
-       "energy": 0.06826323859099093,
-       "electric_power_w": 35.89041608369859,
+       "energy": 0.08987472734159019,
+       "electric_power_w": 35.17873307647892,
        "point": "P2"
       }
      },
      {
       "id": "structure",
-      "margin": 0.7725488623167878,
+      "margin": 0.264875502325435,
       "passed": true,
       "detail": {
-       "stress": 0.7899273450337386,
-       "deflection": 0.7725488623167878
+       "stress": 0.5247300603937876,
+       "deflection": 0.264875502325435
       }
      },
      {
       "id": "efficiency",
-      "margin": -0.10905518188427099,
+      "margin": -0.08580013211531347,
       "passed": false,
       "detail": {
-       "efficiency": -0.10905518188427099,
-       "cruise_ld": 9.76987485304157,
+       "efficiency": -0.08580013211531347,
+       "cruise_ld": 10.024883829270282,
        "baseline_ld": 13.707182889429683
       }
      },
@@ -2991,7 +2999,7 @@
       "passed": true,
       "detail": {
        "boxes": 0.0,
-       "spar": 0.036998372626075374,
+       "spar": 0.4814262466086791,
        "prop_clearance": 0.6823452649796987,
        "shaft": 0.0
       }
@@ -3008,7 +3016,8 @@
       }
      }
     ],
-    "passable": true,
+    "passable": false,
+    "mass_basis": "baseline",
     "bar": [
      "static",
      "trim",
@@ -3018,16 +3027,16 @@
      "fit",
      "payload_view"
     ],
-    "body_shift_m": -0.3025491359642878,
+    "body_shift_m": -0.09391121278043225,
     "fin_scale": 1.0,
     "battery_shift_m": 0.0,
     "stack_shift_m": 0.0,
     "shift_outcome": "on_target",
-    "balance": "clamped_in_band",
+    "balance": "out_of_band",
     "tier1_body_shift_m": null,
     "fin_scale_capped": false,
     "added_fin": false,
-    "incidence_deg": -1.1711346055894991,
+    "incidence_deg": -1.1372691190413748,
     "incidence_rule": "set",
     "notes": []
    },
@@ -3196,7 +3205,7 @@
    "report": {
     "tier": 1,
     "feasible": false,
-    "violation": 0.7305091344419508,
+    "violation": 0.34235988434269404,
     "checks": [
      {
       "id": "stall",
@@ -3214,79 +3223,79 @@
       "margin": 0.34746121398259355,
       "passed": true,
       "detail": {
-       "deflection": 0.8384225494757604,
+       "deflection": 0.7200862782461388,
        "cl": 0.34746121398259355,
        "pitch_control": "surface1"
       }
      },
      {
       "id": "static",
-      "margin": 0.39649987516449553,
+      "margin": 0.3867736100767686,
       "passed": true,
       "detail": {
-       "low": 0.39649987516449553,
-       "high": 0.5489558249190855,
-       "static_margin_min": 0.10947498127467434,
-       "static_margin_max": 0.11765662626213719
+       "low": 0.543113965036173,
+       "high": 0.3867736100767686,
+       "static_margin_min": 0.13146709475542598,
+       "static_margin_max": 0.14198395848848472
       }
      },
      {
       "id": "lateral",
-      "margin": 0.5956215304612386,
+      "margin": 0.6149469984405928,
       "passed": true,
       "detail": {
-       "cn_beta": 0.5956215304612386,
-       "cl_beta": 8.005594854290699,
-       "cn_beta_per_rad": 0.02978107652306193,
-       "cl_beta_per_rad": -0.400279742714535
+       "cn_beta": 0.6149469984405928,
+       "cl_beta": 8.02190726868405,
+       "cn_beta_per_rad": 0.030747349922029637,
+       "cl_beta_per_rad": -0.4010953634342025
       }
      },
      {
       "id": "mass",
-      "margin": -0.4032802422678557,
-      "passed": false,
+      "margin": 0.28782595332655875,
+      "passed": true,
       "detail": {
-       "closure": -0.4032802422678557,
-       "component_sum_kg": 2.8843580947059873,
+       "closure": 0.28782595332655875,
+       "component_sum_kg": 1.4638308974138357,
        "mtow_kg": 2.0554398243679013
       }
      },
      {
       "id": "power",
-      "margin": 0.0485600462549446,
+      "margin": 0.04403461818570076,
       "passed": true,
       "detail": {
-       "power": 0.0485600462549446,
+       "power": 0.04403461818570076,
        "thrust_to_weight": 0.9445133388422572,
-       "power_required_w": 152.53895057094257
+       "power_required_w": 153.2644866868578
       }
      },
      {
       "id": "energy",
-      "margin": -0.04528870648837315,
+      "margin": -0.05180364780480837,
       "passed": false,
       "detail": {
-       "energy": -0.04528870648837315,
-       "electric_power_w": 40.15916893464833,
+       "energy": -0.05180364780480837,
+       "electric_power_w": 40.43509767906959,
        "point": "P2"
       }
      },
      {
       "id": "structure",
-      "margin": 0.3946503975938157,
+      "margin": 0.34267367168402685,
       "passed": true,
       "detail": {
-       "stress": 0.6385014729577307,
-       "deflection": 0.3946503975938157
+       "stress": 0.6074623679807347,
+       "deflection": 0.34267367168402685
       }
      },
      {
       "id": "efficiency",
-      "margin": -0.2819401856857219,
+      "margin": -0.29055623653788565,
       "passed": false,
       "detail": {
-       "efficiency": -0.2819401856857219,
-       "cruise_ld": 7.874061760284583,
+       "efficiency": -0.29055623653788565,
+       "cruise_ld": 7.779580332432395,
        "baseline_ld": 13.707182889429683
       }
      },
@@ -3296,8 +3305,8 @@
       "passed": true,
       "detail": {
        "boxes": 0.0,
-       "spar": 0.08874541052143689,
-       "prop_clearance": 1.3078273864518193,
+       "spar": 0.11462334118238797,
+       "prop_clearance": 1.3235316983734042,
        "shaft": 0.0
       }
      },
@@ -3314,6 +3323,7 @@
      }
     ],
     "passable": true,
+    "mass_basis": "baseline",
     "bar": [
      "static",
      "trim",
@@ -3323,7 +3333,7 @@
      "fit",
      "payload_view"
     ],
-    "body_shift_m": -0.24825362542346688,
+    "body_shift_m": -0.3471352564622405,
     "fin_scale": 1.0,
     "battery_shift_m": 0.0,
     "stack_shift_m": 0.0,
@@ -3332,7 +3342,7 @@
     "tier1_body_shift_m": null,
     "fin_scale_capped": false,
     "added_fin": false,
-    "incidence_deg": 0.2206508696412519,
+    "incidence_deg": 0.0,
     "incidence_rule": "set",
     "notes": []
    },

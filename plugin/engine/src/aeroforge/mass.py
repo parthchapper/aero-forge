@@ -72,9 +72,7 @@ def _surface_items(s: Surface) -> list[MassItem]:
     wetted = area * (base + per_tc * s.tc)
     where = _vec(_on_centreline(centroid, s.mirrored))
     items = [
-        MassItem(
-            name=s.name, mass_kg=n * wetted * number("surface_areal_density_kg_m2"), xyz_m=where
-        )
+        MassItem(name=s.name, mass_kg=n * wetted * number("sheet_areal_density_kg_m2"), xyz_m=where)
     ]
     spar_pts = spar_points(s)
     length = spar_length_m(s)
@@ -102,16 +100,14 @@ def _smooth_wetted(b: Body) -> tuple[float, np.ndarray]:
 
 
 def _body_item(b: Body) -> MassItem:
-    """Shell mass of a body from its wetted area: for flat panels the exact sum of the faces times
-    sheet thickness times sheet density, centred on the area centroid (z follows the upsweep)."""
+    """Shell mass of a body: wetted area (for flat panels the exact sum of the faces, centred on
+    their area centroid, z following the upsweep) times the sheet's areal density."""
     if b.facets is not None:
         wetted, offset = surface_area_m2(b.facets), area_centroid_m(b.facets)
-        areal = number("faceted_panel_thickness_m") * number("faceted_panel_density_kg_m3")
     else:
         wetted, offset = _smooth_wetted(b)
-        areal = number("body_areal_density_kg_m2")
     centre = _on_centreline(np.asarray(b.nose_m) + offset, b.mirrored)
-    mass = _instances(b.mirrored) * wetted * areal
+    mass = _instances(b.mirrored) * wetted * number("sheet_areal_density_kg_m2")
     return MassItem(name=b.name, mass_kg=mass, xyz_m=_vec(centre))
 
 
@@ -151,8 +147,27 @@ def _propulsion_items(d: Design, req: Requirements) -> list[MassItem]:
     return items
 
 
-def mass_items(d: Design, req: Requirements, payload_mass_kg: float) -> tuple[MassItem, ...]:
-    """Every component mass of d (SPEC §8 `mass` list)."""
+def _drive_kg_per_w() -> float:
+    """Motor + ESC mass per watt of installed shaft power [kg/W]."""
+    return 1 / number("motor_specific_power_w_per_kg") + 1 / number("esc_specific_power_w_per_kg")
+
+
+def _own_mass_kg(d: Design, req: Requirements, payload_mass_kg: float) -> float:
+    """Own mass with motor and ESC sized at its own installed power (P1 audit A9): the drive is
+    c k M of M = rest + c k M, so M = rest / (1 - c k), c = W/kg installed, k = kg/W drive [kg]."""
+    items = mass_items(d, req, payload_mass_kg)
+    drive = sum(it.mass_kg for it in items if it.name.endswith("_drive"))
+    rest = total_mass_kg(items) - drive
+    return rest / (1 - number("installed_power_w_per_kg") * _drive_kg_per_w())
+
+
+def mass_items(
+    d: Design, req: Requirements, payload_mass_kg: float, basis: MassBasis = "baseline"
+) -> tuple[MassItem, ...]:
+    """Every component mass of d (SPEC §8 `mass` list); with basis "own" the motors and ESCs are
+    sized at the installed power of the design's own mass instead of the baseline MTOW's."""
+    if basis == "own":
+        req = req.model_copy(update={"mtow_kg": _own_mass_kg(d, req, payload_mass_kg)})
     items = [it for s in d.surfaces for it in _surface_items(s)]
     items += [_body_item(b) for b in d.bodies]
     items += _propulsion_items(d, req)
