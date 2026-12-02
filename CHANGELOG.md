@@ -889,6 +889,7 @@
 - Deviation (P2, plan "catalogue 6, 8, 10, 12, 16 mm"): sizing uses spar_tubes_m (stock 3-25 mm) from 6 mm up, so 14, 20, 25 mm stay available; the list is also the decoder's fit list (chord_floor_m), and trimming it to the plan's five would move wing snapping for reasons unrelated to mass.
 - Measured (pre-sizing): area-share load estimates n W S_i / S at decode are 0.5-2.7x the trimmed loads (canard_delta's foreplane 2.7x), so decode-time sizing would fail the structure check; hence sizing after the trim.
 - Mass breakdown (mass_report.py): report.md "Mass" section = sheet material + a table by part (wing and tail skins, body shells, spars, motors, ESCs, propellers, battery, servos, payload, avionics) at the report's mass basis, share of total, total vs baseline MTOW; motor and ESC split the drive item by their specific powers (report only, items unchanged); "wiring and connectors: not modelled" is shown, not hidden (no constant added: a value would be one more frozen change).
+- Frozen diff: Fix/p2_frozen_diff.md (decoder output unchanged, 41,001 + 1,073 decode values identical; derive, p1_ref and reference checks change; flips grouped by cause A9 / density / spar; refreeze proposal; gate table). Standard tier on de52010: 666 passed, 2 skipped, 5 failed (562 s), all 5 listed there for one batch approval. **Hard stop: waiting for the user's refreeze approval and the gate.**
 
 ## Rebuild            (exact commands from a fresh clone)
 - `git clone <repo> aero-forge` then `cd aero-forge`
