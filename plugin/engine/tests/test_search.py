@@ -1,5 +1,8 @@
 import functools
 import json
+import multiprocessing
+import multiprocessing.synchronize
+import os
 import shutil
 from dataclasses import replace
 from pathlib import Path
@@ -240,6 +243,37 @@ def test_same_seed_history_and_brief_give_identical_finalists(
         for k in range(2):
             folder = _folder(tmp_path / f"run{k}", sample_req)
             run_search(pool, folder, 5, SMALL_BUDGET, history, DEFAULT_R)
+            texts.append((folder / FINALISTS_FILE).read_bytes())
+    assert texts[0] == texts[1]
+
+
+def _burn(stop: multiprocessing.synchronize.Event) -> None:
+    while not stop.is_set():
+        sum(range(10_000))
+
+
+@pytest.mark.slow
+def test_same_seed_gives_identical_finalists_idle_and_under_cpu_load(
+    sample_req: Requirements, tmp_path: Path
+) -> None:
+    # P1: the candidate limit is CPU time, so a loaded host drops the same candidates
+    history = tmp_path / HISTORY_FILE
+    ctx = multiprocessing.get_context("spawn")
+    stop = ctx.Event()
+    texts = []
+    with worker_pool(POOL_WORKERS) as pool:
+        for k in range(2):
+            stop.clear()  # set by the previous run: the burners would exit at once
+            burners = [
+                ctx.Process(target=_burn, args=(stop,)) for _ in range(k * (os.cpu_count() or 1))
+            ]
+            for b in burners:
+                b.start()
+            folder = _folder(tmp_path / f"run{k}", sample_req)
+            run_search(pool, folder, 5, SMALL_BUDGET, history, DEFAULT_R)
+            stop.set()
+            for b in burners:
+                b.join()
             texts.append((folder / FINALISTS_FILE).read_bytes())
     assert texts[0] == texts[1]
 

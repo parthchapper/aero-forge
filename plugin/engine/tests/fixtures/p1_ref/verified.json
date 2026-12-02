@@ -1,0 +1,149 @@
+{
+ "finalists": [
+  {
+   "id": "f00",
+   "passable": false,
+   "feasible": false,
+   "novelty": 1.094882859430703,
+   "style": 0.8448336052438503,
+   "failed": [
+    "static",
+    "lateral",
+    "mass",
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f01",
+   "passable": true,
+   "feasible": false,
+   "novelty": 1.1541360512965981,
+   "style": 0.7235781502561686,
+   "failed": [
+    "mass"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f02",
+   "passable": true,
+   "feasible": false,
+   "novelty": 1.084327421350618,
+   "style": 0.7268292745500142,
+   "failed": [
+    "mass",
+    "energy",
+    "efficiency"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f03",
+   "passable": true,
+   "feasible": false,
+   "novelty": 0.8986331917261985,
+   "style": 0.9317707578632628,
+   "failed": [
+    "mass",
+    "energy",
+    "efficiency"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f04",
+   "passable": true,
+   "feasible": false,
+   "novelty": 1.1058937526338042,
+   "style": 0.6684334540260726,
+   "failed": [
+    "stall_order",
+    "mass",
+    "efficiency"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f05",
+   "passable": true,
+   "feasible": false,
+   "novelty": 1.0109666789582183,
+   "style": 0.8029482187267972,
+   "failed": [
+    "mass",
+    "efficiency"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f06",
+   "passable": false,
+   "feasible": false,
+   "novelty": 0.8473412828847687,
+   "style": 0.6196167353026522,
+   "failed": [
+    "lateral",
+    "mass",
+    "energy",
+    "efficiency"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f07",
+   "passable": true,
+   "feasible": false,
+   "novelty": 0.9205465672574445,
+   "style": 0.7229286080215251,
+   "failed": [
+    "mass",
+    "efficiency"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f08",
+   "passable": false,
+   "feasible": false,
+   "novelty": 0.8345619545794773,
+   "style": 0.8690858419626876,
+   "failed": [
+    "lateral",
+    "mass",
+    "efficiency"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f09",
+   "passable": true,
+   "feasible": false,
+   "novelty": 0.9571875451837599,
+   "style": 0.6161628911676292,
+   "failed": [
+    "mass",
+    "efficiency"
+   ],
+   "reason": null
+  }
+ ],
+ "passing": [
+  "f01",
+  "f02",
+  "f03"
+ ],
+ "order": [
+  "f01",
+  "f02",
+  "f03"
+ ],
+ "preferred": [
+  "f01",
+  "f02",
+  "f03"
+ ],
+ "fallback": false
+}

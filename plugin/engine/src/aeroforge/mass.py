@@ -1,6 +1,7 @@
 """Component masses with positions, total mass and CG range (SPEC §8 `mass`)."""
 
 from itertools import pairwise
+from typing import Literal
 
 import numpy as np
 
@@ -112,6 +113,19 @@ def _body_item(b: Body) -> MassItem:
     centre = _on_centreline(np.asarray(b.nose_m) + offset, b.mirrored)
     mass = _instances(b.mirrored) * wetted * areal
     return MassItem(name=b.name, mass_kg=mass, xyz_m=_vec(centre))
+
+
+MassBasis = Literal["baseline", "own"]
+
+
+def flight_requirements(
+    req: Requirements, items: tuple[MassItem, ...], basis: MassBasis
+) -> Requirements:
+    """Requirements the checks fly at: the baseline MTOW, or with basis "own" the component sum
+    (P1; only mtow_kg changes, so flight_state and installed_power_w follow it) [kg]."""
+    if basis == "baseline":
+        return req
+    return req.model_copy(update={"mtow_kg": total_mass_kg(items)})
 
 
 def installed_power_w(req: Requirements) -> float:

@@ -230,7 +230,9 @@ knob_accept_other_failures_max: {r0: 2, r1: 12, unit: count, source: "user, nove
 knob_rank_novelty_weight: {r0: 0.2, r1: 1.0, a0: 0.2, a1: 1.0, unit: "-", source: "user, novelty plan step 7: weight on novelty vs style in the finalist ranking (read by step 8)"}
 search_winners: {value: 3, unit: count, source: "SPEC §9: first 3 passing tier 2 are built"}
 search_workers: {value: 16, unit: count, source: "worker processes (probe on this 22-thread host: 16 -> 4.4 /s, 22 -> 4.0 /s, 11 -> 3.9 /s)"}
-candidate_timeout_s: {value: 120.0, unit: s, source: "U3 audit ASSUMED: wall-clock limit of one candidate (decode, checks) in a search worker; a decode takes 1-10 s, a tier-2 check under 60 s; a candidate over the limit is dropped with a reason"}
+candidate_timeout_s: {value: 120.0, unit: s, source: "U3 audit ASSUMED, P1: process CPU-time limit of one candidate (decode, checks) in a search worker; a decode takes 1-10 s, a tier-2 check under 60 s; a candidate over the limit is dropped with a reason"}
+candidate_wall_factor: {value: 3.0, unit: "-", source: "P1 (Fix/plan2.md): wall-clock safety limit of a candidate = this x candidate_timeout_s (catches a task blocked without using CPU)"}
+candidate_poll_s: {value: 0.05, unit: s, source: "assumed: how often run_limited reads the CPU clock while a task runs (a finished task returns at once)"}  # assumed
 # step 5: internals (SPEC §10) and deliverables (SPEC §11)
 joiner_length_m: {value: 0.08, unit: m, source: "assumed spar joiner rod length (40 mm each side of the joint)"}
 hinge_marker_d_m: {value: 0.002, unit: m, source: "assumed hinge-line marker rod diameter (capped to hinge_fill_frac of the local thickness)"}

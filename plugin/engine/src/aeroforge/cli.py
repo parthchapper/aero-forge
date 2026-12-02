@@ -80,8 +80,14 @@ def _parser() -> argparse.ArgumentParser:
     check = sub.add_parser(
         "check", help="design.yaml (+ brief.yaml, requirements.json) -> check.json"
     )
-    check.add_argument("design", type=Path)
+    check.add_argument("design", type=Path, help="design.yaml, or a design dir (checks its pick)")
     check.add_argument("--tier", type=int, choices=(1, 2), default=2, help="aero fidelity tier")
+    check.add_argument(
+        "--mass-basis",
+        choices=("baseline", "own"),
+        default="baseline",
+        help="weight of the flight checks: baseline MTOW, or own = sum of component masses",
+    )
     _search_parsers(sub)
     _deliver_parsers(sub)
     return parser
@@ -141,7 +147,7 @@ def _run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
     if args.cmd == "check":
         from aeroforge.physics_cli import check_cmd
 
-        return check_cmd(args.design, args.tier)
+        return check_cmd(args.design, args.tier, args.mass_basis)
     if args.cmd in ("search", "verify", "demo"):
         return _search_run(args)
     if args.cmd in ("build", "render", "report"):

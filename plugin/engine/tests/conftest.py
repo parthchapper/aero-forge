@@ -73,7 +73,11 @@ SMOKE_MODULES = frozenset(
 
 
 # tests of a smoke module that need an install or a subprocess search: standard tier
-NOT_SMOKE = ("installed_archive", "migrates_the_history_it_is_given")
+NOT_SMOKE = (
+    "installed_archive",
+    "migrates_the_history_it_is_given",
+    "slowed_by_host_load",  # P1 audit: 3 busy processes per core
+)
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
