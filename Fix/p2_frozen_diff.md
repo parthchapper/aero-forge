@@ -4,6 +4,18 @@ Branch p2-wip. Old = main 8e18b6d (`Fix/p2_frozen_before.json`). New = p2-wip ti
 
 ## Summary
 
+**Impact on the search's passable bar (read this first).**
+- Under the baseline basis, 6 of the 10 p1_ref finalists now fail a passable-bar check (all 10 passed before):
+  - static: f01 (−0.04), f04, f05, f08
+  - lateral: f00, f06
+  - **f01, the gate pick, no longer qualifies** (static −0.04, too stable).
+- On 150 random genomes under the test brief (frozen p1_ref requirements, seed 7):
+  - passable 11 → 4 of 150
+  - mass closes 8 → 149 of 150
+- Bar failures, main vs P2: lateral 98 → 98, static 82 → 88, structure 58 → 62, trim 42 → 48, fit 23 → 22, stall 5 → 5. Borderline designs tip over.
+- The P1 search found 46 qualifying candidates at budget 700, and about a third as many should qualify now. Not measured with a search: test_search slow runs after the refreeze.
+- No spar is undersized. All 80 failing wing structure checks in that sample sit at the largest tube that fits (1.0 behaviour).
+
 - **Decoder output is unchanged.** All 41,001 frozen decode values (44 references x 2 requirement sets x 2 baselines, random20) and the 4 winners' decodes are identical. Mass and spar sizing act in `prepare` (balance), not in `decode`.
 - **Requirements (derive) change.** Sample brief: MTOW 3.194 -> 1.615 kg (-49 %), battery 70.7 -> 39.6 Wh (-44 %), minimum lifting area 0.567 -> 0.293 m2, baseline cruise L/D 14.6 -> 11.7 (tier 1). The stub requirements are unchanged.
 - **Checks change.** p1_ref: 220 of 492 values (both bases). References on the sample brief: 430 of 880 margins.
@@ -33,7 +45,17 @@ Branch p2-wip. Old = main 8e18b6d (`Fix/p2_frozen_before.json`). New = p2-wip ti
   - On net, no structure failure is new relative to main.
 - prepare time per design: 0.314 s, was 0.313 s. Search speed is unchanged.
 
-Every remaining static and lateral failure is a box-position or tail-volume problem on a lighter airframe. P3 refine searches exactly those genes.
+What limits the balance (checked in balance.py):
+- Each box slides only as far as it still fits inside its host body, with the gap to the next box (\`_reach\` / \`_fits\`).
+- On f01, f04 and f05 the body shift is also \`capped\`.
+- Before P2 the same finalists slid 0 m too (outcome \`clamped_in_band\`). What changed is that the clamped CG no longer lands in the static band once the airframe is 3–4x lighter.
+- P3 refine's box-position gene has the same fit limit, so it may not help. Its tier-2 tail-volume scale (0.8–1.3), wing area and span move the neutral point instead, and are the likelier repair. This is not guaranteed.
+
+Structure failures on the 44 references now (plan test "structure still passes on all 44, or failures listed"):
+- flying_wing_winglets −0.293 (was −0.291)
+- sailplane −0.682 (was −0.698)
+- None among the p1_ref finalists.
+- Both failed on main too, and both are at their largest fitting tube.
 
 ## Refreeze proposal (one batch)
 
