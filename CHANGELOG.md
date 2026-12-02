@@ -319,6 +319,7 @@
 - (P1) `verify` and `search` stay on mass basis "baseline" in P1; only `check --mass-basis own` and the `mass_basis` argument fly at own mass. Reason: stall is on the passable bar, so own-mass verify before refine (P3) would reject finalists. P3 moves refine and verify to "own". Asked the user at the P1 gate.
 - (P1) No brief field marks a loiter mission and `cruise_speed_ms` is required, so with "own" energy is always sized at P3; "baseline" keeps P2 for endurance (1.0). The plan test "own mass = baseline mass gives identical results" therefore covers every check except energy.
 - (P1) With "own", installed power = installed_power_w_per_kg x own mass for the power check only; motor and ESC masses stay sized from the baseline installed power (no mass loop).
+- (P1 gate, user, 2026-12-02) Accepted A5 as range missions only: endurance briefs size energy at different points per basis (P2 under "baseline", P3 under "own"), by design. A7-A9 deferred as Known issues; A9 (motor / ESC mass at baseline power) to be picked up in P2.
 
 ## Known issues       (issue — impact — suggested fix)
 - (P1 audit A2) A timed-out candidate thread is stopped with SystemExit at its next Python bytecode; a thread inside one long C call (OCC, BLAS) keeps using the worker's CPU until that call returns, so later candidates in that worker reach the CPU limit sooner — not seen (0 timeouts in the P1 reference) — respawn the worker after a timeout if it shows.
@@ -858,7 +859,7 @@
 - (U9) OPEN, 1.1: faceted bodies 68% over bomb cap; body-size prior only partly fixes it (57 % of all evaluations still rejected on the 80 m/s stand-in brief at alienness 0.5).
 
 ## Plan 2              (Fix/plan2.md, steps P1-P12; one entry per step)
-### [P1] Own-mass check mode (branch p1-wip from main 3bfb73b) - built; user gate waiting
+### [P1] Own-mass check mode (branch p1-wip from main 3bfb73b) - gate passed (user, 2026-12-02), merged into main
 - Decision A: A1, the `mass_basis` switch ("baseline" | "own"), chosen by the user in chat (not unattended).
 - Plan: (1) test brief `tests/fixtures/missions/p1_coastline.yaml` + reference search/verify (budget 700, seed 7, r 0.5) frozen to `tests/fixtures/p1_ref/`; (2) candidate timeout on process CPU time, wall safety 3x; (3) `mass_basis` argument through the final aero (flight_state weight) and power (installed power, T/W) of the checks, default "baseline" everywhere; (4) "own": weight = component sum, installed power = installed_power_w_per_kg x own mass, energy at P3; `check D --mass-basis`, report.md names the basis; (5) tests, then the user gate (check own vs baseline on p1_ref).
 - Machine setup: fresh clone at main 3bfb73b into Documents/Projects/aero-forge; `setup_env.py --dev` reinstalled the editable venv onto this clone; smoke 188 passed, 1 skipped (32 s). Fix/plan2.md was not in the repo: copied in from the user's bundle.
