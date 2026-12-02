@@ -229,7 +229,8 @@ def _tier2(best1: Trial, ev: Evaluate) -> list[Trial]:
 
 
 def refine_one(genome: np.ndarray, ev: Evaluate) -> Outcome:
-    """Size search, then the shape search when the size search did not repair (statuses: P3)."""
+    """Size search, then the shape search when the size search did not repair (statuses: P3);
+    a CANNOT REPAIR finalist keeps its start point."""
     t1 = search(size_coords(genome), (genome, 1.0), None, int(number("refine_tier1_evals")), ev)
     before, best1, t2 = t1[0], _best(t1), []
     status, kept = REPAIRED, best1
@@ -242,6 +243,7 @@ def refine_one(genome: np.ndarray, ev: Evaluate) -> Outcome:
         else:
             fewer = len(failing(best1.result.report)) < len(failing(before.result.report))
             status = PARTIAL if fewer else CANNOT
+            kept = best1 if fewer else before  # no fewer failures: report the finalist as it was
     every = t1 + t2[1:]
     clamped = sum(1 for t in every if t.result.report is not None and t.result.balance != ON_TARGET)
     return Outcome(status, kept, before, len(every), clamped)
