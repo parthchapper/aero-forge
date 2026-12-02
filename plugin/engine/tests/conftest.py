@@ -54,6 +54,7 @@ SMOKE_MODULES = frozenset(
     {
         "test_alienness",
         "test_brief",
+        "test_spar",
         "test_candidate_timeout",
         "test_conflicts",
         "test_controls",

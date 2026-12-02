@@ -15312,3 +15312,19 @@ U6 gate search a09 (alienness 0.9, seed 7, budget 700, 14 workers): done, 2607 s
 - 13:34:59 PASSED tests/test_vec3.py::test_cross3_is_bit_identical_to_np_cross[shape3] (0.0 s)
 - 13:34:59 PASSED tests/test_vec3.py::test_cross3_broadcasts_like_np_cross (0.0 s)
 - 13:34:59 PASSED tests/test_vec3.py::test_next_row_is_np_roll_by_minus_one (0.0 s)
+
+## run 2026-12-02 13:52:47: pytest -q --tb=short tests/test_spar.py
+- 13:52:47 PASSED tests/test_spar.py::test_spar_diameter_never_shrinks_as_the_load_grows (0.0 s)
+- 13:52:47 PASSED tests/test_spar.py::test_the_chosen_tube_passes_and_the_next_smaller_stock_tube_fails (0.0 s)
+- 13:52:47 PASSED tests/test_spar.py::test_a_load_no_fitting_tube_carries_keeps_the_largest_fitting_tube (0.0 s)
+- 13:52:47 PASSED tests/test_spar.py::test_a_fit_under_the_floor_is_kept (0.0 s)
+- 13:52:52 PASSED tests/test_spar.py::test_prepared_wings_carry_a_sized_spar_and_fins_the_floor[conventional] (4.3 s)
+- 13:52:52 FAILED tests/test_spar.py::test_prepared_wings_carry_a_sized_spar_and_fins_the_floor[canard_delta] (0.5 s)
+
+## run 2026-12-02 13:53:08: pytest -q --tb=short tests/test_spar.py
+- 13:53:08 PASSED tests/test_spar.py::test_spar_diameter_never_shrinks_as_the_load_grows (0.0 s)
+- 13:53:08 PASSED tests/test_spar.py::test_the_chosen_tube_passes_and_the_next_smaller_stock_tube_fails (0.0 s)
+- 13:53:08 PASSED tests/test_spar.py::test_a_load_no_fitting_tube_carries_keeps_the_largest_fitting_tube (0.0 s)
+- 13:53:08 PASSED tests/test_spar.py::test_a_fit_under_the_floor_is_kept (0.0 s)
+- 13:53:12 PASSED tests/test_spar.py::test_sized_wings_pass_the_structure_check_and_fins_carry_the_floor[conventional] (4.2 s)
+- 13:53:12 PASSED tests/test_spar.py::test_sized_wings_pass_the_structure_check_and_fins_carry_the_floor[canard_delta] (0.5 s)

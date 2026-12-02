@@ -19,6 +19,7 @@ root_z_usable_frac: {value: 0.9, unit: "-", source: "assumed share of host half-
 spar_chord_frac: {value: 0.30, unit: "-", source: "NACA 4-digit maximum thickness station (x/c = 0.3)"}
 spar_skin_thickness_m: {value: 0.0005, unit: m, source: "assumed 0.5 mm composite/foam skin"}
 spar_tubes_m: {value: [[0.003, 0.002], [0.004, 0.003], [0.005, 0.004], [0.006, 0.004], [0.008, 0.006], [0.010, 0.008], [0.012, 0.010], [0.014, 0.012], [0.016, 0.014], [0.020, 0.018], [0.025, 0.022]], unit: m, source: "common stock carbon tube [OD, ID]"}
+spar_min_od_m: {value: 0.006, unit: m, source: "assumed (plan2 P2): smallest tube load sizing may pick, the plan catalogue's 6 mm, for handling and landing loads the structure check does not model; fins (no load model) get it. spar_tubes_m stays the full stock list so wing snapping (chord_floor_m) is unchanged"}
 tc_max: {value: 0.20, unit: "-", source: "assumed upper bound when thickening for a spar"}
 tc_step: {value: 0.01, unit: "-", source: "thickening increment"}
 taper_step: {value: 0.05, unit: "-", source: "surface0 tip-chord increase when no tube fits at tc_max"}
