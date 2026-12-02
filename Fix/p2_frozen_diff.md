@@ -46,9 +46,9 @@ Branch p2-wip. Old = main 8e18b6d (`Fix/p2_frozen_before.json`). New = p2-wip ti
 - prepare time per design: 0.314 s, was 0.313 s. Search speed is unchanged.
 
 What limits the balance (checked in balance.py):
-- Each box slides only as far as it still fits inside its host body, with the gap to the next box (\`_reach\` / \`_fits\`).
-- On f01, f04 and f05 the body shift is also \`capped\`.
-- Before P2 the same finalists slid 0 m too (outcome \`clamped_in_band\`). What changed is that the clamped CG no longer lands in the static band once the airframe is 3–4x lighter.
+- Each box slides only as far as it still fits inside its host body, with the gap to the next box (`_reach` / `_fits`).
+- On f01, f04 and f05 the body shift is also `capped`.
+- Before P2 the same finalists slid 0 m too (outcome `clamped_in_band`). What changed is that the clamped CG no longer lands in the static band once the airframe is 3–4x lighter.
 - P3 refine's box-position gene has the same fit limit, so it may not help. Its tier-2 tail-volume scale (0.8–1.3), wing area and span move the neutral point instead, and are the likelier repair. This is not guaranteed.
 
 Structure failures on the 44 references now (plan test "structure still passes on all 44, or failures listed"):
