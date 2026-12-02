@@ -92,7 +92,7 @@ At the frozen p1_ref requirements, basis "own" (report.md table):
 spars: surface0 12/10 mm, surface1 8/6 mm, surface2 6/4 mm
 
 
-Line by line against 1.0 (same requirements, baseline basis):
+Line by line against 1.0 (same requirements, **baseline basis**, so motors and ESCs are sized at 150 W/kg x 2.055 kg = 308.3 W in both columns; at the own basis above, A9 sizes them at 189.4 W, giving motors 0.063 + ESCs 0.013 = 0.076 kg):
 
 | part | 1.0 (main) kg | P2 kg |
 |---|---|---|
