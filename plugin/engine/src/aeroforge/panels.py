@@ -16,7 +16,7 @@ from aeroforge.facet_wing import wing_polyhedron
 from aeroforge.models import Body, Design, Polyhedron, Surface
 from aeroforge.panels_layout import pack_shelves
 
-CSV_HEADER = "id,part,count,area_m2,edge_lengths_m,neighbour_ids,bevel_deg"
+CSV_HEADER = "id,part,count,area_m2,edge_lengths_m,neighbour_ids,bevel_deg,mass_kg"
 PANELS_DIR, CSV_FILE, SVG_FILE = "panels", "panels.csv", "panels.svg"
 MM = 1000.0
 
@@ -90,13 +90,18 @@ def design_panels(design: Design) -> list[Panel]:
 
 def panels_csv(panels: list[Panel]) -> str:
     """panels.csv text: one row per physical sheet; list columns are `;`-joined in edge order
-    (edge i runs from corner i to corner i + 1)."""
+    (edge i runs from corner i to corner i + 1); mass_kg is one sheet at the sheet material's
+    areal density, the value mass.py uses."""
+    density = number("sheet_areal_density_kg_m2")
     rows = [CSV_HEADER]
     for p in panels:
         lengths = ";".join(f"{x:.6f}" for x in p.edge_lengths_m)
         bevels = ";".join(f"{x:.3f}" for x in p.bevel_deg)
         neighbours = ";".join(p.neighbour_ids)
-        rows.append(f"{p.id},{p.part},{p.count},{p.area_m2:.9f},{lengths},{neighbours},{bevels}")
+        mass = p.area_m2 * density
+        rows.append(
+            f"{p.id},{p.part},{p.count},{p.area_m2:.9f},{lengths},{neighbours},{bevels},{mass:.9f}"
+        )
     return "\n".join(rows) + "\n"
 
 

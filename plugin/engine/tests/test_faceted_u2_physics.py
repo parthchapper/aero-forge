@@ -27,7 +27,7 @@ from aeroforge.layout import host_end
 from aeroforge.mass import _body_item, mass_items
 from aeroforge.mesh import solid_volume_m3
 from aeroforge.models import Body, Design, Polyhedron, Requirements
-from aeroforge.panels import body_panels, flat_outline_mm
+from aeroforge.panels import body_panels, flat_outline_mm, panels_csv
 from aeroforge.style import _body_points, _body_terms
 
 CAD_BODIES = 12
@@ -73,16 +73,18 @@ def test_box_body_skin_mass_is_area_times_thickness_times_density_by_hand() -> N
     area = 0.28
     assert q.surface_area_m2(_box_body().facets) == pytest.approx(area)  # type: ignore[arg-type]
     item = _body_item(_box_body())
-    assert item.mass_kg == pytest.approx(area * 0.004 * 200.0)  # 0.224 kg
-    assert item.mass_kg == pytest.approx(0.224)
+    density = number("sheet_areal_density_kg_m2")
+    assert item.mass_kg == pytest.approx(area * density)
     assert item.xyz_m == pytest.approx((1.2, 0.0, 0.3))  # the box's own centre
-    assert _body_item(_box_body(mirrored=True)).mass_kg == pytest.approx(2 * 0.224)
+    assert _body_item(_box_body(mirrored=True)).mass_kg == pytest.approx(2 * area * density)
 
 
-def test_a_faceted_body_weighs_what_a_smooth_one_of_equal_wetted_area_weighs() -> None:
-    assert number("faceted_panel_thickness_m") * number("faceted_panel_density_kg_m3") == (
-        pytest.approx(number("body_areal_density_kg_m2"))
-    )
+def test_box_body_mass_is_area_times_sheet_density_in_the_mass_model_and_the_cut_list() -> None:
+    area, density = 0.28, number("sheet_areal_density_kg_m2")
+    rows = [r.split(",") for r in panels_csv(body_panels(_box_body())).splitlines()[1:]]
+    cut_list_kg = sum(int(r[2]) * float(r[-1]) for r in rows)
+    assert cut_list_kg == pytest.approx(area * density, rel=1e-6)
+    assert _body_item(_box_body()).mass_kg == pytest.approx(area * density)
 
 
 def _upswept_design(req: Requirements, upsweep_deg: float) -> tuple[Design, Body]:

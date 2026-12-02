@@ -72,9 +72,7 @@ def _surface_items(s: Surface) -> list[MassItem]:
     wetted = area * (base + per_tc * s.tc)
     where = _vec(_on_centreline(centroid, s.mirrored))
     items = [
-        MassItem(
-            name=s.name, mass_kg=n * wetted * number("surface_areal_density_kg_m2"), xyz_m=where
-        )
+        MassItem(name=s.name, mass_kg=n * wetted * number("sheet_areal_density_kg_m2"), xyz_m=where)
     ]
     spar_pts = spar_points(s)
     length = spar_length_m(s)
@@ -102,16 +100,14 @@ def _smooth_wetted(b: Body) -> tuple[float, np.ndarray]:
 
 
 def _body_item(b: Body) -> MassItem:
-    """Shell mass of a body from its wetted area: for flat panels the exact sum of the faces times
-    sheet thickness times sheet density, centred on the area centroid (z follows the upsweep)."""
+    """Shell mass of a body: wetted area (for flat panels the exact sum of the faces, centred on
+    their area centroid, z following the upsweep) times the sheet's areal density."""
     if b.facets is not None:
         wetted, offset = surface_area_m2(b.facets), area_centroid_m(b.facets)
-        areal = number("faceted_panel_thickness_m") * number("faceted_panel_density_kg_m3")
     else:
         wetted, offset = _smooth_wetted(b)
-        areal = number("body_areal_density_kg_m2")
     centre = _on_centreline(np.asarray(b.nose_m) + offset, b.mirrored)
-    mass = _instances(b.mirrored) * wetted * areal
+    mass = _instances(b.mirrored) * wetted * number("sheet_areal_density_kg_m2")
     return MassItem(name=b.name, mass_kg=mass, xyz_m=_vec(centre))
 
 

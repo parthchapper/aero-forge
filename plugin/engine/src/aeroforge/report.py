@@ -9,6 +9,7 @@ from aeroforge.constants import constant, load_table
 from aeroforge.edge_report import edge_rows
 from aeroforge.fit_report import fit_rows
 from aeroforge.flyable import looks_only_banner
+from aeroforge.mass_report import material_row
 from aeroforge.models import Brief, Design, Requirements
 
 ASSUMED_TABLES = ("constants", "checks")
@@ -209,6 +210,9 @@ def report_md(
         *[f"- note: {n}" for n in report.notes],
         "",
         *(["## Looks and mission fit", *looks, ""] if looks else []),
+        "## Mass",
+        material_row(),
+        "",
         "## Decoder notes (controls the decoder dropped or moved)",
         *decoder_note_rows(design),
         "",
