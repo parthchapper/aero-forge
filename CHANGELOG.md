@@ -877,6 +877,12 @@
 - Energy split on f01 (tier 2, for the gate): baseline weight P2 +0.278 / P3 -0.259; own weight P2 +0.130 / P3 -0.303. The P2 -> P3 switch costs about 0.54 of margin, the extra 0.335 kg only 0.04-0.15.
 - Audit tests (after the fixes, 2fba717): smoke 191 passed, 1 skipped (the load test moved to the standard tier); standard 660 passed, 2 skipped (9 min 36 s); slow one file at a time: test_search 5 passed, 1 skipped (pre-existing reason; 45 min 32 s, the idle-vs-load test now really runs under 1 burner per core), test_physics_cli 2, test_deliver 20 -> PASS. Gate summary now names the checked finalist (f01) and gives installed power 308.3 W baseline / 358.5 W own, battery 35.9 Wh.
 
+### [P2] Mass model consistency (branch p2-wip from main 8e18b6d) - in progress
+- Decision A: A1 (named sheet material for one skin areal density, catalogue spar sized by load), chosen by the user in chat (not unattended).
+- Plan: (1) snapshot every frozen value to Fix/p2_frozen_before.json (Fix/p2_frozen.py); (2) A9: under "own", motor and ESC sized at own-mass installed power (closed form); (3) one skin areal density from a named sheet material, read by mass.py and panels.csv, material in report.md; (4) spar = smallest catalogue tube passing the structure check at SF 1.5 on the design's P5/P6 loads; (5) mass breakdown table in report.md, then Fix/p2_frozen_diff.md and stop for the batch refreeze approval and the user gate.
+- Machine setup: already set up (venv is the editable install of this clone, Python 3.11.15); smoke 191 passed, 1 skipped (33 s).
+- Snapshot: Fix/p2_frozen_before.json written by the main code (8e18b6d), 37 s; spot-checked equal to every baseline_0.3 / baseline_pre_step10 fixture, the stub requirements and all p1_ref baseline margins.
+
 ## Rebuild            (exact commands from a fresh clone)
 - `git clone <repo> aero-forge` then `cd aero-forge`
 - `python plugin/scripts/setup_env.py --dev` (any Python ≥ 3.8; finds or installs 3.11 via uv; creates ~/.aero-forge/venv)
