@@ -137,7 +137,7 @@ def diff_md(before: dict[str, Any], after: dict[str, Any]) -> str:
     _flat(after, "", fb)
     lines = ["# P2 frozen-value diff", ""]
     for group in before:
-        keys = sorted(k for k in fa.keys() | fb.keys() if k.split(".")[0] == group)
+        keys = sorted(k for k in fa.keys() | fb.keys() if k.startswith(f"{group}."))
         rows = [k for k in keys if _changed(fa.get(k), fb.get(k))]
         lines += [f"## {group}: {len(rows)} of {len(keys)} values changed", ""]
         if rows:
@@ -147,7 +147,7 @@ def diff_md(before: dict[str, Any], after: dict[str, Any]) -> str:
             pct = ""
             if isinstance(a, float | int) and isinstance(b, float | int) and a:
                 pct = f"{100 * (b - a) / abs(a):+.1f}"
-            lines.append(f"| {k.split('.', 1)[-1]} | {a} | {b} | {pct} |")
+            lines.append(f"| {k[len(group) + 1 :]} | {a} | {b} | {pct} |")
         lines.append("")
     return "\n".join(lines)
 

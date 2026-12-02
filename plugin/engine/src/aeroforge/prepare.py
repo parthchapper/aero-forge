@@ -379,7 +379,7 @@ def prepared_aero(
 ) -> tuple[tuple[MassItem, ...], AeroResult]:
     """Masses and aero of a prepared design (tier 1 re-uses its samples), flown at the weight of
     mass_basis."""
-    items = mass_items(p.design, req, payload_mass_kg)
+    items = mass_items(p.design, req, payload_mass_kg, mass_basis)
     cgs = cg_range(items)
     req = flight_requirements(req, items, mass_basis)
     if tier == 1:

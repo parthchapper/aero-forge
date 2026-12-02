@@ -112,8 +112,10 @@ def _basis_summary(d: Design, req: Requirements, payload_kg: float, basis: MassB
     run, the installed power at each basis, and the battery (the same for both)."""
     from aeroforge.mass import flight_requirements, installed_power_w, mass_items
 
-    items = mass_items(d, req, payload_kg)
-    fly = {k: flight_requirements(req, items, k) for k in ("baseline", "own")}
+    fly = {
+        k: flight_requirements(req, mass_items(d, req, payload_kg, k), k)
+        for k in ("baseline", "own")
+    }
     return {
         "flight_mass_kg": round(fly[basis].mtow_kg, 4),
         "installed_power_w": {k: round(installed_power_w(r), 1) for k, r in fly.items()},

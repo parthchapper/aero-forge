@@ -15075,3 +15075,16 @@ U6 gate search a09 (alienness 0.9, seed 7, budget 700, 14 workers): done, 2607 s
 - 13:16:26 PASSED tests/test_vec3.py::test_cross3_is_bit_identical_to_np_cross[shape3] (0.0 s)
 - 13:16:26 PASSED tests/test_vec3.py::test_cross3_broadcasts_like_np_cross (0.0 s)
 - 13:16:26 PASSED tests/test_vec3.py::test_next_row_is_np_roll_by_minus_one (0.0 s)
+
+## run 2026-12-02 13:28:42: pytest -q -x --tb=short tests/test_mass_basis.py
+- 13:28:46 PASSED tests/test_mass_basis.py::test_the_baseline_basis_flies_at_the_requirements_themselves (0.0 s)
+- 13:28:58 PASSED tests/test_mass_basis.py::test_baseline_checks_are_byte_identical_to_the_frozen_search_reports (12.8 s)
+- 13:28:59 PASSED tests/test_mass_basis.py::test_own_mass_lowers_stall_power_and_energy_margins_on_the_pick (0.3 s)
+- 13:28:59 PASSED tests/test_mass_basis.py::test_own_mass_equal_to_baseline_gives_identical_checks_except_energy (0.0 s)
+- 13:28:59 PASSED tests/test_mass_basis.py::test_own_mass_equal_to_baseline_gives_identical_checks_on_a_range_mission (0.1 s)
+- 13:28:59 PASSED tests/test_mass_basis.py::test_energy_at_cruise_needs_at_least_the_loiter_energy_on_the_test_brief (0.0 s)
+- 13:28:59 PASSED tests/test_mass_basis.py::test_report_md_states_the_basis_of_each_check (0.0 s)
+- 13:29:04 PASSED tests/test_mass_basis.py::test_check_on_a_design_dir_keeps_the_delivered_check_json (4.7 s)
+- 13:29:04 PASSED tests/test_mass_basis.py::test_check_on_a_design_dir_checks_the_critics_pick_and_reports_both_bases (0.0 s)
+- 13:29:04 PASSED tests/test_mass_basis.py::test_own_basis_sizes_motor_and_esc_at_the_own_mass_installed_power (0.0 s)
+- 13:29:04 PASSED tests/test_mass_basis.py::test_own_basis_changes_only_the_drive_items (0.0 s)

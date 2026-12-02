@@ -8,6 +8,7 @@ import pytest
 
 from aeroforge.brief import load_brief
 from aeroforge.checks import CheckReport, evaluate, run_checks
+from aeroforge.constants import number
 from aeroforge.mass import flight_requirements, mass_items, total_mass_kg
 from aeroforge.models import Brief, Design, Requirements
 from aeroforge.prepare import prepare_tier2
@@ -160,3 +161,26 @@ def test_check_on_a_design_dir_checks_the_critics_pick_and_reports_both_bases(
         summary["flight_mass_kg"]
         > json.loads((P1_REF / "requirements.json").read_text())["mtow_kg"]
     )
+
+
+def _drive_kg(items: tuple) -> float:
+    return sum(it.mass_kg for it in items if it.name.endswith("_drive"))
+
+
+def test_own_basis_sizes_motor_and_esc_at_the_own_mass_installed_power(
+    pick_design: Design, brief: Brief, req: Requirements
+) -> None:
+    own = mass_items(pick_design, req, brief.payload_mass_kg, "own")
+    power_w = number("installed_power_w_per_kg") * total_mass_kg(own)
+    per_w = 1 / number("motor_specific_power_w_per_kg") + 1 / number("esc_specific_power_w_per_kg")
+    assert _drive_kg(own) == pytest.approx(power_w * per_w, rel=1e-12)
+
+
+def test_own_basis_changes_only_the_drive_items(
+    pick_design: Design, brief: Brief, req: Requirements
+) -> None:
+    base = mass_items(pick_design, req, brief.payload_mass_kg)
+    own = mass_items(pick_design, req, brief.payload_mass_kg, "own")
+    assert [it for it in base if not it.name.endswith("_drive")] == [
+        it for it in own if not it.name.endswith("_drive")
+    ]

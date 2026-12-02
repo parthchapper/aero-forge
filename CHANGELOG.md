@@ -325,7 +325,7 @@
 - (P1 audit A2) A timed-out candidate thread is stopped with SystemExit at its next Python bytecode; a thread inside one long C call (OCC, BLAS) keeps using the worker's CPU until that call returns, so later candidates in that worker reach the CPU limit sooner — not seen (0 timeouts in the P1 reference) — respawn the worker after a timeout if it shows.
 - (P1 audit A7) `cli._parser` is 61 lines (rule: 50; 55 on main before P1) — none at run time — split the `check` parser out with the next CLI change.
 - (P1 audit A8) `check D` takes the first of build's critique-aware order without building CAD; build skips a finalist whose CAD fails — check could name a design that was not delivered (the summary's `finalist` shows which) — read the delivered id from the design dir once build records it.
-- (P1) Under mass basis "own" the motor and ESC masses are still sized at the baseline installed power — about 0.02 kg low on the P1 pick — iterate the motor size with own mass in refine (P3) if it matters.
+- (RESOLVED in P2, A9: own-mass drive sizing) (P1) Under mass basis "own" the motor and ESC masses are still sized at the baseline installed power — about 0.02 kg low on the P1 pick — iterate the motor size with own mass in refine (P3) if it matters.
 - user, U5: 8% accepted for the flat-panel upsweep drop (#52); target was 5%.
 - (U5) OPEN: flat-panel upsweep drop is 8.0 % (target < 5 %), see the U5 entry; smooth 49.7 % is the frozen rule. Fix idea: also shift the body anchor or let the box fit lengthen the tail.
 - (U5) OPEN: a faceted search with pods is very slow (700 evaluations plus 2,000 centroid decodes took over 2 h on 14 workers, 35 candidates timed out at 120 s); the 10-finalist gate was not run end to end. Speed-up belongs to U9 (pod fit, `prop_end_family`).
@@ -882,6 +882,7 @@
 - Plan: (1) snapshot every frozen value to Fix/p2_frozen_before.json (Fix/p2_frozen.py); (2) A9: under "own", motor and ESC sized at own-mass installed power (closed form); (3) one skin areal density from a named sheet material, read by mass.py and panels.csv, material in report.md; (4) spar = smallest catalogue tube passing the structure check at SF 1.5 on the design's P5/P6 loads; (5) mass breakdown table in report.md, then Fix/p2_frozen_diff.md and stop for the batch refreeze approval and the user gate.
 - Machine setup: already set up (venv is the editable install of this clone, Python 3.11.15); smoke 191 passed, 1 skipped (33 s).
 - Snapshot: Fix/p2_frozen_before.json written by the main code (8e18b6d), 37 s; spot-checked equal to every baseline_0.3 / baseline_pre_step10 fixture, the stub requirements and all p1_ref baseline margins.
+- A9 (P1 audit, deferred): `mass_items(..., basis="own")` sizes motor and ESC at installed_power_w_per_kg x own mass, solved in closed form M = rest / (1 - c k), c = 150 W/kg, k = 1/3000 + 1/15000 kg/W (c k = 0.06); prepared_aero and the check summary use it. Snapshot diff: 95 of 492 p1_ref values change, all at basis "own" (mass margins -6.4 %, static / lateral move with the heavier drive at the motor mount); every baseline value unchanged.
 
 ## Rebuild            (exact commands from a fresh clone)
 - `git clone <repo> aero-forge` then `cd aero-forge`

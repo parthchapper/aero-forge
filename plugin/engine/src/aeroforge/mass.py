@@ -151,8 +151,27 @@ def _propulsion_items(d: Design, req: Requirements) -> list[MassItem]:
     return items
 
 
-def mass_items(d: Design, req: Requirements, payload_mass_kg: float) -> tuple[MassItem, ...]:
-    """Every component mass of d (SPEC §8 `mass` list)."""
+def _drive_kg_per_w() -> float:
+    """Motor + ESC mass per watt of installed shaft power [kg/W]."""
+    return 1 / number("motor_specific_power_w_per_kg") + 1 / number("esc_specific_power_w_per_kg")
+
+
+def _own_mass_kg(d: Design, req: Requirements, payload_mass_kg: float) -> float:
+    """Own mass with motor and ESC sized at its own installed power (P1 audit A9): the drive is
+    c k M of M = rest + c k M, so M = rest / (1 - c k), c = W/kg installed, k = kg/W drive [kg]."""
+    items = mass_items(d, req, payload_mass_kg)
+    drive = sum(it.mass_kg for it in items if it.name.endswith("_drive"))
+    rest = total_mass_kg(items) - drive
+    return rest / (1 - number("installed_power_w_per_kg") * _drive_kg_per_w())
+
+
+def mass_items(
+    d: Design, req: Requirements, payload_mass_kg: float, basis: MassBasis = "baseline"
+) -> tuple[MassItem, ...]:
+    """Every component mass of d (SPEC §8 `mass` list); with basis "own" the motors and ESCs are
+    sized at the installed power of the design's own mass instead of the baseline MTOW's."""
+    if basis == "own":
+        req = req.model_copy(update={"mtow_kg": _own_mass_kg(d, req, payload_mass_kg)})
     items = [it for s in d.surfaces for it in _surface_items(s)]
     items += [_body_item(b) for b in d.bodies]
     items += _propulsion_items(d, req)
