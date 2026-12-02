@@ -44,6 +44,7 @@ from aeroforge.physics_cli import (
 )
 from aeroforge.project import project
 from aeroforge.reference import reference_genome, reference_names
+from aeroforge.refined_file import read_refined, verify_refined
 from aeroforge.resolve import ResolvedControls, controls_payload, resolve_controls
 from aeroforge.search import BatchFn, Run, Scored, SearchResult, search
 
@@ -332,14 +333,18 @@ def accepted(rows: list[dict], max_other: int, limit: int) -> list[str]:
 def run_verify(
     pool: ProcessPoolExecutor, folder: Path, history: Path
 ) -> tuple[dict[str, object], dict[str, tuple[Candidate, Design | None]]]:
-    """Tier 2 on every finalist (ordered); check.json per finalist; accepted ones kept."""
+    """Tier 2 on every finalist (ordered; refined ones at own mass); check.json per finalist;
+    accepted ones kept."""
     b, req = load_folder(folder)
     payload_in = json.loads((folder / FINALISTS_FILE).read_text(encoding="utf-8"))
-    finalists = payload_in["finalists"]
     r = payload_randomness(payload_in, folder / FINALISTS_FILE)
-    genomes = np.array([f["genome"] for f in finalists]).reshape(len(finalists), -1)
-    fn = functools.partial(verify_candidate, brief=b, req=req)
-    checked = list(pool.map(fn, genomes, chunksize=1))
+    finalists = read_refined(folder)  # P3: refined genomes and batteries at own mass, when present
+    if finalists is None:
+        finalists = payload_in["finalists"]
+        genomes = np.array([f["genome"] for f in finalists]).reshape(len(finalists), -1)
+        checked = list(pool.map(functools.partial(verify_candidate, brief=b, req=req), genomes))
+    else:
+        checked = list(pool.map(functools.partial(verify_refined, brief=b, req=req), finalists))
     names = reference_names()
     refs = np.array([decoded_desc(reference_genome(n), req) for n in names])
     known = np.vstack([refs, read_history(history)])

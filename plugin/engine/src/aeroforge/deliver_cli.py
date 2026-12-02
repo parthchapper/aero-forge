@@ -37,6 +37,8 @@ from aeroforge.physics_cli import (
     write_design,
 )
 from aeroforge.reference import reference_genome, reference_names
+from aeroforge.refine_cli import any_repaired, refine_rows
+from aeroforge.refined_file import entry_req, read_refined
 from aeroforge.render import render_png
 from aeroforge.report import Novelty, report_md
 from aeroforge.resolve import bounds_of
@@ -105,7 +107,8 @@ def _adopt(folder: Path, fid: str, design: Design) -> None:
     write_design(folder / DESIGN_FILE, design)
     shutil.copyfile(folder / FINALISTS_DIR / fid / CHECK_FILE, folder / CHECK_FILE)
     payload = _read_json(folder / FINALISTS_FILE)
-    entry = next(f for f in payload["finalists"] if f["id"] == fid)
+    rows = read_refined(folder) or payload["finalists"]  # P3: the refined genome and battery
+    entry = next(f for f in rows if f["id"] == fid)
     report = _read_json(folder / CHECK_FILE)
     adjust = {
         "body_shift_m": report["body_shift_m"],
@@ -120,6 +123,7 @@ def _adopt(folder: Path, fid: str, design: Design) -> None:
         "genome": entry["genome"],
         "adjust": adjust,
         "controls": payload.get("controls", []),
+        **({"battery_wh": entry["battery_wh"]} if "battery_wh" in entry else {}),
     }
     write_json(folder / GENOME_FILE, genome)
 
@@ -228,10 +232,11 @@ def _history_ids(path: Path) -> list[str]:
     return [str(r.get("id")) for r in history_rows(path)]
 
 
-def plain_desc(genome: np.ndarray, folder: Path) -> np.ndarray:
-    """Descriptor of the plain decoded genome under the dir's requirements, decoded inside the
-    brief's control bounds (the same space the search scored it in)."""
+def plain_desc(genome: np.ndarray, folder: Path, gen: dict | None = None) -> np.ndarray:
+    """Descriptor of the plain decoded genome under the dir's requirements (with refine's battery
+    from genome.json `gen`), decoded inside the brief's control bounds (the search's space)."""
     b, req = load_folder(folder)
+    req = entry_req(req, gen or {})
     x = decoded_desc(genome, req, bounds_of(b))
     if x is None:
         raise SpecError(f"{folder / GENOME_FILE}: genome does not decode")
@@ -239,11 +244,15 @@ def plain_desc(genome: np.ndarray, folder: Path) -> np.ndarray:
 
 
 def design_novelty(
-    genome: np.ndarray, folder: Path, history: Path, own_id: str | None = None
+    genome: np.ndarray,
+    folder: Path,
+    history: Path,
+    own_id: str | None = None,
+    gen: dict | None = None,
 ) -> Novelty:
     """Distance of the genome's desc to every reference and past design except own_id's."""
     _, req = load_folder(folder)
-    x = plain_desc(genome, folder)
+    x = plain_desc(genome, folder, gen)
     names = reference_names()
     refs = np.array([decoded_desc(reference_genome(n), req) for n in names])
     d_ref = np.linalg.norm(refs - x, axis=1)
@@ -292,13 +301,14 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
     b, req = load_folder(folder)
     design = load_design(folder / DESIGN_FILE)
     gen = _read_json(folder / GENOME_FILE)
+    req = entry_req(req, gen)  # P3: the battery refine chose
     try:
         report = CheckReport.model_validate_json((folder / CHECK_FILE).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise SpecError(f"{folder / CHECK_FILE}: {exc}") from exc
     glb_path = _glb_path(folder)
     genome = np.array(gen["genome"], dtype=float)
-    novelty = design_novelty(genome, folder, history, folder.name)
+    novelty = design_novelty(genome, folder, history, folder.name, gen)
     name = str(gen.get("finalist") or folder.name)
     text = report_md(
         b,
@@ -314,14 +324,16 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
         if (folder / FINALISTS_FILE).is_file()
         else None,
         looks_rows(b, design, name, _critique_of(folder)),
+        refine_rows(folder, name),
+        any_repaired(folder),
     )
     (folder / REPORT_FILE).write_text(text, encoding="utf-8", newline="\n")
     names = [m.name for m in read_glb(glb_path)]
     table = part_table(design, hardpoints(design, req.recovery), names)
-    banner = looks_only_banner(report)
+    banner = looks_only_banner(report, any_repaired(folder))
     page = viewer_html(f"aero-forge {folder.name} ({name})", glb_path.read_bytes(), table, banner)
     (folder / VIEWER_FILE).write_text(page, encoding="utf-8", newline="\n")
-    appended = _deliver(folder, b, int(gen["seed"]), plain_desc(genome, folder), history)
+    appended = _deliver(folder, b, int(gen["seed"]), plain_desc(genome, folder, gen), history)
     return {
         "cmd": "report",
         "feasible": report.feasible,
