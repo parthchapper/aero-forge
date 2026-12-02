@@ -17,7 +17,7 @@ The mission-to-controls procedure (brief, controls, checks, what to show) is `${
   A failure's JSON has `message` (one plain line) and `fix` (one thing to try): tell the user both,
   in your own words, instead of pasting the raw `error`.
 - Read only JSON summaries and small JSON files. Never open STEP, GLB, STL or meshes.
-- `search` and `verify` take minutes to tens of minutes: run them with `run_in_background` and
+- `search`, `refine` and `verify` take minutes to tens of minutes: run them with `run_in_background` and
   `timeout: 7200000` (the background default stops them at 10 min), then wait for the
   completion notice. Give every other engine call `timeout: 600000`.
 
@@ -45,7 +45,9 @@ Use when the plugin behaves like an old version (a stale copy is cached by versi
 3. `PY -m aeroforge search D`, in the background. It reads the brief's `seed` and `randomness`;
    with no `seed` it draws a fresh one. Add `--seed S` or `--randomness R` only when the user
    asked for that value in this request. The JSON reports the `seed` and `randomness` used.
-4. `PY -m aeroforge verify D`, in the background.
+4. `PY -m aeroforge refine D`, in the background (repairs the finalists at their own mass;
+   writes `D/refined.json` and `D/refine.md`, never edits finalists.json).
+   `PY -m aeroforge verify D`, in the background after it (it checks the refined finalists).
 5. Read `D/verified.json`: top 3 = the first 3 of `preferred` (finalists that pass every check
    first, then the accepted ones, best first; `fallback` is true when none was accepted).
    For each id F: `PY -m aeroforge build D --finalist F`, then `PY -m aeroforge render D
@@ -62,7 +64,9 @@ Use when the plugin behaves like an old version (a stale copy is cached by versi
    `PY -m aeroforge report D`. A build exit 1 lists missing or uncontained internals: report it.
 8. Reply: the absolute path of `D/viewer.html`, then a 5-line summary from the JSON you have:
    (1) picked finalist + the critic's reason; (2) MTOW and battery (derive JSON);
-   (3) failed checks of the pick (verify JSON `failed`, "all PASS" if none);
+   (3) failed checks of the pick (verify JSON `failed`, "all PASS" if none) and its refine
+       status (refine JSON `status`; efficiency is never repaired, say "not repaired: efficiency"
+       when it fails);
    (4) nearest reference and nearest past design with distances (report JSON);
    (5) warnings: fallback, CAD errors, missing internals — or "no warnings". If the report JSON
    has a `looks_only` text, start the whole reply with it (report.md and viewer.html start with it).
