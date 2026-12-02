@@ -47,6 +47,8 @@ EXPECTED = {
 VERDICT = {
     "m01_farmland_boot.yaml": (False, "stall"),
     "m04_impossible_500ms.yaml": (False, "power"),
+    # user, P2: the lighter sheet baseline (0.875 kg) installs 131 W; 100 m/s needs 10.1 x
+    "m11_coastline_dash.yaml": (False, "power"),
 }
 
 
@@ -148,9 +150,16 @@ def test_plan_flags_what_cannot_be_built_and_decodes_the_rest(name: str) -> None
 
 
 @pytest.mark.slow
-def test_the_coastline_dash_brief_is_flagged_before_any_run_with_power_and_fixes() -> None:
-    out, code = plan_cmd(MISSIONS / "m11_coastline_dash.yaml", 0, None)
-    assert code == 0 and out["feasible"] is True and out["mtow_kg"] == pytest.approx(1.26, abs=0.01)
+def test_the_coastline_dash_brief_is_flagged_before_any_run_with_power_and_fixes(
+    tmp_path: Path,
+) -> None:
+    # user, P2: 100 m/s is now over the 10 x limit; 95 m/s (8.8 x) keeps the warning path
+    text = (MISSIONS / "m11_coastline_dash.yaml").read_text(encoding="utf-8")
+    brief = tmp_path / "m11_dash95.yaml"
+    brief.write_text(text.replace("dash_speed_ms: 100", "dash_speed_ms: 95"), encoding="utf-8")
+    out, code = plan_cmd(brief, 0, None)
+    assert code == 0 and out["feasible"] is True
+    assert out["mtow_kg"] == pytest.approx(0.875, abs=0.01)
     (warning,) = out["warnings"]
-    assert "at the 100 m/s dash" in warning and "W is installed at 1.26 kg MTOW" in warning
+    assert "at the 95 m/s dash" in warning and "W is installed at 0.87 kg MTOW" in warning
     assert all(f"({i})" in warning for i in (1, 2, 3))

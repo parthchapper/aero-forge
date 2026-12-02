@@ -1497,9 +1497,9 @@ For information: re-deriving the test brief with P2 gives MTOW 0.951 kg and batt
 ### winners_decoded: 0 of 1073 values changed
 
 
-## Extra frozen expectation found after the refreeze (slow tier, NOT in the approved batch)
+## Extra frozen expectation found after the refreeze (slow tier; approved by the user as part of the batch, option a)
 
-Found by `pytest -m slow tests/test_plan_u8.py` (2 failed, 9 passed) after commit f974568. Not changed: waiting for the user.
+Found by `pytest -m slow tests/test_plan_u8.py` (2 failed, 9 passed) after commit f974568. Approved (user, P2, option a): m11 is an infeasible example (VERDICT power, exit 1); the warning-path test runs a copy of m11 at a 95 m/s dash (1151 W needed, 131 W installed at 0.875 kg MTOW, 8.8 x).
 
 | value | 1.0 / main | P2 | cause |
 |---|---|---|---|
