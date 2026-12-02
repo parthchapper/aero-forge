@@ -15333,3 +15333,14 @@ U6 gate search a09 (alienness 0.9, seed 7, budget 700, 14 workers): done, 2607 s
 - 13:54:42 PASSED tests/test_mass_report.py::test_the_breakdown_parts_add_up_to_the_component_total[conventional] (4.3 s)
 - 13:54:43 PASSED tests/test_mass_report.py::test_the_breakdown_parts_add_up_to_the_component_total[twin_boom_twin_engine] (0.8 s)
 - 13:54:43 PASSED tests/test_mass_report.py::test_the_mass_section_names_the_material_and_the_unmodelled_wiring (0.1 s)
+
+## run 2026-12-02 14:00:29: pytest -q --tb=short tests/test_spar.py tests/test_mass_report.py
+- 14:00:29 PASSED tests/test_spar.py::test_spar_diameter_never_shrinks_as_the_load_grows (0.0 s)
+- 14:00:29 PASSED tests/test_spar.py::test_the_chosen_tube_passes_and_the_next_smaller_stock_tube_fails (0.0 s)
+- 14:00:29 PASSED tests/test_spar.py::test_a_load_no_fitting_tube_carries_keeps_the_largest_fitting_tube (0.0 s)
+- 14:00:29 PASSED tests/test_spar.py::test_a_fit_under_the_floor_is_kept (0.0 s)
+- 14:00:33 PASSED tests/test_spar.py::test_sized_wings_pass_the_structure_check_and_fins_carry_the_floor[conventional] (4.3 s)
+- 14:00:34 PASSED tests/test_spar.py::test_sized_wings_pass_the_structure_check_and_fins_carry_the_floor[canard_delta] (0.5 s)
+- 14:00:34 PASSED tests/test_mass_report.py::test_the_breakdown_parts_add_up_to_the_component_total[conventional] (0.1 s)
+- 14:00:34 PASSED tests/test_mass_report.py::test_the_breakdown_parts_add_up_to_the_component_total[twin_boom_twin_engine] (0.8 s)
+- 14:00:35 PASSED tests/test_mass_report.py::test_the_mass_section_names_the_material_and_the_unmodelled_wiring (0.1 s)

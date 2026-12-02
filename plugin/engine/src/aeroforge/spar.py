@@ -6,9 +6,12 @@ from collections.abc import Sequence
 import numpy as np
 
 from aeroforge.aero import Trim
+from aeroforge.balance import Balance, balance
 from aeroforge.constants import constant, number
-from aeroforge.mass import spar_length_m
-from aeroforge.models import Design, Spar, Surface
+from aeroforge.mass import cg_range, mass_items, spar_length_m
+from aeroforge.models import Design, Requirements, Spar, Surface
+from aeroforge.style import wing_surfaces
+from aeroforge.trim import SampleFn, evaluate
 
 STRUCTURE_POINTS = ("P5", "P6")
 
@@ -34,13 +37,13 @@ def side_loads_n(d: Design, trims: Sequence[Trim], s: Surface) -> list[float]:
     return [abs(t.surface_lift_n[i]) / half for t in trims if t.point in STRUCTURE_POINTS]
 
 
-def smallest_tube(side_n: Sequence[float], span_m: float, fit: Spar) -> Spar:
-    """Smallest stock tube from spar_min_od_m up to the largest that fits (fit) passing both
-    margins at every load; fit itself when none passes or fit is under the floor."""
+def smallest_tube(side_n: Sequence[float], span_m: float, fit: Spar, min_od_m: float = 0.0) -> Spar:
+    """Smallest stock tube from spar_min_od_m (and min_od_m) up to the largest that fits (fit)
+    passing both margins at every load; fit itself when none passes or fit is under the floor."""
     tubes = constant("constants", "spar_tubes_m")
     if not isinstance(tubes, list):
         raise TypeError("spar_tubes_m must be a list")
-    floor = number("spar_min_od_m")
+    floor = max(number("spar_min_od_m"), min_od_m)
     for od, i_d in sorted((float(o), float(i)) for o, i in tubes):
         if od < floor or od > fit.od_m:
             continue
@@ -49,12 +52,36 @@ def smallest_tube(side_n: Sequence[float], span_m: float, fit: Spar) -> Spar:
     return fit
 
 
-def sized_spars(d: Design, trims: Sequence[Trim], wings: Sequence[Surface]) -> Design:
-    """d with every surface's spar sized: wings at their trimmed loads, other surfaces (fins, no
-    load model) at the catalogue floor."""
-    names = {s.name for s in wings}
+def sized_spars(
+    d: Design, trims: Sequence[Trim], fits: Design, keep: Design | None = None
+) -> Design:
+    """d with every surface's spar sized up to its fit in fits: wings at their trimmed loads,
+    other surfaces (fins, no load model) at the floor; never below keep's tube when given."""
+    names = {s.name for s in wing_surfaces(d)}
     out = []
-    for s in d.surfaces:
+    for k, (s, fit) in enumerate(zip(d.surfaces, fits.surfaces, strict=True)):
         loads = side_loads_n(d, trims, s) if s.name in names else [0.0]
-        out.append(s.model_copy(update={"spar": smallest_tube(loads, spar_length_m(s), s.spar)}))
+        least = 0.0 if keep is None else keep.surfaces[k].spar.od_m
+        tube = smallest_tube(loads, spar_length_m(s), fit.spar, least)
+        out.append(s.model_copy(update={"spar": tube}))
     return d.model_copy(update={"surfaces": tuple(out)})
+
+
+def size_and_rebalance(
+    bal: Balance, req: Requirements, payload_mass_kg: float, sampler: SampleFn
+) -> tuple[Balance, np.ndarray]:
+    """Spars sized at the balanced design's trimmed P5/P6 loads, the boxes slid again for the
+    changed structure on the same samples (outer mould unchanged); repeated, tubes only growing
+    after the first round, until no tube changes (spar_size_rounds at most). Returns the
+    balance and the summed (battery, stack) slides [m]."""
+    fits, keep, slides = bal.design, None, np.zeros(2)
+    for _ in range(int(number("spar_size_rounds"))):
+        d, sm = bal.design, bal.samples
+        cgs = cg_range(mass_items(d, req, payload_mass_kg))
+        new = sized_spars(d, evaluate(d, req, cgs, lambda *_, sm=sm: sm, 1).trims, fits, keep)
+        if keep is not None and new == d:
+            break
+        bal = balance(new, req, payload_mass_kg, sampler, sm)
+        slides += (bal.battery_shift_m, bal.stack_shift_m)
+        keep = bal.design
+    return bal, slides

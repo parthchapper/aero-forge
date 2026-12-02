@@ -23,7 +23,7 @@ from aeroforge.constants import number, numbers
 from aeroforge.genome import decode
 from aeroforge.mass import MassBasis, MassItem, cg_range, flight_requirements, mass_items
 from aeroforge.models import Adjust, ControlSurface, Design, Requirements, Surface
-from aeroforge.spar import sized_spars
+from aeroforge.spar import size_and_rebalance
 from aeroforge.style import panels, wing_surfaces
 from aeroforge.tier2 import tier2, vlm_samples
 from aeroforge.trim import AeroResult, SampleFn, evaluate, lateral, slopes, trim_point
@@ -281,10 +281,7 @@ def _finish(
     smallest measured deflection is kept (zero incidence included), so a diverging or
     untrimmable step never replaces a better one."""
     d = build(genome, req, adjust.model_copy(update={"incidence_deg": 0.0}), payload_mass_kg)
-    sm = _samples(d, req, payload_mass_kg, sampler)
-    cgs = cg_range(mass_items(d, req, payload_mass_kg))
-    d = sized_spars(d, evaluate(d, req, cgs, lambda *_: sm, 1).trims, wing_surfaces(d))
-    bal = balance(d, req, payload_mass_kg, sampler, sm)
+    bal = balance(d, req, payload_mass_kg, sampler, _samples(d, req, payload_mass_kg, sampler))
     rule = _incidence_rule(bal.design, bal.samples.pitch_control)
     rounds: list[tuple[float, float, Balance, np.ndarray]] = []
     slides, incidence = np.array([bal.battery_shift_m, bal.stack_shift_m]), 0.0
@@ -305,6 +302,8 @@ def _finish(
         )
         slides = np.add(slides, (bal.battery_shift_m, bal.stack_shift_m))
     _, incidence, bal, slides = min(rounds, key=lambda r: r[0])
+    bal, resized = size_and_rebalance(bal, req, payload_mass_kg, sampler)
+    slides = np.add(slides, resized)
     final = adjust.model_copy(update={"incidence_deg": incidence})
     shift_outcome, capped = outcomes
     return Prepared(
