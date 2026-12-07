@@ -1,7 +1,11 @@
 """A candidate that does not finish is dropped with a reason; it never hangs a search worker
 (U3 audit: one slow decode kept the slow suite waiting for hours)."""
 
+import os
+import subprocess
+import sys
 import threading
+import time
 
 import numpy as np
 import pytest
@@ -36,3 +40,47 @@ def test_a_timed_out_candidate_carries_a_reason(monkeypatch: pytest.MonkeyPatch)
     c = candidate.evaluate_candidate(np.zeros(3), None, None, 1)  # type: ignore[arg-type]
     stop.set()
     assert c.report is None and c.reason is not None and "timed out" in c.reason
+
+
+def _burn(cpu_s: float) -> float:
+    """Busy loop that uses cpu_s seconds of process CPU time."""
+    start = time.process_time()
+    x = 0.0
+    while time.process_time() - start < cpu_s:
+        x += 1.0
+    return x
+
+
+def test_a_cpu_hungry_task_over_the_cpu_limit_is_dropped_before_the_wall_limit() -> None:
+    t0 = time.monotonic()
+    assert run_limited(lambda: _burn(5.0) and 1, 0.4, lambda: -1) == -1
+    assert time.monotonic() - t0 < 1.2  # CPU limit 0.4 s, wall safety limit 3 x 0.4 s
+
+
+def test_waiting_without_cpu_is_not_a_timeout_until_the_wall_safety_limit() -> None:
+    """P1: the limit is CPU time. A task that sleeps 0.6 s (limit 0.5 s) still finishes; one that
+    sleeps past 3 x the limit is dropped by the wall-clock safety net."""
+    assert run_limited(lambda: (time.sleep(0.6), 7)[1], 0.5, lambda: -1) == 7
+    stop = threading.Event()
+    assert run_limited(lambda: 1 if stop.wait(30) else 2, 0.2, lambda: -1) == -1
+    stop.set()
+
+
+def test_a_candidate_is_not_dropped_because_the_machine_is_busy() -> None:
+    """The old wall-clock limit dropped a task that needs 0.4 CPU s with a 1.0 s limit once the
+    machine ran 2 busy processes per core; the CPU-time limit keeps it."""
+    hog = "import time\nt=time.time()\nwhile time.time()-t<6: pass\n"
+    procs = [
+        subprocess.Popen([sys.executable, "-I", "-c", hog])
+        for _ in range(2 * (os.cpu_count() or 2))
+    ]
+    try:
+        time.sleep(0.3)
+        t0 = time.monotonic()
+        assert run_limited(lambda: _burn(0.4) and 9, 1.0, lambda: -1) == 9
+        slowed = time.monotonic() - t0
+    finally:
+        for proc in procs:
+            proc.kill()
+            proc.wait()
+    assert slowed >= 0.4  # it did run, under load

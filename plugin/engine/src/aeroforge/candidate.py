@@ -5,6 +5,7 @@ A failure becomes a result with a reason; it never raises into the search loop (
 import faulthandler
 import sys
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TypeVar
@@ -122,8 +123,14 @@ def _checked(
     return Candidate(g, x, style, report, adjust, None, fit=fit_unit(brief, design)), design
 
 
+POLL_S = 0.25  # how often a waiting worker looks at the CPU clock (a finished task returns at once)
+
+
 def run_limited(work: Callable[[], _T], limit_s: float, on_timeout: Callable[[], _T]) -> _T:
-    """work() in a daemon thread; on_timeout() when it has not finished after limit_s seconds.
+    """work() in a daemon thread; on_timeout() when it has used more than limit_s seconds of
+    process CPU time (P1: CPU time, not wall-clock, so a machine under load drops the same
+    candidates as an idle one) or, as a safety net, candidate_wall_factor x limit_s of wall time.
+    A spawned worker runs one candidate at a time, so its process CPU time is the candidate's.
     The stuck thread cannot be killed: it is left running (the worker's other tasks go on, at
     a lower speed) and its stack goes to stderr."""
     box: list[tuple[bool, _T | BaseException]] = []
@@ -134,9 +141,15 @@ def run_limited(work: Callable[[], _T], limit_s: float, on_timeout: Callable[[],
         except BaseException as exc:  # handed to the caller's thread
             box.append((False, exc))
 
+    wall_limit_s = limit_s * number("candidate_wall_factor")
+    cpu0, wall0 = time.process_time(), time.monotonic()
     thread = threading.Thread(target=target, daemon=True)
     thread.start()
-    thread.join(limit_s)
+    while thread.is_alive():
+        thread.join(min(POLL_S, limit_s / 4))
+        if time.process_time() - cpu0 > limit_s or time.monotonic() - wall0 > wall_limit_s:
+            break
+    thread.join(0)
     if not box:
         faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
         return on_timeout()
@@ -148,7 +161,8 @@ def run_limited(work: Callable[[], _T], limit_s: float, on_timeout: Callable[[],
 
 
 def _timed_out(genome: np.ndarray) -> Candidate:
-    """The candidate of a genome that took over candidate_timeout_s (dropped, reason says so)."""
+    """The candidate of a genome that took over candidate_timeout_s CPU seconds (dropped, with a
+    reason)."""
     limit = number("candidate_timeout_s")
     g = tuple(float(v) for v in genome)
     sys.stderr.write(f"candidate timed out after {limit:g} s, genome {list(g)}\n")
@@ -157,7 +171,7 @@ def _timed_out(genome: np.ndarray) -> Candidate:
 
 def evaluate_candidate(genome: np.ndarray, brief: Brief, req: Requirements, tier: int) -> Candidate:
     """Descriptor of the decoded genome, then the prepared design's checks and style score
-    (a candidate over candidate_timeout_s is dropped with a reason)."""
+    (a candidate over candidate_timeout_s CPU seconds is dropped with a reason)."""
     return run_limited(
         lambda: _checked(genome, brief, req, tier)[0],
         number("candidate_timeout_s"),
