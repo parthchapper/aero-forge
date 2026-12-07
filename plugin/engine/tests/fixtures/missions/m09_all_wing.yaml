@@ -1,0 +1,12 @@
+# mission: "All wing, no body, no tail, carrying 0.2 kg for 20 minutes."
+payload_mass_kg: 0.2                # asked
+payload_box_m: [0.08, 0.06, 0.03]   # asked
+span_max_m: 1.4                     # asked
+cruise_speed_ms: 16                 # asked
+endurance_min: 20
+launch: hand                        # asked
+controls:
+  body_on: "off"                    # from: "no body"
+  box_layout: wing_root             # from: "all wing"
+  layout: flying_wing               # from: "no tail"
+  fin_policy: none                  # from: "no tail"

@@ -1,0 +1,17 @@
+# Mission-fit rules (U7, SPEC §7): what a design should look like for the job in the brief.
+# Every threshold is ASSUMED (user taste and rule of thumb, no marks yet); each rule scores
+# good (1), ok (0.5) or poor (0) and names its reason in report.md. Entries: value, unit, source.
+long_endurance_min: {value: 45, unit: min, source: "assumed: an endurance mission at or above this is a loiter job"}
+long_range_km: {value: 20, unit: km, source: "assumed: a range mission at or above this is a loiter job"}
+fast_cruise_ms: {value: 28, unit: m/s, source: "assumed: cruise at or above this is a speed job"}
+loiter_ar_good: {value: 9.0, unit: "-", source: "assumed: main-wing aspect ratio that looks like a loiterer (sailplane-like)"}
+loiter_ar_ok: {value: 6.0, unit: "-", source: "assumed: lowest main-wing aspect ratio that is still acceptable for a loiter job"}
+fast_ar_good: {value: 7.0, unit: "-", source: "assumed: a speed job looks stubby at or below this aspect ratio"}
+fast_ar_ok: {value: 10.0, unit: "-", source: "assumed: above this aspect ratio a speed job looks like a glider"}
+fast_fineness_good: {value: 6.0, unit: "-", source: "assumed: centre-body fineness (length / equivalent diameter) of a slender fast body"}
+fast_fineness_ok: {value: 4.0, unit: "-", source: "assumed: lowest fineness that is still acceptable for a fast body"}
+span_use_good: {value: 0.8, unit: "-", source: "assumed: span / span_max at which a loiter job uses the allowed span"}
+span_use_ok: {value: 0.6, unit: "-", source: "assumed: span / span_max that is still acceptable"}
+tailless_sweep_min_deg: {value: 15, unit: deg, source: "assumed: a one-surface design needs this much sweep (or reflex) to look stable"}
+fit_score_min: {value: 1.0, unit: score, source: "fit scale low end (matches the critic's 1-5)"}
+fit_score_max: {value: 5.0, unit: score, source: "fit scale high end"}

@@ -1,0 +1,8 @@
+# mission: "I want a 1 kg payload drone that dashes at 500 m/s."
+payload_mass_kg: 1
+payload_box_m: [0.15, 0.1, 0.08]    # asked
+span_max_m: 2                       # asked
+cruise_speed_ms: 25                 # asked
+endurance_min: 30                   # asked
+launch: catapult                    # asked
+dash_speed_ms: 500                  # from: "dashes at 500 m/s"

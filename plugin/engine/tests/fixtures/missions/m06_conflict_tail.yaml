@@ -1,0 +1,10 @@
+# mission: "a classic layout with a proper tail, but no tail surfaces at all."
+payload_mass_kg: 0.5                # asked
+payload_box_m: [0.15, 0.1, 0.08]    # asked
+span_max_m: 2                       # asked
+cruise_speed_ms: 18                 # asked
+endurance_min: 45                   # asked
+launch: hand                        # asked
+controls:
+  layout: conventional              # from: "classic layout with a proper tail"
+  fin_policy: none                  # from: "no tail surfaces at all"

@@ -1,0 +1,7 @@
+# mission: "make me a cool drone" (required fields asked, nothing else named)
+payload_mass_kg: 0.5                # asked
+payload_box_m: [0.15, 0.1, 0.08]    # asked
+span_max_m: 2                       # asked
+cruise_speed_ms: 18                 # asked
+endurance_min: 45                   # asked
+launch: hand                        # asked

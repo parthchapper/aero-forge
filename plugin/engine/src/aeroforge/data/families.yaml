@@ -1,0 +1,12 @@
+# Layout family of each of the 44 reference configurations (U6): the filter `exclude_layouts` drops a
+# finalist whose nearest reference belongs to an excluded family. ASSUMED grouping (the reference file
+# is frozen and carries no family): by what the lifting surfaces other than the main wing look like.
+# Families are the choices of the `exclude_layouts` control.
+conventional: [conventional, high_wing, low_wing, t_tail, v_tail_pusher, inverted_v_tail, y_tail, x_tail,
+  cruciform_tail, sailplane, swept_wing, forward_swept, gull_wing, inverted_gull, polyhedral, winglets,
+  rounded_elliptic, twin_engine, twin_boom, twin_boom_inverted_v, twin_boom_fins_only, twin_boom_twin_engine]
+canard: [canard, canard_pusher, canard_delta, pod_canard, canard_biplane]
+tandem: [tandem, tandem_flea, triple_tandem, biplane, triplane]
+three_surface: [three_surface]
+flying_wing: [flying_wing, flying_wing_winglets, flying_wing_fin, plank, delta, bwb, forward_swept_flying_wing]
+joined: [box_wing, joined_wing, joined_v, prandtl_plane]

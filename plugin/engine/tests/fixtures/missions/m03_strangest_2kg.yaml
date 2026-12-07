@@ -1,0 +1,8 @@
+# mission: "I want the drone to carry 2 kg 50 km and be the strangest thing that still flies."
+payload_mass_kg: 2
+payload_box_m: [0.25, 0.15, 0.12]   # asked
+span_max_m: 3.5                     # asked
+cruise_speed_ms: 22                 # asked
+range_km: 50
+launch: runway                      # asked
+alienness: 1.0                      # from: "strangest thing that still flies"

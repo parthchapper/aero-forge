@@ -1,0 +1,345 @@
+# Assumed constants: each entry {value, unit, source}.
+# --- airfoils and surfaces ---
+airfoil_points_per_side: {value: 40, unit: count, source: "cosine-spaced NACA sampling; smooth spline at loft scale"}
+break_none_frac: {value: 0.95, unit: "-", source: "break this close to the tip reads as no break"}
+fin_snap_cant_deg: {value: 70, unit: deg, source: "centre-hosted surface steeper than this becomes one centreline fin"}
+min_area_share: {value: 0.04, unit: "-", source: "SPEC §5 invariant 4"}
+tip_rounded: {value: {span_frac: 0.06, stations: [[0.30, 0.95], [0.55, 0.84], [0.75, 0.66], [0.90, 0.44], [1.00, 0.20]], align_chord_frac: 0.5}, unit: "-", source: "assumed: extension / semi-span; stations [ext frac, chord / tip chord] on an ellipse (min 0.2); mid-chord held"}
+tip_raked: {value: {span_frac: 0.08, stations: [[1.0, 0.35]], align_chord_frac: 1.0}, unit: "-", source: "assumed: raked tip holds the trailing edge"}
+join_max_sweep_deg: {value: 60, unit: deg, source: "assumed: steeper joined panels read as tangled"}
+join_min_length_m: {value: 1.0e-6, unit: m, source: "joined root and target tip closer than this coincide (no panel)"}
+control_min_chord_frac: {value: 0.12, unit: "-", source: "assumed: smaller controls are not worth a hinge"}
+control_span_frac: {value: [0.3, 0.95], unit: "-", source: "assumed outboard aileron/elevator span over structural semi-span"}
+surface_separation_cant_deg: {value: 30, unit: deg, source: "assumed: surfaces closer in cant than this must not share root chord"}
+surface_gap_chord_frac: {value: 0.1, unit: "-", source: "assumed gap between separated roots / larger root chord"}
+surface_gap_tol_m: {value: 1.0e-9, unit: m, source: "round-off allowed when judging a separated root gap"}
+body_grow_max_ref_frac: {value: 2.0, unit: "-", source: "assumed cap on body0 growth for crowded roots / reference length"}
+root_z_usable_frac: {value: 0.9, unit: "-", source: "assumed share of host half-height a root may use"}
+# --- spars ---
+spar_chord_frac: {value: 0.30, unit: "-", source: "NACA 4-digit maximum thickness station (x/c = 0.3)"}
+spar_skin_thickness_m: {value: 0.0005, unit: m, source: "assumed 0.5 mm composite/foam skin"}
+spar_tubes_m: {value: [[0.003, 0.002], [0.004, 0.003], [0.005, 0.004], [0.006, 0.004], [0.008, 0.006], [0.010, 0.008], [0.012, 0.010], [0.014, 0.012], [0.016, 0.014], [0.020, 0.018], [0.025, 0.022]], unit: m, source: "common stock carbon tube [OD, ID]"}
+tc_max: {value: 0.20, unit: "-", source: "assumed upper bound when thickening for a spar"}
+tc_step: {value: 0.01, unit: "-", source: "thickening increment"}
+taper_step: {value: 0.05, unit: "-", source: "surface0 tip-chord increase when no tube fits at tc_max"}
+area_solve_rel_tol: {value: 1.0e-10, unit: "-", source: "projected-area residual / S for the join solve"}
+area_solve_bracket_frac: {value: 1.0e-6, unit: "-", source: "lower bracket of the join area solve / unjoined scale"}
+area_solve_bracket_growth: {value: 2.0, unit: "-", source: "assumed factor widening the upper bracket of the area solve: the outer-panel height cap flattens the 1 m^2 unit-scale planform, so unit-scale projection overstates the projected share at the solved scale"}
+area_solve_max_iter: {value: 100, unit: count, source: "Illinois iterations cap"}
+decode_max_passes: {value: 40, unit: count, source: "cap on monotone decode repair passes"}
+area_check_rel_tol: {value: 1.0e-7, unit: "-", source: "accepted projected-area error / S after the solve"}
+# --- bodies and boxes ---
+body_nose_frac: {value: 0.22, unit: "-", source: "assumed elliptic nose length / body length"}
+body_tail_frac: {value: 0.4, unit: "-", source: "assumed boat-tail length / body length"}
+# --- faceted bodies (U1) ---
+facet_blunt_nose_size_frac: {value: 0.35, unit: "-", source: "assumed blunt-nose cap size / max section"}
+facet_chisel_width_frac: {value: 0.3, unit: "-", source: "assumed chisel edge half-length / first-station half-width"}
+facet_knife_height_frac: {value: 0.5, unit: "-", source: "assumed knife edge half-height / last-station half-height"}
+facet_break_flatten_default: {value: 0.3, unit: "-", source: "assumed squash of a shape break that a requested panel count asks for while tail_flatten is below the minimum"}
+facet_break_flatten_min: {value: 0.05, unit: "-", source: "assumed: tail_flatten below this is no shape break"}
+facet_tail_end_min_frac: {value: 0.05, unit: "-", source: "assumed floor of tail_end_size_frac: keeps the last smooth ring and a flat cap off zero size"}
+facet_chine_limit: {value: 0.8, unit: "-", source: "assumed limit of |chine_z_frac|: keeps roof and belly above and below the chine"}
+facet_roof_margin_deg: {value: 5.0, unit: deg, source: "assumed: roof pitch stays this far under (90 - tumblehome) so the shoulder stays convex"}
+facet_flare_margin: {value: 0.98, unit: "-", source: "assumed: tan(lower flare) stays under this / (1 + chine height) so the lower side stays convex"}
+facet_corner_min_frac: {value: 0.02, unit: "-", source: "assumed: an outline corner closer than this to another point or axis is not a corner"}
+facet_bulge_frac: {value: 0.1, unit: "-", source: "assumed sagitta / run length per radian of the smaller end turn: spread corners bulge so the polygon stays strictly convex (end tangent turns 0.4x the corner)"}
+facet_geom_tol_m: {value: 1.0e-9, unit: m, source: "SPEC §5 invariant 11 planarity and support-plane tolerance"}
+facet_box_length_frac: {value: 0.5, unit: "-", source: "assumed: half the box stack length / the shorter side of the widest station, at the first size trial"}
+facet_length_growth: {value: 1.2, unit: "-", source: "assumed factor lengthening a body whose box stack leaves the faceted body"}
+facet_length_max_ref_mult: {value: 6.0, unit: "-", source: "cap on a faceted body's length / reference length when lengthening it to hold the boxes: 2000 random stub genomes reached 4.1 (p99.9 3.8); past it the genome is infeasible (FacetError)"}
+facet_max_sides: {value: 12, unit: count, source: "SPEC §4 body_section_sides range"}
+facet_max_stations: {value: 8, unit: count, source: "SPEC §4 body_stations range"}
+body_wall_margin_frac: {value: 0.06, unit: "-", source: "assumed wall + clearance around boxes / half-dimension"}
+box_gap_m: {value: 0.01, unit: m, source: "assumed gap between internal boxes"}
+battery_energy_density_wh_per_m3: {value: 300000, unit: Wh/m3, source: "Li-ion pack ~300 Wh/L"}
+battery_box_proportions: {value: [3.0, 1.5, 1.0], unit: "-", source: "typical pack l:w:h"}
+avionics_box_m: {value: [0.10, 0.06, 0.035], unit: m, source: "assumed FC + GPS + radio stack"}
+box_order: {value: ["battery", "payload", "avionics"], unit: "-", source: "front-to-back stacking order"}
+wing_box_chord_frac: {value: 0.6, unit: "-", source: "assumed usable chord share of a thick centre section"}
+wing_box_thickness_frac: {value: 0.8, unit: "-", source: "assumed usable thickness share of a thick centre section"}
+box_contour_samples: {value: 9, unit: count, source: "chord stations checked per box against the section contour"}
+box_lattice_points: {value: 5, unit: count, source: "points per box axis checked against the real wing loft"}
+wing_box_span_frac: {value: 0.3, unit: "-", source: "assumed usable width / surface0 span"}
+pod_body_clearance_m: {value: 0.02, unit: m, source: "assumed gap between pod and centre body"}
+pod_panel_min_y_m: {value: 1.0e-9, unit: m, source: "inner panel with less y extent has no room for a pod at any scale"}
+# --- propulsion ---
+gravity_m_s2: {value: 9.80665, unit: m/s2, source: "standard gravity"}
+static_thrust_to_weight: {value: 0.6, unit: "-", source: "typical small electric fixed wing 0.5-0.8"}
+prop_disc_loading_n_m2: {value: 200, unit: N/m2, source: "assumed static disc loading for prop sizing"}
+prop_clearance_m: {value: 0.025, unit: m, source: "assumed disc clearance to structure and ground line"}
+ground_line_recoveries: {value: ["wheels", "skid"], unit: "-", source: "SPEC §5 inv 7 deviation: belly landers fold the prop, net recovery never touches the ground"}
+prop_gap_frac: {value: [0.04, 0.2], unit: "-", source: "assumed hub gap range / diameter"}
+prop_sample_pad_m: {value: 0.004, unit: m, source: "covers gaps between obstacle samples (unpadded rule at this sampling: dense-sampler penetration <= 2.2 mm on 600 designs)"}
+spinner_radius_frac: {value: 0.09, unit: "-", source: "assumed spinner radius / diameter"}
+spinner_length_frac: {value: 0.14, unit: "-", source: "assumed spinner length / diameter"}
+shaft_radius_frac: {value: 0.025, unit: "-", source: "assumed shaft radius / diameter"}
+shaft_embed_frac: {value: 0.1, unit: "-", source: "assumed shaft length buried in the host / diameter"}
+shaft_hub_overlap_frac: {value: 0.05, unit: "-", source: "U2 assumed: the shaft runs this share of the diameter past the hub into the spinner (the cone is wider than the shaft up to about 0.1 D) so the fuse with the blades is one solid"}
+blade_chord_frac: {value: 0.09, unit: "-", source: "assumed blade root chord / diameter"}
+blade_tip_chord_frac: {value: 0.5, unit: "-", source: "assumed blade tip / root chord"}
+blade_thickness_frac: {value: 0.15, unit: "-", source: "assumed blade thickness / blade chord"}
+blade_root_spinner_frac: {value: 0.7, unit: "-", source: "blade root radius / spinner radius (root buried in the spinner)"}
+blade_stations_frac: {value: [0.0, 0.45, 0.8, 1.0], unit: "-", source: "blade loft stations from root to tip radius"}
+blade_pitch_deg: {value: 20, unit: deg, source: "assumed blade pitch to the rotation plane (looks only)"}
+# --- CAD, sampling, mesh ---
+body_loft_stations: {value: 17, unit: count, source: "stations per body for the mass model's wetted-area integral, cosine-clustered at the ends"}
+body_loft_cad_stations: {value: 33, unit: count, source: "loft stations per body in the CAD loft only (the mass model keeps body_loft_stations); 17 left 2.7 % volume error and failed tessellations on 3 of 8 stub designs with the step-10 body genes (nose 0.10-0.35, tail 0.15-0.45, width ratio 0.6-2), 33 gives <= 1.5 %"}
+body_loft_ring_points: {value: 48, unit: count, source: "spline points per body section in the CAD loft only (props keep body_ring_points); 36 left 2.1 % volume error on a stub design with the step-10 body genes, 48 with 33 stations stays <= 1.4 % on 8 designs"}
+body_ring_points: {value: 36, unit: count, source: "spline points per body section"}
+sample_spacing_m: {value: 0.008, unit: m, source: "max spanwise gap between sampled outlines (clearance checks)"}
+sample_te_refine: {value: 4, unit: count, source: "trailing-edge samples per spanwise sample step (U1, user decision: a swept edge left 0.6 mm of clearance violation at 8 mm spacing)"}
+sample_airfoil_points_per_side: {value: 16, unit: count, source: "airfoil points per side for point sampling"}
+sample_body_ring_points: {value: 48, unit: count, source: "ring points per body station for point sampling (multiple of 4)"}
+tess_tolerance_frac: {value: 0.015, unit: "-", source: "linear tessellation tolerance / part cross-section size sqrt(volume / bbox diagonal); mesh volume within ~1.6 % (0.02 gave 2.0 %, 0.01 1.1 %)"}
+tess_prop_tolerance_frac: {value: 0.004, unit: "-", source: "prop tessellation tolerance / prop bbox diagonal (volume within 0.75 %, 0.5 s per prop vs 2 s at the section rule)"}
+tess_attempts: {value: 4, unit: count, source: "meshing tries per part before MeshError"}
+tess_retry_factor: {value: 0.7, unit: "-", source: "tolerance factor (linear and angular) for the next try after a mesh that misses the volume check"}
+tess_volume_rel_tol: {value: 0.018, unit: "-", source: "mesh volume check |mesh - solid| / solid before a finer retry (was 0.03, a fold detector; folded apex meshes lose >= 8 %). Step 10: flat boxy bodies (width ratio up to 2, section exponent up to 5) lost 2.9 % at the first mesh, so a miss now refines the linear and the angular tolerance"}
+volume_integration_eps: {value: 1.0e-3, unit: "-", source: "BRepGProp adaptive volume precision (agrees with analytic loft volume to 0.1 %)"}
+tess_angular_rad: {value: 0.35, unit: rad, source: "angular tessellation tolerance"}
+# --- render ---
+gallery_tile_px: {value: 320, unit: px, source: "SPEC §6"}
+render_supersample: {value: 2, unit: "-", source: "anti-aliasing factor"}
+render_scan_min_px: {value: 16, unit: px, source: "triangles with a larger pixel bounding box rasterise by scanline (box test cost grows with the box, scanline with the fragments)"}
+render_margin_frac: {value: 0.06, unit: "-", source: "frame margin"}
+render_views: {value: {iso: {dir: [-1.0, -1.0, 0.8], up: [0.0, 0.0, 1.0]}, top: {dir: [0.0, 0.0, 1.0], up: [-1.0, 0.0, 0.0]}, front: {dir: [-1.0, 0.0, 0.0], up: [0.0, 0.0, 1.0]}, side: {dir: [0.0, -1.0, 0.0], up: [0.0, 0.0, 1.0]}}, unit: "-", source: "camera direction (towards camera) and up per view"}
+render_light_camera: {value: [-0.35, 0.55, 0.75], unit: "-", source: "key light in camera frame (right, up, towards viewer)"}
+render_ambient: {value: 0.38, unit: "-", source: "Lambert ambient term"}
+render_diffuse: {value: 0.62, unit: "-", source: "Lambert diffuse term"}
+render_outline_depth_frac: {value: 0.012, unit: "-", source: "depth jump / scene size drawn as outline"}
+render_colours: {value: {surface: [0.80, 0.84, 0.90], body: [0.93, 0.93, 0.95], pod: [0.90, 0.91, 0.93], prop: [0.28, 0.30, 0.34], internal: [0.85, 0.45, 0.20], outline: [0.10, 0.11, 0.13], background: [1.0, 1.0, 1.0]}, unit: rgb, source: "neutral grey-blue palette"}
+# --- style (SPEC §7) ---
+sweep_max_deg: {value: 70, unit: deg, source: "novelty plan step 10: cap on any panel's quarter-chord sweep; the widened family sweep (55) plus deltas (up to +33) reached 88 deg and ruled lofts went invalid (one stub decode: panel swept ~85 deg); the old gene ranges topped out at 68 deg, so nothing from them changes"}
+fin_cant_deg: {value: 60, unit: deg, source: "assumed: a panel steeper than this reads as a fin (decoder fin cap, style features)"}
+fin_area_max_frac: {value: 0.45, unit: "-", source: "fin surface true area (all instances) / S; marks rounds 1-2: fins > 0.5 S marked bad 30/42 vs good 6/23"}
+fin_height_max_ref_frac: {value: 0.3, unit: "-", source: "fin z extent / reference length; marks rounds 1-2 (uncapped decode): tallest fin <= 0.3 ref bad 20 % (n 25), 0.3-0.6 bad 67-70 % (n 31), fin-free 12 % (user: cap fins, step 2 round 2)"}
+outer_panel_height_max_ref_frac: {value: 0.3, unit: "-", source: "novelty plan step 7: outer-panel z extent / reference length, the fin cap value (fin_height_max_ref_frac) applied to every outer panel (probe, 1,000 random stub decodes: 162 panels over 0.3 ref, 91 steeper than 60 deg and 71 shallower, up to 1.05 m; a height cap spares flat panels, so no angle trigger)"}
+style_panel_min_m: {value: 1.0e-6, unit: m, source: "panels shorter than this (coincident join stations) are skipped"}
+critic_strangeness_weight: {value: 1.0, a0: 0.25, a1: 1.5, unit: "-", source: "U7 assumed: weight c of the critic's strangeness score at alienness a0 / a1; 1.0 (neutral) with no dial (U9: replaces knob_critic_strangeness_weight)"}
+looks_weight_style: {value: 0.5, unit: "-", source: "assumed (user, U7): share of the style score in the finalist ranking (style 0.5, mission fit 0.5); ranks only, never touches the style floor, bomb cap or checks"}
+looks_weight_fit: {value: 0.5, unit: "-", source: "assumed (user, U7): share of the rule-based mission fit (1-5 rescaled to 0-1) in the finalist ranking"}
+style_l2: {value: 1.0, unit: "-", source: "assumed ridge strength on standardised weights (a few dozen marks)"}
+style_k_folds: {value: 5, unit: count, source: "k-fold accuracy printed by tune-style"}
+style_fold_seed: {value: 7, unit: "-", source: "seed of the fold split (determinism)"}
+style_newton_iter: {value: 50, unit: count, source: "Newton iterations cap for the logistic fit"}
+style_newton_tol: {value: 1.0e-10, unit: "-", source: "max abs Newton step that ends the fit"}
+style_pool_size: {value: 1000, unit: count, source: "random genomes scored per top-by-style gallery"}
+style_gate_top_n: {value: 20, unit: count, source: "PLAN step 2 gate: top 20 by score"}
+s_min: {value: 0.6, unit: "-", source: "SPEC §7"}
+# --- mass (SPEC §8) ---
+surface_areal_density_kg_m2: {value: 0.6, unit: kg/m2, source: "assumed foam core + glass skin per wetted area"}
+body_areal_density_kg_m2: {value: 0.8, unit: kg/m2, source: "assumed glass/foam shell per wetted area"}
+faceted_panel_thickness_m: {value: 0.004, unit: m, source: "U2 assumed sheet thickness of a flat panel (foam core with glass skin)"}
+faceted_panel_density_kg_m3: {value: 200, unit: kg/m3, source: "U2 assumed effective sheet density: 0.004 m x 200 = 0.8 kg/m2, the smooth body shell's areal density (body_areal_density_kg_m2), so a faceted and a smooth body of equal wetted area weigh the same"}
+surface_wetted_coeffs: {value: [1.977, 0.52], unit: "-", source: "Raymer: S_wet / S = 1.977 + 0.52 t/c"}
+surface_centroid_chord_frac: {value: 0.4, unit: "-", source: "assumed chordwise mass centroid of a surface"}
+spar_density_kg_m3: {value: 1550, unit: kg/m3, source: "carbon/epoxy tube"}
+spar_modulus_pa: {value: 1.0e+11, unit: Pa, source: "pultruded carbon tube bending modulus (~100 GPa)"}
+spar_allowable_pa: {value: 6.0e+8, unit: Pa, source: "assumed carbon tube allowable bending stress"}
+installed_power_w_per_kg: {value: 150, unit: W/kg, source: "assumed motor shaft power per kg MTOW (small electric UAV 100-250)"}
+motor_specific_power_w_per_kg: {value: 3000, unit: W/kg, source: "outrunner 3-5 kW/kg"}
+esc_specific_power_w_per_kg: {value: 15000, unit: W/kg, source: "assumed ESC ~40 g per 600 W"}
+prop_mass_per_diameter_sq_kg_m2: {value: 0.15, unit: kg/m2, source: "10 in plastic prop ~10 g"}
+battery_specific_energy_wh_per_kg: {value: 180, unit: Wh/kg, source: "Li-ion pack 150-250 Wh/kg"}
+battery_usable_frac: {value: 0.8, unit: "-", source: "assumed usable share of pack energy (reserve + ageing)"}
+battery_x_tol_m: {value: 0.02, unit: m, source: "assumed battery position tolerance (SPEC §8 CG range)"}
+avionics_mass_kg: {value: 0.15, unit: kg, source: "assumed FC + GPS + radio stack (avionics_box_m)"}
+servo_mass_kg: {value: 0.02, unit: kg, source: "9 g servo + linkage per control instance"}
+mass_growth_frac: {value: 0.05, unit: "-", source: "assumed design growth margin on sum of component masses"}
+# --- propulsion performance ---
+prop_efficiency: {value: 0.65, unit: "-", source: "small fixed-pitch prop in cruise"}
+motor_efficiency: {value: 0.85, unit: "-", source: "outrunner near rated load"}
+esc_efficiency: {value: 0.95, unit: "-", source: "typical ESC"}
+prop_figure_of_merit: {value: 0.7, unit: "-", source: "static thrust figure of merit (momentum theory)"}
+# --- derive (SPEC §8) ---
+derive_clmax_initial: {value: 1.0, unit: "-", source: "assumed first aircraft CLmax guess; replaced by the baseline value after one iteration"}
+derive_max_iter: {value: 10, unit: count, source: "SPEC §8 mass closure"}
+derive_rel_tol: {value: 1.0e-3, unit: "-", source: "closure tolerance on MTOW and battery / value"}
+derive_mtow_payload_ratio: {value: 4.0, unit: "-", source: "assumed first MTOW guess / payload mass"}
+derive_battery_wh_per_kg: {value: 20.0, unit: Wh/kg, source: "assumed first battery guess / MTOW guess"}
+derive_min_aspect_ratio: {value: 4.0, unit: "-", source: "s0_aspect_ratio gene lower bound: smallest wing the span limit must hold"}
+layout_tune_frac: {value: 0.25, unit: "-", source: "assumed: a named layout keeps its slot values; the slot gene shifts a float by this share of its offset from the range middle (0.25: about +-12 % of the range at the extremes)"}
+derive_power_infeasible_ratio: {value: 10.0, unit: "-", source: "user, novelty plan step 8 (plan example: 3): derive stops when the baseline electrical power at the dash point exceeds this multiple of installed_power_w; measured electrical / installed: 80 m/s dash stand-in 4.2 x (must pass), 500 m/s dash 11,158 x (must stop), sample brief 0.25 x; 3 would reject the 80 m/s case, 10 sits 2.4 x above it and ~1000 x below 500 m/s"}
+derive_power_warn_ratio: {value: 1.0, unit: "-", source: "user, U8 gate: derive and plan warn when the baseline electrical power at the dash point exceeds installed_power_w (coastline brief 100 m/s at 1.26 kg MTOW: pick failed mass, power, efficiency)"}
+derive_mtow_ceiling_kg: {value: 1000000.0, unit: kg, source: "guard lifted on user request (was 25.0, small-UAV class limit); closure beyond it is infeasible"}
+ref_length_per_sqrt_area: {value: 1.6, unit: "-", source: "stub brief: 1.2 m / sqrt(0.55 m2)"}
+battery_sizing_margin: {value: 1.15, unit: "-", source: "assumed battery energy margin over the baseline mission"}
+stall_speed_margin: {value: 1.05, unit: "-", source: "assumed margin between the slowest required point and its CL limit"}
+loiter_stall_ratio: {value: 1.3, unit: "-", source: "assumed slowest loiter speed / stall speed"}
+loiter_speed_samples: {value: 7, unit: count, source: "speeds tried for the baseline minimum-power loiter"}
+pullup_speed_margin: {value: 1.05, unit: "-", source: "assumed pull-up speed over the n_limit CL-limit speed"}
+gust_alleviation: {value: [0.88, 5.3], unit: "-", source: "Pratt gust alleviation K = a mu / (b + mu) (CS-23)"}
+# --- aero evaluation ---
+aero_alpha_deg: {value: [0.0, 6.0], unit: deg, source: "linearisation angles of attack per speed"}
+aero_beta_deg: {value: 2.0, unit: deg, source: "sideslip for Cn_beta, Cl_beta"}
+aero_deflection_deg: {value: 10.0, unit: deg, source: "pitch-control test deflection for the trim derivatives"}
+aero_body_stations: {value: 7, unit: count, source: "fuselage sections per body for AeroBuildup (cost scales with sections)"}
+section_clmax_alpha_deg: {value: [0.0, 22.0, 1.0], unit: deg, source: "alpha sweep [lo, hi, step] for section clmax (NeuralFoil)"}
+vlm_spanwise_resolution: {value: 4, unit: count, source: "VLM spanwise panels per section"}
+vlm_chordwise_resolution: {value: 6, unit: count, source: "VLM chordwise panels"}
+blas_threads: {value: 1, unit: count, source: "OpenBLAS with 22 threads on small (300-800) solves is 500x slower than 1 thread on this host (VLM 2 s per solve); set at process start"}
+downwash_core_mac_frac: {value: 0.25, unit: "-", source: "assumed vortex core radius / MAC of the shedding surface (keeps joined and stacked surfaces finite)"}
+downwash_stations_per_panel: {value: 8, unit: count, source: "spanwise strips per aero panel where the horseshoe downwash is averaged (one midpoint sat beside a tip vortex)"}
+tier1_target_s: {value: 0.1, unit: s, source: "SPEC §8 tier-1 time target per candidate"}
+balance_bisect_iter: {value: 40, unit: count, source: "bisection steps for the farthest contained box slide (host length / 2^40 << 1 um)"}
+balance_target_tol: {value: 1.0e-4, unit: "-", source: "static-margin miss below which a balance counts as on target"}
+vlm_join_gap_frac: {value: 0.05, unit: "-", source: "user (step 3 gate): joined surface's tip pulled inboard by this share of its last panel in the VLM only (shared tip makes the AIC singular; probe: sane CLa on 7/7 joined designs)"}
+balance_np_iter: {value: 6, unit: count, source: "neutral-point re-estimates per balance (the NP drifts ~5 % of the CG slide; converges in 2-3)"}
+shift_iter: {value: 8, unit: count, source: "secant steps of the body-shift solve on CG (decode + mass only)"}
+fin_scale_trial: {value: 2.0, unit: "-", source: "trial fin area factor for the Cn_beta slope (Cn_beta near linear in fin area)"}
+mass_reserve_frac: {value: 0.15, unit: "-", source: "user (step 3 gate r3): baseline MTOW = (1 + growth)(1 + reserve) x sum of masses"}
+vertical_cant_deg: {value: 20, unit: deg, source: "user (step 3 gate r4): a panel canted over this counts as vertical area for directional stability scaling"}
+vertical_break_min_frac: {value: 0.3, unit: "-", source: "break_frac gene lower bound: an outer steep panel grows inboard no further"}
+fin_scale_max: {value: 3.0, unit: "-", source: "user (step 3 gate r4): vertical-area scaling cap; Cn_beta below target at the cap fails lateral"}
+added_fin_area_frac: {value: 0.06, unit: "-", source: "assumed base area / S of the added centreline fin (then scaled to the Cn_beta target, <= 3x)"}
+added_fin_aspect_ratio: {value: 1.5, unit: "-", source: "assumed added-fin aspect ratio (decoder convention)"}
+added_fin_root_z_frac: {value: 0.5, unit: "-", source: "assumed added-fin root height within the host half-height (upper body)"}
+pitch_control_chord_frac: {value: 0.30, unit: "-", source: "user (step 3 gate r4): minimum control chord / chord on the pitch-control surface"}
+pitch_control_span_frac: {value: [0.0, 1.0], unit: "-", source: "user (step 3 gate r4): pitch control over the full structural span"}
+incidence_rounds: {value: 4, unit: count, source: "secant rounds on the measured cruise deflection (incidence + box re-slide per round)"}
+incidence_tol_deg: {value: 0.1, unit: deg, source: "cruise deflection at the mid CG counted as zero"}
+# shadow areas (novelty plan step 9)
+area_scan_lines: {value: 3000, unit: count, source: "assumed scan lines along y per view (area error ~ strip width x discontinuities; 1 mm strips on a 3 m span, so a 6 mm fin sliver has ~6 lines; measured in tests/test_areas.py)"}
+area_body_stations: {value: 16, unit: count, source: "assumed super-ellipse sections sampled along x for the frontal body shadow (consecutive sections overlap)"}
+# --- novelty and search (SPEC §9) ---
+desc_strips_per_panel: {value: 8, unit: count, source: "spanwise strips per panel for the descriptor area histograms"}
+desc_x_centres: {value: [-0.6, -0.3, 0.0, 0.3, 0.6], unit: "sqrt(S)", source: "x bin centres about the lifting-area centroid (L = 1.6 sqrt(S): tails and canards sit near +-0.6)"}
+desc_y_centres: {value: [0.125, 0.375, 0.625, 0.875], unit: "-", source: "|y| / semi-span bin centres"}
+desc_z_centres: {value: [-0.15, 0.0, 0.15], unit: "sqrt(S)", source: "z bin centres about the lifting-area centroid (biplane gap ~ chord ~ 0.3 sqrt(S))"}
+desc_surface_count_max: {value: 4, unit: count, source: "genome surface slots (SPEC §4)"}
+desc_joined_count_max: {value: 3, unit: count, source: "surfaces that can join a tip (slots 1-3)"}
+desc_body_count_max: {value: 3, unit: count, source: "centre body + pod pair"}
+shaft_samples: {value: 41, unit: count, source: "samples along each propeller shaft (attach to hub) for the shaft check (~2 mm apart on a 0.1 m shaft)"}
+search_budget: {value: 4000, unit: count, source: "user, U9: sized so a default run takes about 40 min on the dev laptop (700 evaluations took 7.5 min)"}
+search_batch_size: {value: 32, unit: count, source: "solutions per emitter per iteration (3 emitters: 96 per batch, ~6 per worker at 16 workers)"}
+search_cells: {value: 300, unit: count, source: "CVT cells; centroids from k-means on descriptors of random decodes + references (probe: 266/300 occupied by 1,000 random designs vs 25 with uniform samples)"}
+search_centroid_samples: {value: 2000, unit: count, source: "random genomes decoded for the CVT centroid samples"}
+search_refine_sigma: {value: 0.05, unit: "-", source: "assumed genome-space mutation around elites (refine emitter, seeded with the references)"}
+search_iso_sigma: {value: 0.05, unit: "-", source: "assumed isotropic part of the iso+line crossover emitter"}
+search_line_sigma: {value: 0.5, unit: "-", source: "assumed line part of the iso+line emitter (steps toward another elite, crossing topologies)"}
+search_over_cap_penalty: {value: 100.0, unit: "-", source: "U6 acceptance ASSUMED: objective lost per unit of body_top_share above the bomb cap (an overshoot of 0.1 costs 10, below the failure floor), so the archive prefers the smaller bomb"}
+search_fail_objective: {value: -100.0, unit: "-", source: "finite archive objective of a candidate whose evaluation failed (below any violation seen: max 12 in the funnel probe)"}
+search_finalists: {value: 10, unit: count, source: "SPEC §9: 10 finalists go to tier 2 (least total violation inside the novelty band; user Deviation §9)"}
+# randomness scale r in [0, 1] (novelty plan step 7): each knob is k(r) = r0 + r (r1 - r0), read through constants.knob
+randomness_default: {value: 0.5, unit: "-", source: "user, novelty plan step 7: Brief.randomness default"}
+knob_novelty_band_top: {r0: 2.0, r1: 10.0, unit: "d_min", source: "user, novelty plan step 7 (r = 0 is the old step-4 band top; 8-20 x d_min picks were joined / tall-panel defects, now guarded; r = 1 sits inside that range)"}
+knob_novelty_band_bottom: {r0: 1.0, r1: 2.0, unit: "d_min", source: "user, novelty plan step 7 (r = 0 is the old step-4 band bottom)"}
+knob_explore_sigma: {r0: 0.1, r1: 0.4, unit: "-", source: "user, novelty plan step 7: genome-space mutation of the explore emitter (was 0.2 fixed, wide mutation that flips choice genes)"}
+knob_first_batch_reference_share: {r0: 1.0, r1: 0.0, unit: "-", source: "user, novelty plan step 7: share of the first batch derived from reference genomes (references first, extras are refine-sigma mutated copies); the rest are random genomes"}
+knob_accept_other_failures_max: {r0: 2, r1: 12, unit: count, source: "user, novelty plan step 8: failed checks outside the passable bar a finalist may carry at tier 2 (was checks.yaml accept_other_failures_max = 2); r = 1 admits every check (11 checks in a report, 12 leaves margin)"}
+knob_rank_novelty_weight: {r0: 0.2, r1: 1.0, a0: 0.2, a1: 1.0, unit: "-", source: "user, novelty plan step 7: weight on novelty vs style in the finalist ranking (read by step 8)"}
+search_winners: {value: 3, unit: count, source: "SPEC §9: first 3 passing tier 2 are built"}
+search_workers: {value: 16, unit: count, source: "worker processes (probe on this 22-thread host: 16 -> 4.4 /s, 22 -> 4.0 /s, 11 -> 3.9 /s)"}
+candidate_timeout_s: {value: 120.0, unit: s, source: "U3 audit ASSUMED: wall-clock limit of one candidate (decode, checks) in a search worker; a decode takes 1-10 s, a tier-2 check under 60 s; a candidate over the limit is dropped with a reason"}
+# step 5: internals (SPEC §10) and deliverables (SPEC §11)
+joiner_length_m: {value: 0.08, unit: m, source: "assumed spar joiner rod length (40 mm each side of the joint)"}
+hinge_marker_d_m: {value: 0.002, unit: m, source: "assumed hinge-line marker rod diameter (capped to hinge_fill_frac of the local thickness)"}
+hinge_fill_frac: {value: 0.5, unit: "-", source: "assumed max hinge marker diameter / local section thickness"}
+servo_tray_m: {value: [0.03, 0.015, 0.012], unit: m, source: "9 g servo tray: chordwise length, spanwise width, height (servo_mass_kg class)"}
+servo_tray_wall_m: {value: 0.0015, unit: m, source: "assumed servo tray wall"}
+mount_plate_radius_frac: {value: 0.12, unit: "-", source: "assumed motor mount plate radius / prop diameter (~20 mm on a 0.35 m prop)"}
+mount_plate_thickness_m: {value: 0.003, unit: m, source: "assumed plywood / G10 firewall thickness"}
+mount_plate_inset_m: {value: 0.01, unit: m, source: "assumed firewall distance inside the host end along the shaft"}
+mount_bolt_circle_frac: {value: 0.6, unit: "-", source: "bolt circle radius / plate radius"}
+mount_bolt_d_m: {value: 0.003, unit: m, source: "M3 motor bolts"}
+mount_plate_min_frac: {value: 0.5, unit: "-", source: "U2 assumed smallest firewall radius / full radius worth bolting a motor to (>= 10 mm of a 20 mm plate)"}
+mount_slide_steps: {value: 40, unit: count, source: "U2 positions tried along the axis (layout.firewall_attach) when a flat-panel pusher host is too slim at its end for a firewall plate"}
+mount_slide_body_frac: {value: 0.25, unit: "-", source: "U2 farthest the firewall (motor and shaft start) sits forward of a slim flat-panel end, as a share of the host length"}
+prop_end_ladder_frac: {value: [0.3, 0.45, 0.6, 0.8, 1.0], unit: "-", source: "U2 follow-up: tail-end sizes (share of the widest section) tried in turn until a pusher's motor plate fits a flat-panel tail"}
+mount_plate_fit_margin_frac: {value: 0.1, unit: "-", source: "U2 follow-up assumed: the decoder sizes a motor end for a plate this much over the minimum, so the thickness and the mesh sag do not cost the fit"}
+pod_radius_max_length_frac: {value: 0.25, unit: "-", source: "U2 follow-up assumed: a flat-panel pod is made no fatter than this share of its length (fineness 2) to hold its motor plate"}
+prop_grow_factor: {value: 1.2, unit: "-", source: "U2 follow-up assumed section scale step when a flat-panel host is too slim for its motor plate"}
+prop_grow_steps: {value: 6, unit: "-", source: "U2 follow-up: section scale steps tried for a flat-panel host's motor plate"}
+prop_body_grow_max: {value: 1.5, unit: "-", source: "U2 follow-up assumed: a flat-panel centre body is widened at most this factor (length kept) to hold its motor plate"}
+rise_start_steps: {value: 100, unit: count, source: "U2 audit: positions between the widest station and the tail end tried for the start of a tail upsweep (rise.py)"}
+rise_start_max_frac: {value: 0.97, unit: "-", source: "U2 follow-up assumed: a tail upsweep may start no further aft than this share of the body length; behind it the upsweep is dropped"}
+mount_bolt_count: {value: 4, unit: count, source: "typical outrunner cross mount"}
+bay_frame_wall_m: {value: 0.002, unit: m, source: "assumed bay frame wall (open-top tray around each box)"}
+hatch_thickness_m: {value: 0.0015, unit: m, source: "assumed hatch outline frame thickness"}
+hatch_rim_m: {value: 0.006, unit: m, source: "assumed hatch outline rim width"}
+recovery_plate_m: {value: [0.12, 0.04, 0.002], unit: m, source: "assumed recovery plate (belly skid strip, skid / gear mount, net hook) length, width, thickness"}
+recovery_fill_frac: {value: 0.8, unit: "-", source: "assumed max recovery plate half-width / local host half-width"}
+plate_skin_clearance_m: {value: 0.003, unit: m, source: "gap between hatch / recovery plates and the analytic skin (0.5 mm skin + ~1.3 mm body mesh sag + margin)"}
+outline_search_steps: {value: 30, unit: count, source: "bisection steps placing hatches / recovery plates against the host skin (~1e-9 of the host size)"}
+containment_ring_points: {value: 16, unit: count, source: "points per tube / disc section checked against the outer mould"}
+view_px: {value: 1024, unit: px, source: "SPEC §6 views at 1024 px"}
+viewer_three_version: {value: "0.160.0", unit: "-", source: "three.js release loaded by viewer.html from cdn.jsdelivr.net (SPEC §11)"}
+report_fidelity: {value: "Conceptual design. Tier-2 aerodynamics are a vortex-lattice model of the wings plus a buildup model for bodies and profile drag; masses come from areal densities and component tables; structure is a cantilever spar estimate; internals are placement envelopes checked analytically against the outer mould. None of it replaces wind-tunnel, structural or flight testing.", unit: "-", source: "SPEC §11 fidelity statement"}
+equiv_section_exp_max: {value: 40.0, unit: "-", source: "U2: largest super-ellipse exponent of the equivalent aero section of a faceted body (a rectangle; the asb area formula is within 0.1 % of the box there)"}
+servo_tray_slide_steps: {value: 12, unit: count, source: "U2: positions tried per root chord when sliding a body-hosted servo tray that does not fit at mid chord (narrow nose or tail of a flat-panel body)"}
+servo_tray_slide_chords: {value: 1.5, unit: "-", source: "U2: farthest a body-hosted servo tray slides from mid chord, in root chords (a longer pushrod)"}
+panels_stock_width_mm: {value: 1200.0, unit: mm, source: "U2 assumed stock sheet width the cut sheet is paginated to (a 1200 x 800 mm foam board or ply sheet; set it to your stock)"}
+panels_stock_height_mm: {value: 800.0, unit: mm, source: "U2 assumed stock sheet height, see panels_stock_width_mm"}
+panels_gap_mm: {value: 12.0, unit: mm, source: "U2: gap between faces on the panels sheet"}
+panels_font_mm: {value: 4.0, unit: mm, source: "U2: label height on the panels sheet"}
+panels_stroke_mm: {value: 0.4, unit: mm, source: "U2 line width of the sheet outlines and page frames in panels.svg"}
+panels_number_font_scale: {value: 1.5, unit: "-", source: "U2 sheet number text size / edge label text size"}
+panels_label_offset_scale: {value: 1.1, unit: "-", source: "U2 distance of an edge label inside its edge, in label heights"}
+panels_title_height_font_scale: {value: 2.0, unit: "-", source: "U2 height of a page title band in label heights"}
+hatch_panel_min_frac: {value: 0.25, unit: "-", source: "U2: smallest share of the bay footprint a usable hatch has (user: 25 %); a flat-panel roof that only holds a smaller hatch makes the bay a misfit"}
+hatch_centre_tol_frac: {value: 0.25, unit: "-", source: "U2 assumed: a hatch whose centre is more than this share of the bay length / width off the bay centre does not give access to the bay (user: must be centred within tolerance)"}
+hatch_panel_floor_frac: {value: 0.02, unit: "-", source: "U2: smallest share of the bay footprint a hatch shrinks to when no roof panel holds a larger one (a sliver of panel at a tapering end); hatch_panel_min_frac is the share below which the hatch is called small"}
+hatch_panel_edge_margin_frac: {value: 1.0e-4, unit: "-", source: "U2: a hatch on a flat panel stops this share of its size short of the panel edge, so its corners are inside for every tolerance of the edge tests"}
+report_fidelity_faceted: {value: "A flat-panel body enters the aerodynamic model as an equivalent smooth section (same width, height and area at each station) with the exact area of its faces as friction area; the extra drag of its sharp chines and edges is not modelled.", unit: text, source: "U2: SPEC 8 fidelity statement for faceted bodies, added to the report when a body is flat-panel"}
+airfoil_facet_x_power: {value: 1.5, unit: "-", source: "U3 assumed (look, not physics): polygon vertex stations on a side are x/c = (i / k)^power, i = 0..k; crowds vertices toward the leading edge so the nose stays round-ish and the aft facets are long. Chosen on geometry (thickness kept, spar and box room) not on NeuralFoil, whose confidence collapses on polygons (CHANGELOG Decisions U3)"}
+facet_cd_per_turn_sq: {value: 2.0e-4, unit: "-", source: "U3 ASSUMED (Known issue): section profile-drag increment = this x sum over the polygon's corners (trailing edge excluded) of the squared turn angle [rad^2], on the surface's planform area. Sum = 6.9 at 3 facets .. 4.1 at 8 (airfoil.corner_turn_sq_sum, 9 NACA sections), so +0.0014 .. +0.0008 on a section CD of about 0.009 (+15 % .. +9 %). Reference: NeuralFoil on the polygon, confident cases only, gave a mean CD ratio of 1.04-1.14 at 4-5 facets (its Kulfan fit smooths the corners); the constant sits at the top of that and is not a measurement. NeuralFoil is not used on the polygon (CHANGELOG Decisions U3)"}
+report_fidelity_faceted_wing: {value: "A faceted wing enters the aerodynamic model as its smooth parent NACA section (lift, moment, stall and Reynolds effects are the parent's, so clmax and the stall speed are optimistic for a polygon) plus an assumed profile-drag increment per corner (constant facet_cd_per_turn_sq); NeuralFoil is not run on the polygon, which it smooths. Mass uses the parent section's wetted-area law.", unit: text, source: "U3: SPEC 8 fidelity statement for faceted wings, added to the report when a surface has polygon sections"}
+edge_fixed_angles_deg: {value: [0.0, 90.0], unit: deg, source: "U3: angles every aligned design may use besides the main wing's own sweep and its complement: 0 = a straight spanwise edge, 90 = an edge along x (tip chord, body side). Assumed (look, no radar claim)"}
+edge_min_length_m: {value: 0.01, unit: m, source: "U3 assumed: an outline edge shorter than this is not measured or snapped (tip rake slivers, seen-edge-on fins)"}
+edge_align_tol_deg: {value: 0.5, unit: deg, source: "plan U3 test: an edge is aligned when within this of an allowed angle"}
+edge_group_tol_deg: {value: 0.5, unit: deg, source: "U3: edges of different parts whose angles differ by at most this are reported as sharing one angle"}
+strict_spar_room_frac: {value: 0.8, unit: "-", source: "U3 assumed: share of the section thickness at tc_max usable by the spar when bounding the smallest chord strict alignment may leave"}
+strict_candidate_count: {value: 6, unit: count, source: "U3 assumed: allowed angles tried per edge (nearest first) when snapping a panel"}
+style_no_push_features: {value: [body_fineness], unit: "-", source: "U7 (plan): no positive push on these features; tune-style clamps their weights to <= 0"}
+edge_soft_sigma_deg: {value: 5.0, unit: deg, source: "U3 assumed: an edge this far from every allowed angle counts as exp(-1) aligned in the soft score"}
+strict_widest_x_min_frac: {value: 0.12, unit: "-", source: "U3 assumed: widest station of a strictly aligned body no nearer the nose than this share of its length (genes reach 0.2)"}
+strict_widest_x_max_frac: {value: 0.8, unit: "-", source: "U3 assumed: widest station of a strictly aligned body no further back than this share (genes reach 0.7)"}
+strict_tail_end_max_frac: {value: 0.6, unit: "-", source: "U3 assumed: tail end size / max section of a strictly aligned body at most this (genes reach 0.5)"}
+edge_body_halvings: {value: 3, unit: count, source: "U3 assumed: steep body edge angles 90 - a / 2^k for k = 1..this (a = main wing sweep); bodies of fineness 4-10 have nose and tail edges at 75-88 degrees"}
+strict_body_snap_max: {value: 6, unit: count, source: "U3 assumed: re-snaps of a strictly aligned body's widest station and tail end after a sizing pass; some bodies creep (box sizing moves its length when the station moves) without settling, the 7th pass is not taken and the measured edge angles are reported"}
+# --- facet coarseness (U3b; every value ASSUMED, user-approved wording in SPEC section 6) ---
+coarse_level_low: {value: 0.35, unit: "-", source: "U3b ASSUMED: facet_coarseness gene label low"}
+coarse_level_mid: {value: 0.7, unit: "-", source: "U3b ASSUMED: facet_coarseness gene label mid (high = 1)"}
+coarse_min_crease_deg: {value: 15.0, unit: deg, source: "U3b ASSUMED (user: start at 15): smallest crease between adjacent sheets at coarseness 1, scaled by the coarseness"}
+coarse_move_frac: {value: 0.03, unit: "-", source: "U3b user decision: a crease merge may move vertices by at most this share of the part length (body: its length; wing: the section chord); a merge over it is skipped and noted"}
+coarse_wing_facets_loose: {value: 8, unit: count, source: "U3b ASSUMED: most flat segments per side of a wing section at coarseness 0"}
+coarse_wing_facets_tight: {value: 4, unit: count, source: "U3b ASSUMED: most flat segments per side of a wing section at coarseness 1 (user: wing 4-12 sheets per side over 1-3 strips)"}
+coarse_wing_side_panels_max: {value: 12, unit: count, source: "U3b user: wing sheets per side budget (measured and reported, not enforced past the facet limit)"}
+coarse_body_sides_loose: {value: 12, unit: count, source: "U3b ASSUMED: most corners of a faceted body section at coarseness 0"}
+coarse_body_sides_tight: {value: 8, unit: count, source: "U3b ASSUMED: most corners of a faceted body section at coarseness 1"}
+coarse_body_panels_max: {value: 30, unit: count, source: "U3b user: body sheet budget (12-30)"}
+coarse_directions_max: {value: 8, unit: count, source: "U3b user: face-normal directions per side (upper / lower) a coarse part should have; measured and reported"}
+coarse_cluster_deg: {value: 3.0, unit: deg, source: "U3b user: face normals within this angle are one direction"}
+coarse_twist_step_deg: {value: 2.0, unit: deg, source: "U3b ASSUMED: washout step size at coarseness 1 (a step is this x coarseness): the washout becomes whole steps between sections, one strip per step, so the other strips stay flat quads"}
+coarse_prior_off: {value: 0.10, unit: "-", source: "U3b ASSUMED (user: off 10 / low 15 / mid 25 / high 50): search prior weight of facet_coarseness off for a genome with a faceted part"}
+coarse_prior_low: {value: 0.15, unit: "-", source: "U3b ASSUMED search prior weight of facet_coarseness low"}
+coarse_prior_mid: {value: 0.25, unit: "-", source: "U3b ASSUMED search prior weight of facet_coarseness mid"}
+coarse_prior_high: {value: 0.50, unit: "-", source: "U3b ASSUMED search prior weight of facet_coarseness high"}
+planar_det_tol: {value: 1.0e-17, unit: m3, source: "U3b: planarity determinant (6 x tetra volume of a quad's corners) below which facet_planar.planarize calls a quad flat; the flat test of facet_wing then applies facet_geom_tol_m as before"}
+coarse_move_width_frac: {value: 0.15, unit: "-", source: "U3b ASSUMED safety cap: a crease merge on a body moves vertices by at most this share of the body's narrower half-axis (the user's 3 % of the length alone would let a slim pod's merge move a vertex over half its width)"}
+coarse_volume_ratio_max: {value: 2.0, unit: "-", source: "U3 audit ASSUMED: a strip merge is taken only when the wing keeps its volume within this factor either way; the minimum-norm planarisation flattened 1.5 % of coarse wings into one plane (volume 0, CAD invalid), the rest moved it between 0.31 and 1.62 of the unmoved wing"}
+desc2_scan_lines: {value: 600, unit: count, source: "U4 ASSUMED scan lines per view for the descriptor shadow shares (shares, not areas: 5x coarser than area_scan_lines keeps a descriptor cheap)"}
+desc2_fineness_max: {value: 15.0, unit: "-", source: "U4 ASSUMED body length / equivalent diameter that maps to 1 (gene range 4-10; flat-panel sizing reaches 1.5 x more)"}
+desc2_panels_max: {value: 40, unit: count, source: "U4 ASSUMED body sheets that map to 1 (U3b measured median 23.5, max 34 at coarseness off)"}
+desc2_directions_max: {value: 40, unit: count, source: "U4 ASSUMED body face directions (3 deg clusters of sheet normals) that map to 1 (U3b: 12 per side at the median, coarseness off)"}
+desc2_crease_ref_deg: {value: 90.0, unit: deg, source: "U4 ASSUMED mean crease angle between neighbouring body sheets that maps to 1 (a right-angle box edge)"}
+desc2_pods_max: {value: 2, unit: count, source: "U4: pod instances that map to 1 (a mirrored pod pair)"}
+bomb_cap: {value: 0.45, a0: 0.45, a1: 0.45, unit: "-", source: "plan U4: finalists need body_top_share (body shadow / total shadow seen from above, pods included) <= this; U6 acceptance: the alienness dial leaves the cap at its default (it never lowers it; a0 = a1 = value); the search rejects over-cap candidates early"}
+finalist_spread: {value: 1.0, unit: d_min, source: "U5: minimum descriptor distance between chosen finalists in units of d_min; 1.0 is the spread used since step 8 (control finalist_spread, range 0.5-3 from plan U5)"}
+count_gene_eps: {value: 1.0e-6, unit: "-", source: "U5 ASSUMED: a count control [a, b] maps onto the floor-read gene range [a, b + 1 - eps], so u = 1 reads b; eps must exceed facet_geom_tol_m (the lift _count adds)"}
+rise_root_te_max_frac: {value: 0.85, unit: "-", source: "U5 ASSUMED: a root chord of a flat-panel body that would block the tail upsweep is moved forward until its trailing edge is at most this share of the body length, leaving a tail to rise over (#52)"}
+root_forward_max_frac: {value: 0.3, unit: "-", source: "U5 ASSUMED: most a decoder may move a root forward for the tail upsweep, as a share of the body length (beyond it the upsweep is dropped, as before)"}
+min_conventional_distance: {value: 0.0, a0: 0.0, a1: 6.0, unit: d_min, source: "plan U6 alienness table: distance from the conventional reference a finalist needs, 0 = no filter"}
+alienness_randomness_floor: {value: [[0.0, 0.0], [0.5, 0.7], [1.0, 1.0]], unit: "-", source: "plan U6 table (a, floor on randomness); piecewise linear because the table is not linear: 0 means as set, no floor"}
+alienness_exclude_layouts: {value: {conventional: 0.5, canard: 1.0, tandem: 1.0, three_surface: 1.0}, unit: "-", source: "plan U6 table; the alienness from which a family is excluded (conventional from 0.5, the four of the plan at 1.0); linear interpolation of a list is not defined, so each family has a threshold (ASSUMED reading)"}
+fin_policy_cant_deg: {value: {no_vertical: [-60.0, 60.0], v_tail_only: [30.0, 60.0], none: [-30.0, 30.0]}, unit: deg, source: "plan U6 fin_policy: allowed s1-s3 cant range per policy (v_tail_only reads as 30-60 deg up; an inverted V needs an explicit cant control)"}
+payload_touch_tol_m: {value: 0.003, unit: m, source: "U6 ASSUMED: the payload box counts as touching a body face when the gap to the outer mould along that face normal is at most this"}
+payload_touch_steps: {value: 24, unit: count, source: "U6 ASSUMED: bisection steps when the payload box is moved onto its face"}
+alienness_range_scale: {value: 1.0, a0: 0.25, a1: 1.0, unit: "-", source: "U6 ASSUMED (user, U6: the dial at 0 gives near-conventional designs): share of each float gene's range, on each side of the conventional reference's value, that decoding may use at alienness a; linear in a, 1 = the full range"}
+mission_controls_max: {value: 15, unit: count, source: "user, U8 (Fix/plan.md): most controls a mission sentence may set unless the user named more themselves"}
+plan_decode_count: {value: 20, unit: count, source: "user, U8: genomes the `plan` dry run decodes inside the controls' bounds"}
+plan_decode_seed: {value: 1, unit: "-", source: "U8 ASSUMED: seed of the `plan` dry run's genomes, so the same brief gives the same dry run"}
+sample_leaves_max: {value: 5.0e+6, unit: count, source: "U8 ASSUMED: most sample triangles one faceted body may need (area / spacing^2); more is an absurd body (a 92-million-triangle one asked for 6 GiB and crashed a search): the candidate fails instead"}
+looks_only_checks: {value: ["mass", "power", "efficiency"], unit: "-", source: "user, U8 gate: a delivered design that fails any of these is labelled LOOKS-ONLY - NOT FLYABLE in report.md and viewer.html"}
+prior_body_width_share: {value: 0.3, unit: "-", source: "U9 assumed: the search's random start draws body_width_ratio from the lower 30 % of its range (study: width ratio and wing area scale drive body_top_share)"}
+prior_wing_area_floor: {value: 0.6, unit: "-", source: "U9 assumed: the search's random start draws wing_area_scale from the upper 40 % of its range"}

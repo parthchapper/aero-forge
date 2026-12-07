@@ -1,0 +1,10 @@
+# mission: "A triplane-style drone with many stacked wings, 0.5 kg payload, 30 minutes, strange but not insane."
+payload_mass_kg: 0.5                # asked
+payload_box_m: [0.15, 0.1, 0.1]    # asked
+span_max_m: 2.4                   # asked
+cruise_speed_ms: 17                # asked
+endurance_min: 30
+launch: hand                       # asked
+alienness: 0.6                     # from: "strange but not insane"
+controls:
+  surfaces_allowed: [3, 4]         # from: "many stacked wings"
