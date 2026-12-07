@@ -1,0 +1,6 @@
+# designs/ is gitignored by plan2.md (searches are not reproducible across PCs)
+designs/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
