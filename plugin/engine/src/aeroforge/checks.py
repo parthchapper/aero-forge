@@ -18,6 +18,7 @@ from aeroforge.mass import (
 )
 from aeroforge.mission_checks import mission_margins
 from aeroforge.models import Brief, Design, Frozen, Requirements
+from aeroforge.own_mass import basis_note, tag_basis
 from aeroforge.prepare import prepare, prepare_tier2, prepared_aero
 from aeroforge.resolve import bounds_of
 from aeroforge.style import wing_surfaces
@@ -78,13 +79,8 @@ class Inputs:
 
     @property
     def own(self) -> bool:
-        """True when the design is judged at its own component mass (P1)."""
+        """True when judged at the design's own component mass (P1)."""
         return self.mass_basis == OWN
-
-    @property
-    def mass_kg(self) -> float:
-        """The mass the flight weight is built from [kg]: the component sum when own, else MTOW."""
-        return total_mass_kg(self.items) if self.own else self.req.mtow_kg
 
 
 def _result(cid: str, margins: dict[str, float], detail: dict[str, float | str]) -> CheckResult:
@@ -184,12 +180,10 @@ def check_mass(x: Inputs) -> CheckResult:
 
 
 def _installed_w(x: Inputs) -> float:
-    """Installed motor power [W]. The design as built carries the motor mass.py sized for the
-    baseline MTOW, so that is what an own-mass check uses (constants.yaml own_installed_power
-    "as_built", P1 decision A); "scaled" gives it a motor of 150 W per kg of its own mass."""
-    if x.own and constant("constants", "own_installed_power") == "scaled":
-        return installed_power_w(x.req, x.mass_kg)
-    return installed_power_w(x.req)
+    """Installed motor power [W]: as built (mass.py sized the motor at the baseline MTOW); an own
+    check may scale it to its own mass (constants.yaml own_installed_power, P1 decision A)."""
+    scaled = x.own and constant("constants", "own_installed_power") == "scaled"
+    return installed_power_w(x.req, total_mass_kg(x.items) if scaled else None)
 
 
 def _static_thrust_n(x: Inputs) -> float:
@@ -217,7 +211,9 @@ def check_power(x: Inputs) -> CheckResult:
         detail |= {
             "installed_power_w": _installed_w(x),
             "installed_power_w_as_built": installed_power_w(x.req),
-            "installed_power_w_scaled_to_own_mass": installed_power_w(x.req, x.mass_kg),
+            "installed_power_w_scaled_to_own_mass": installed_power_w(
+                x.req, total_mass_kg(x.items)
+            ),
         }
     return _result("power", margins, detail)
 
@@ -232,10 +228,9 @@ def _need_j(x: Inputs, pid: str, eta: float) -> tuple[float, float]:
 
 
 def check_energy(x: Inputs) -> CheckResult:
-    """Endurance or range meets the brief. Baseline basis: sized at the minimum-power loiter point
-    P2 for an endurance mission, at P3 for a range mission (1.0 behaviour). Own basis (P1): sized
-    at the cruise point P3, the speed the brief says it flies (the brief has no loiter-mission
-    marker, so P2 is shown in the detail only): sizing at loiter understated the energy ~2x."""
+    """Endurance or range meets the brief: at loiter P2 (endurance) or cruise P3 (range) on the
+    baseline basis; at cruise P3 on the own basis (P1: loiter understated the energy ~2x; the brief
+    has no loiter-mission marker, so P2 only shows in the detail)."""
     eta = number("prop_efficiency") * number("motor_efficiency") * number("esc_efficiency")
     usable_j = x.req.battery_wh * number("battery_usable_frac") * 3600.0
     pid = "P2" if x.brief.endurance_min is not None and not x.own else "P3"
@@ -308,34 +303,6 @@ def _require_basis(mass_basis: str) -> None:
         raise CheckError(f"mass_basis must be one of {MASS_BASES}, got {mass_basis!r}")
 
 
-BASIS_OF = {  # P1: which mass each check reads when a design is judged at its own mass
-    "stall": OWN,
-    "trim": OWN,
-    "static": "n/a",
-    "lateral": "n/a",
-    "stall_order": OWN,
-    "mass": "both (component sum vs baseline MTOW)",
-    "power": OWN,
-    "energy": OWN,
-    "structure": OWN,
-    "efficiency": OWN,
-    "fit": "n/a",
-}
-
-
-def basis_note(items: tuple[MassItem, ...], req: Requirements) -> str:
-    """The report line that says what the own-mass basis was."""
-    own = total_mass_kg(items)
-    return (
-        f"mass basis: own. Flight weight {own:.3f} kg (sum of component masses) instead of the"
-        f" baseline MTOW {req.mtow_kg:.3f} kg ({100 * (own / req.mtow_kg - 1):+.1f} %); installed"
-        f" power {installed_power_w(req):.0f} W as built (a motor scaled to own mass would be"
-        f" {installed_power_w(req, own):.0f} W; constants.yaml own_installed_power); battery"
-        f" {req.battery_wh:.1f} Wh in both; energy sized at cruise P3; mass compares the component"
-        " sum with the baseline MTOW in both bases"
-    )
-
-
 def _report(
     d: Design,
     brief: Brief,
@@ -356,11 +323,7 @@ def _report(
         results.insert(LATERAL_INDEX + 1, check_stall_order(x))
     extra = mission_margins(d, brief)
     results += [_result(cid, {"margin": m}, detail) for cid, (m, detail) in sorted(extra.items())]
-    if x.own:
-        results = [
-            r.model_copy(update={"detail": {**r.detail, "basis": BASIS_OF.get(r.id, "n/a")}})
-            for r in results
-        ]
+    results = tag_basis(results) if x.own else results
     violation = float(sum(max(0.0, -r.margin) for r in results))
     bar = constant("checks", "passable_checks")
     if not isinstance(bar, list):
