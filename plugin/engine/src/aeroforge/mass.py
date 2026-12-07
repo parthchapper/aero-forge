@@ -114,9 +114,9 @@ def _body_item(b: Body) -> MassItem:
     return MassItem(name=b.name, mass_kg=mass, xyz_m=_vec(centre))
 
 
-def installed_power_w(req: Requirements) -> float:
-    """Total motor shaft power [W]."""
-    return number("installed_power_w_per_kg") * req.mtow_kg
+def installed_power_w(req: Requirements, mass_kg: float | None = None) -> float:
+    """Total motor shaft power [W]: per kg of the baseline MTOW, or of mass_kg (own-mass basis)."""
+    return number("installed_power_w_per_kg") * (req.mtow_kg if mass_kg is None else mass_kg)
 
 
 def _propulsion_items(d: Design, req: Requirements) -> list[MassItem]:
@@ -155,6 +155,16 @@ def mass_items(d: Design, req: Requirements, payload_mass_kg: float) -> tuple[Ma
 def total_mass_kg(items: tuple[MassItem, ...]) -> float:
     """Sum of component masses [kg]."""
     return float(sum(it.mass_kg for it in items))
+
+
+def own_weight_kg(items: tuple[MassItem, ...], mass_basis: str) -> float | None:
+    """Flight weight [kg] of a mass basis: None for "baseline" (the derived MTOW), the component
+    sum for "own" (P1)."""
+    if mass_basis == "baseline":
+        return None
+    if mass_basis == "own":
+        return total_mass_kg(items)
+    raise ValueError(f"mass_basis must be 'baseline' or 'own', got {mass_basis!r}")
 
 
 def centre_of_gravity(items: tuple[MassItem, ...]) -> np.ndarray:

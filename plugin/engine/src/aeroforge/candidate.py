@@ -12,7 +12,7 @@ from typing import TypeVar
 
 import numpy as np
 
-from aeroforge.aero import AeroError
+from aeroforge.aero import BASELINE, AeroError
 from aeroforge.bounds import Bounds
 from aeroforge.checks import CheckError, CheckReport, evaluate
 from aeroforge.constants import constant, number
@@ -94,9 +94,10 @@ def decoded_desc(
 
 
 def _checked(
-    genome: np.ndarray, brief: Brief, req: Requirements, tier: int
+    genome: np.ndarray, brief: Brief, req: Requirements, tier: int, mass_basis: str = BASELINE
 ) -> tuple[Candidate, Design | None]:
-    """Candidate and the delivered (prepared) design at the tier."""
+    """Candidate and the delivered (prepared) design at the tier, judged at the baseline MTOW (the
+    search) or at its own component mass (P1: refine and `check --mass-basis own`)."""
     g = tuple(float(v) for v in genome)
     bounds = bounds_of(brief)
     try:
@@ -109,7 +110,7 @@ def _checked(
     if share > cap:  # early reject: no checks are spent on a bomb
         return Candidate(g, x, 0.0, None, None, f"{OVER_CAP} {cap:.2f}", share - cap), None
     try:
-        design, report = evaluate(np.asarray(genome, float), brief, req, tier)
+        design, report = evaluate(np.asarray(genome, float), brief, req, tier, mass_basis)
     except CANDIDATE_ERRORS as exc:
         return Candidate(g, x, 0.0, None, None, f"{type(exc).__name__}: {exc}"), None
     adjust = Adjust(
@@ -189,11 +190,11 @@ def pool_desc(
 
 
 def verify_candidate(
-    genome: np.ndarray, brief: Brief, req: Requirements
+    genome: np.ndarray, brief: Brief, req: Requirements, mass_basis: str = BASELINE
 ) -> tuple[Candidate, Design | None]:
     """Tier-2 candidate and its delivered design (None when evaluation failed or timed out)."""
     return run_limited(
-        lambda: _checked(genome, brief, req, 2),
+        lambda: _checked(genome, brief, req, 2, mass_basis),
         number("candidate_timeout_s"),
         lambda: (_timed_out(genome), None),
     )
