@@ -2,6 +2,7 @@
 
 A failure becomes a result with a reason; it never raises into the search loop (RULES)."""
 
+import ctypes
 import faulthandler
 import sys
 import threading
@@ -124,6 +125,20 @@ def _checked(
     return Candidate(g, x, style, report, adjust, None, fit=fit_unit(brief, design)), design
 
 
+class Abandoned(BaseException):
+    """Raised inside a candidate thread that run_limited gave up on (it ends the thread)."""
+
+
+def _abort(thread: threading.Thread) -> None:
+    """Raise Abandoned in a stuck thread the next time it runs Python code (CPython; a long C call
+    ends first). Not killing it would leave it burning the CPU time the next candidate is
+    measured by."""
+    if thread.ident is not None:
+        ctypes.pythonapi.PyThreadState_SetAsyncExc(
+            ctypes.c_ulong(thread.ident), ctypes.py_object(Abandoned)
+        )
+
+
 POLL_S = 0.25  # how often a waiting worker looks at the CPU clock (a finished task returns at once)
 
 
@@ -132,8 +147,8 @@ def run_limited(work: Callable[[], _T], limit_s: float, on_timeout: Callable[[],
     process CPU time (P1: CPU time, not wall-clock, so a machine under load drops the same
     candidates as an idle one) or, as a safety net, candidate_wall_factor x limit_s of wall time.
     A spawned worker runs one candidate at a time, so its process CPU time is the candidate's.
-    The stuck thread cannot be killed: it is left running (the worker's other tasks go on, at
-    a lower speed) and its stack goes to stderr."""
+    The stuck thread cannot be killed, but it is asked to stop (`_abort`): left burning CPU it
+    would count against the worker's next candidates; its stack goes to stderr."""
     box: list[tuple[bool, _T | BaseException]] = []
 
     def target() -> None:
@@ -153,6 +168,7 @@ def run_limited(work: Callable[[], _T], limit_s: float, on_timeout: Callable[[],
     thread.join(0)
     if not box:
         faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
+        _abort(thread)
         return on_timeout()
     ok, value = box[0]
     if not ok:

@@ -51,6 +51,16 @@ def _burn(cpu_s: float) -> float:
     return x
 
 
+def test_a_timed_out_busy_thread_is_stopped_and_stops_burning_cpu() -> None:
+    before = threading.active_count()
+    assert run_limited(lambda: _burn(30.0) and 1, 0.3, lambda: -1) == -1
+    time.sleep(0.3)
+    assert threading.active_count() == before  # the candidate thread ended
+    cpu = time.process_time()
+    time.sleep(0.5)
+    assert time.process_time() - cpu < 0.25  # nothing is burning any more
+
+
 def test_a_cpu_hungry_task_over_the_cpu_limit_is_dropped_before_the_wall_limit() -> None:
     t0 = time.monotonic()
     assert run_limited(lambda: _burn(5.0) and 1, 0.4, lambda: -1) == -1
