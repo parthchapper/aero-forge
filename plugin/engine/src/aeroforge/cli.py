@@ -11,7 +11,7 @@ from pathlib import Path
 
 from threadpoolctl import threadpool_limits
 
-from aeroforge.aero import AeroError
+from aeroforge.aero import MASS_BASES, AeroError
 from aeroforge.brief import BRIEFS
 from aeroforge.constants import number
 from aeroforge.controls_cli import add_controls_parser
@@ -78,10 +78,20 @@ def _parser() -> argparse.ArgumentParser:
         "--out", type=Path, default=None, help="default: requirements.json beside it"
     )
     check = sub.add_parser(
-        "check", help="design.yaml (+ brief.yaml, requirements.json) -> check.json"
+        "check",
+        help="design.yaml (+ brief.yaml, requirements.json) or a design dir -> check.json",
     )
     check.add_argument("design", type=Path)
     check.add_argument("--tier", type=int, choices=(1, 2), default=2, help="aero fidelity tier")
+    check.add_argument(
+        "--mass-basis",
+        choices=MASS_BASES,
+        default="baseline",
+        help="judge at the derived MTOW (baseline) or the design's own component mass (own)",
+    )
+    check.add_argument(
+        "--finalist", default=None, help="design dir: the finalist to check (default: the pick)"
+    )
     _search_parsers(sub)
     _deliver_parsers(sub)
     return parser
@@ -141,7 +151,7 @@ def _run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
     if args.cmd == "check":
         from aeroforge.physics_cli import check_cmd
 
-        return check_cmd(args.design, args.tier)
+        return check_cmd(args.design, args.tier, args.mass_basis, args.finalist)
     if args.cmd in ("search", "verify", "demo"):
         return _search_run(args)
     if args.cmd in ("build", "render", "report"):
