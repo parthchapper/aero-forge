@@ -97,7 +97,8 @@ def test_own_basis_names_the_basis_of_every_check_and_says_so_in_the_notes(
     }
     assert any(n.startswith("mass basis: own") for n in report.notes)
     power = next(c for c in report.checks if c.id == "power").detail
-    assert power["installed_power_w_baseline"] != power["installed_power_w_own"]
+    assert power["installed_power_w"] == power["installed_power_w_as_built"]
+    assert power["installed_power_w_scaled_to_own_mass"] != power["installed_power_w_as_built"]
 
 
 def test_the_report_table_shows_a_basis_column_only_for_own_reports() -> None:

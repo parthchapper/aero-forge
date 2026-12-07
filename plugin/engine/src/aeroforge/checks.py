@@ -184,8 +184,12 @@ def check_mass(x: Inputs) -> CheckResult:
 
 
 def _installed_w(x: Inputs) -> float:
-    """Installed motor power [W]: per kg of the baseline MTOW, or of the design's own mass."""
-    return installed_power_w(x.req, x.mass_kg)
+    """Installed motor power [W]. The design as built carries the motor mass.py sized for the
+    baseline MTOW, so that is what an own-mass check uses (constants.yaml own_installed_power
+    "as_built", P1 decision A); "scaled" gives it a motor of 150 W per kg of its own mass."""
+    if x.own and constant("constants", "own_installed_power") == "scaled":
+        return installed_power_w(x.req, x.mass_kg)
+    return installed_power_w(x.req)
 
 
 def _static_thrust_n(x: Inputs) -> float:
@@ -211,8 +215,9 @@ def check_power(x: Inputs) -> CheckResult:
     detail: dict[str, float | str] = {"power_required_w": required, "thrust_to_weight": tw}
     if x.own:
         detail |= {
-            "installed_power_w_own": installed_power_w(x.req, x.mass_kg),
-            "installed_power_w_baseline": installed_power_w(x.req),
+            "installed_power_w": _installed_w(x),
+            "installed_power_w_as_built": installed_power_w(x.req),
+            "installed_power_w_scaled_to_own_mass": installed_power_w(x.req, x.mass_kg),
         }
     return _result("power", margins, detail)
 
@@ -324,9 +329,10 @@ def basis_note(items: tuple[MassItem, ...], req: Requirements) -> str:
     return (
         f"mass basis: own. Flight weight {own:.3f} kg (sum of component masses) instead of the"
         f" baseline MTOW {req.mtow_kg:.3f} kg ({100 * (own / req.mtow_kg - 1):+.1f} %); installed"
-        f" power {installed_power_w(req, own):.0f} W (per kg of own mass; baseline"
-        f" {installed_power_w(req):.0f} W); battery {req.battery_wh:.1f} Wh in both; energy sized"
-        " at cruise P3; mass compares the component sum with the baseline MTOW in both bases"
+        f" power {installed_power_w(req):.0f} W as built (a motor scaled to own mass would be"
+        f" {installed_power_w(req, own):.0f} W; constants.yaml own_installed_power); battery"
+        f" {req.battery_wh:.1f} Wh in both; energy sized at cruise P3; mass compares the component"
+        " sum with the baseline MTOW in both bases"
     )
 
 

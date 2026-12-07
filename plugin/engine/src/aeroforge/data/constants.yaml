@@ -136,6 +136,7 @@ surface_centroid_chord_frac: {value: 0.4, unit: "-", source: "assumed chordwise 
 spar_density_kg_m3: {value: 1550, unit: kg/m3, source: "carbon/epoxy tube"}
 spar_modulus_pa: {value: 1.0e+11, unit: Pa, source: "pultruded carbon tube bending modulus (~100 GPa)"}
 spar_allowable_pa: {value: 6.0e+8, unit: Pa, source: "assumed carbon tube allowable bending stress"}
+own_installed_power: {value: as_built, unit: "-", source: "assumed (P1 decision A, unattended): own-mass checks use the installed power of the design as built (motor sized by mass.py at the baseline MTOW); scaled = 150 W per kg of its own mass, which gave a heavier design more power and raised its power margin on the P1 pick"}
 installed_power_w_per_kg: {value: 150, unit: W/kg, source: "assumed motor shaft power per kg MTOW (small electric UAV 100-250)"}
 motor_specific_power_w_per_kg: {value: 3000, unit: W/kg, source: "outrunner 3-5 kW/kg"}
 esc_specific_power_w_per_kg: {value: 15000, unit: W/kg, source: "assumed ESC ~40 g per 600 W"}
