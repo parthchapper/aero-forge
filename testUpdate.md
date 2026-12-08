@@ -4755,3 +4755,95 @@ Crash-safe, append-only log written by plugin/engine/tests/progress_log.py: one 
 - 16:38:08 PASSED tests/test_search.py::test_injected_failures_never_crash_and_end_in_a_flagged_fallback[full] (11.7 s)
 - 16:38:43 PASSED tests/test_search.py::test_pool_and_inline_evaluation_agree (27.4 s)
 - 16:49:09 PASSED tests/test_search.py::test_same_seed_history_and_brief_give_identical_finalists (625.5 s)
+
+## run 2026-12-08 18:41:17: pytest --collect-only -m slow -q -p no:cacheprovider
+
+## run 2026-12-08 18:41:29: pytest tests/test_mass.py -m slow -q -p no:cacheprovider -rfxX
+- 18:48:41 PASSED tests/test_mass.py::test_every_component_has_a_positive_mass[full] (0.0 s)
+- 18:48:41 PASSED tests/test_mass.py::test_cg_range_has_the_fore_cg_ahead_of_the_aft_cg[full] (0.0 s)
+- 18:48:41 PASSED tests/test_mass.py::test_moving_the_battery_aft_moves_the_cg_aft[full] (0.0 s)
+
+## run 2026-12-08 18:48:42: pytest tests/test_p2_mass.py -m slow -q -p no:cacheprovider -rfxX
+- 18:48:49 PASSED tests/test_p2_mass.py::test_verify_sizes_and_rebalances_the_pick_at_tier_2 (6.3 s)
+
+## run 2026-12-08 18:48:49: pytest tests/test_p1_own_mass.py -m slow -q -p no:cacheprovider -rfxX
+- 18:49:03 PASSED tests/test_p1_own_mass.py::test_baseline_values_equal_what_the_1_0_code_gave_at_tier_2 (14.1 s)
+- 18:49:04 PASSED tests/test_p1_own_mass.py::test_energy_at_cruise_is_at_least_energy_at_loiter_on_the_test_brief (0.2 s)
+- 18:49:11 PASSED tests/test_p1_own_mass.py::test_own_margins_are_lower_than_baseline_when_own_mass_exceeds_the_baseline_mass (6.9 s)
+- 18:49:15 PASSED tests/test_p1_own_mass.py::test_check_on_a_design_dir_writes_check_own_json_and_leaves_check_json (4.2 s)
+
+## run 2026-12-08 18:49:16: pytest tests/test_checks.py -m slow -q -p no:cacheprovider -rfxX
+- 18:49:26 PASSED tests/test_checks.py::test_conventional_reference_passes_every_check_at_tier_2 (0.0 s)
+- 18:49:27 PASSED tests/test_checks.py::test_battery_moved_aft_fails_static_and_leaves_other_checks_unchanged (0.6 s)
+- 18:49:29 PASSED tests/test_checks.py::test_tier1_and_tier2_neutral_points_agree_within_5_percent_mac (2.6 s)
+- 18:49:32 SKIPPED tests/test_checks.py::test_tier1_and_tier2_neutral_points_agree_on_the_current_derive (2.0 s)
+- 18:49:32 SKIPPED tests/test_checks.py::test_tier1_time_per_candidate_is_measured[smoke] (0.0 s)
+- 18:49:35 PASSED tests/test_checks.py::test_tier1_time_per_candidate_is_measured[full] (3.1 s)
+
+## run 2026-12-08 18:49:35: pytest tests/test_balance.py -m slow -q -p no:cacheprovider -rfxX
+- 18:49:49 PASSED tests/test_balance.py::test_prepared_boxes_stay_inside_their_host_and_apart (0.0 s)
+- 18:49:50 PASSED tests/test_balance.py::test_designs_balanced_on_target_have_the_target_static_margin (0.7 s)
+- 18:49:50 PASSED tests/test_balance.py::test_balancing_a_balanced_design_moves_nothing (0.0 s)
+- 18:49:50 PASSED tests/test_balance.py::test_trim_deflects_the_control_put_on_the_longest_pitch_arm (0.0 s)
+- 18:49:50 PASSED tests/test_balance.py::test_body_shift_moves_the_body_and_keeps_the_surface_spacing (0.1 s)
+- 18:49:50 PASSED tests/test_balance.py::test_adjusted_designs_keep_fit_and_roots_on_their_body (0.1 s)
+- 18:49:51 PASSED tests/test_balance.py::test_gust_point_is_structure_only_and_capped_at_stall (0.1 s)
+- 18:49:51 PASSED tests/test_balance.py::test_tip_joined_design_has_positive_tier2_lift_slopes (0.3 s)
+- 18:49:51 PASSED tests/test_balance.py::test_incidence_zeroes_the_cruise_deflection_at_the_mid_cg (0.1 s)
+- 18:49:51 SKIPPED tests/test_balance.py::test_a_design_without_vertical_area_gets_a_centreline_fin (0.0 s)
+
+## run 2026-12-08 18:49:52: pytest tests/test_derive_power.py -m slow -q -p no:cacheprovider -rfxX
+- 18:49:58 PASSED tests/test_derive_power.py::test_the_500ms_brief_stops_at_the_power_check_before_any_search (5.8 s)
+- 18:50:05 PASSED tests/test_derive_power.py::test_the_80ms_brief_passes_the_power_guard (7.1 s)
+
+## run 2026-12-08 18:50:06: pytest tests/test_physics_cli.py -m slow -q -p no:cacheprovider -rfxX
+- 18:50:19 PASSED tests/test_physics_cli.py::test_check_writes_check_json_and_passes_the_conventional_at_tier_2 (3.9 s)
+- 18:50:19 PASSED tests/test_physics_cli.py::test_derive_writes_requirements_json (0.2 s)
+
+## run 2026-12-08 18:50:19: pytest tests/test_faceted_u2.py -m slow -q -p no:cacheprovider -rfxX
+- 18:50:53 PASSED tests/test_faceted_u2.py::test_cad_builds_for_at_least_98_percent_of_random_faceted_genomes (31.3 s)
+- 18:51:01 PASSED tests/test_faceted_u2.py::test_cad_and_mesh_volumes_match_the_polyhedron_within_one_percent (7.7 s)
+
+## run 2026-12-08 18:51:02: pytest tests/test_faceted_u2_physics.py -m slow -q -p no:cacheprovider -rfxX
+- 18:52:04 PASSED tests/test_faceted_u2_physics.py::test_internals_misfits_stay_under_one_percent_over_four_hundred_genomes[stub-faceted] (60.2 s)
+- 18:52:13 PASSED tests/test_faceted_u2_physics.py::test_internals_misfits_stay_under_one_percent_over_four_hundred_genomes[stub-smooth] (8.9 s)
+- 18:53:16 PASSED tests/test_faceted_u2_physics.py::test_internals_misfits_stay_under_one_percent_over_four_hundred_genomes[small_boxes-faceted] (62.9 s)
+- 18:53:29 PASSED tests/test_faceted_u2_physics.py::test_internals_misfits_stay_under_one_percent_over_four_hundred_genomes[small_boxes-smooth] (12.5 s)
+
+## run 2026-12-08 18:53:30: pytest tests/test_internals.py -m slow -q -p no:cacheprovider -rfxX
+- 19:00:41 PASSED tests/test_internals.py::test_random_designs_always_get_a_complete_internals_list[stub-full] (0.0 s)
+- 19:00:41 PASSED tests/test_internals.py::test_random_designs_keep_internals_contained_at_the_cad_success_rate[stub-full] (0.1 s)
+- 19:03:59 PASSED tests/test_internals.py::test_random_designs_always_get_a_complete_internals_list[small_boxes-full] (0.0 s)
+- 19:03:59 PASSED tests/test_internals.py::test_random_designs_keep_internals_contained_at_the_cad_success_rate[small_boxes-full] (0.2 s)
+
+## run 2026-12-08 19:04:00: pytest tests/test_deliver.py -m slow -q -p no:cacheprovider -rfxX
+- 19:04:13 PASSED tests/test_deliver.py::test_build_render_report_exit_ok (0.0 s)
+- 19:04:13 PASSED tests/test_deliver.py::test_build_adopts_the_first_verified_finalist (0.1 s)
+- 19:04:13 PASSED tests/test_deliver.py::test_assembly_step_reloads_with_the_expected_solids_and_names (0.3 s)
+- 19:04:14 PASSED tests/test_deliver.py::test_assembly_step_is_in_metres (0.7 s)
+- 19:04:14 PASSED tests/test_deliver.py::test_one_step_file_per_part (0.0 s)
+- 19:04:14 PASSED tests/test_deliver.py::test_views_are_four_1024_px_pngs (0.0 s)
+- 19:04:14 PASSED tests/test_deliver.py::test_viewer_embeds_the_glb (0.0 s)
+- 19:04:14 PASSED tests/test_deliver.py::test_viewer_part_table_lists_every_part_with_fields (0.0 s)
+- 19:04:14 PASSED tests/test_deliver.py::test_viewer_loads_three_from_jsdelivr_via_importmap (0.0 s)
+- 19:04:14 PASSED tests/test_deliver.py::test_report_names_the_nearest_past_design (0.0 s)
+- 19:04:15 PASSED tests/test_deliver.py::test_internals_of_every_saved_winner_build_and_mesh[0] (0.8 s)
+- 19:04:15 PASSED tests/test_deliver.py::test_internals_of_every_saved_winner_build_and_mesh[1] (0.9 s)
+- 19:04:16 PASSED tests/test_deliver.py::test_internals_of_every_saved_winner_build_and_mesh[2] (1.0 s)
+- 19:04:18 PASSED tests/test_deliver.py::test_internals_of_every_saved_winner_build_and_mesh[3] (1.4 s)
+- 19:04:19 PASSED tests/test_deliver.py::test_internals_of_every_saved_winner_build_and_mesh[4] (1.0 s)
+- 19:04:23 PASSED tests/test_deliver.py::test_finalist_preview_builds_and_renders_in_its_own_dir_without_adopting (4.3 s)
+- 19:04:23 PASSED tests/test_deliver.py::test_finalist_preview_of_an_unverified_id_is_bad_input (0.1 s)
+- 19:04:25 PASSED tests/test_deliver.py::test_build_adopts_the_critique_pick_over_the_verified_order (1.4 s)
+- 19:04:25 PASSED tests/test_deliver.py::test_build_rejects_a_critique_pick_outside_the_verified_order (0.0 s)
+- 19:04:25 PASSED tests/test_deliver.py::test_report_appends_the_delivery_to_history_once (0.3 s)
+
+## run 2026-12-08 19:04:26: pytest tests/test_search.py -m slow -q -p no:cacheprovider -rfxX
+- 19:04:29 SKIPPED tests/test_search.py::test_injected_failures_never_crash_and_end_in_a_flagged_fallback[smoke] (0.0 s)
+- 19:11:39 PASSED tests/test_search.py::test_injected_failures_never_crash_and_end_in_a_flagged_fallback[full] (11.0 s)
+- 19:12:12 PASSED tests/test_search.py::test_pool_and_inline_evaluation_agree (24.8 s)
+- 19:22:00 PASSED tests/test_search.py::test_same_seed_history_and_brief_give_identical_finalists (588.0 s)
+- 20:02:06 PASSED tests/test_search.py::test_chained_runs_give_tier2_passing_winners_beyond_d_min (2405.7 s)
+
+## run 2026-12-08 20:02:07: pytest tests/test_p1_determinism.py -m slow -q -p no:cacheprovider -rfxX
+- 20:22:37 PASSED tests/test_p1_determinism.py::test_same_seed_gives_the_same_finalists_idle_and_under_cpu_load (1219.0 s)
