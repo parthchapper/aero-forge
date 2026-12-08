@@ -7,7 +7,11 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip)
 
-### P2: Mass model consistency (built 2026-12-08, awaiting refreeze approval and user gate)
+### P2: Mass model consistency (user gate passed 2026-12-08)
+
+user, P2: gate accepted, masses assumed. The f00 breakdown (Fix/p2_gate_f00.md) is accepted as it
+stands; no real parts were weighed, so `sheet_areal_density_kg_m2` 0.18 stays assumed and wiring
+stays unmodelled (Known issue). user, P2: refreeze of the 3 frozen fixtures approved as one batch.
 
 user, P2: "choose recommended for everything". **Decision A: A1** (recommended): one sheet
 material for mass and the cut list. **Spar load: 3A** (recommended, replaces the first pick 2A):
@@ -90,6 +94,10 @@ every reference at tier 1 plus tier-2 cases from the 1.0 code (A1).
   bwb, flying_wing, flying_wing_winglets and sailplane already failed in 1.0. Refine (P3) owns it.
 - P2: at own mass most designs now fail `efficiency` (lighter designs fly at a lower CL than the
   wing was sized for). Refine (P3) can shrink the wing.
+- P2: no part was weighed at the gate: the foam sheet density (0.18 kg/m2) and the spar catalogue
+  are assumed, and wiring is not in the mass model (report row says so).
+- P2: the slow test_search chained-runs test did not finish within a 50 min limit in the cloud
+  container (not failed); run it on a local machine before the merge.
 - P2: prepare.py is at 399 of 400 lines.
 - P2: on the P2 derive of the sample brief (MTOW 1.67 kg) legacy genome 2 shows a 0.58 MAC
   tier-1/tier-2 neutral point gap (0.012 at the 1.0 req, same P2 code). The NP agreement test now
