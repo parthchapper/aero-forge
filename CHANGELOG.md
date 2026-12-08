@@ -51,3 +51,8 @@ holds the choice.
   `test_matching_versions_plan_no_action`, `test_check_flag_is_a_dry_run`): they read
   `plugin/.claude-plugin/plugin.json` and the marketplace file, which the bundle does not contain.
   Not caused by P1.
+- `tests/test_descriptor_v2.py::test_every_number_is_named_and_documented_in_the_spec` fails on this
+  bundle: it reads `SPEC.md` at the repo root, which the bundle does not contain. Not caused by P1.
+- P1 standard tier (2026-12-08, `-m "not slow"`, 28 min): 652 passed, 6 failed (the 6 above),
+  2 skipped. `test_an_installed_archive_runs_validate_controls_and_derive` first failed because the
+  venv was built with uv (no pip/setuptools); it passed once those were installed.
