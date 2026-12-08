@@ -73,7 +73,7 @@ from the mass model itself.
   test_physics_cli 2 (13 s); test_faceted_u2 2 (41 s); test_faceted_u2_physics 4 (147 s);
   test_internals 4 (629 s); test_deliver 20 (25 s); test_search 4 passed, 1 skipped (3,460 s, the
   chained-runs test passed; it had been cut at 50 min); test_p1_determinism 1 (1,229 s).
-- Tests in test_p2_mass.py: 27 (was 21). ruff check and format clean; no file over 400 lines, and
+- Tests in test_p2_mass.py: 26 (was 21). ruff check and format clean; no file over 400 lines, and
   no function newly over 50 lines (report_md left the list).
 - Search untouched: `size_spars` is False on every search path; `with_spar_tubes` returns at once
   when there are no tubes; decode of 150 random genomes took 270.8 / 280.6 s before and 273.2 / 284.3 s after.
