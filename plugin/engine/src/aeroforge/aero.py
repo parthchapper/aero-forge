@@ -89,10 +89,6 @@ class Flight:
     b_ref_m: float
 
 
-BASELINE, OWN = "baseline", "own"
-MASS_BASES = (BASELINE, OWN)  # P1: judge a design at the derived MTOW or at its own component sum
-
-
 def flight_state(d: Design, req: Requirements, weight_kg: float | None = None) -> Flight:
     """Weight (the baseline MTOW unless weight_kg is given: own-mass basis), air properties at the
     brief altitude and reference sizes."""

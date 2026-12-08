@@ -10,6 +10,9 @@ from aeroforge.models import Body, Design, Frozen, Requirements, Surface, Vec3
 from aeroforge.shapes import body_rings, body_stations
 
 BATTERY, PAYLOAD = "battery", "payload"
+# P1: judge a design at the derived MTOW (baseline) or at its own component mass sum (own)
+BASIS_BASELINE, BASIS_OWN = "baseline", "own"
+MASS_BASES = (BASIS_BASELINE, BASIS_OWN)
 
 
 class MassItem(Frozen):
@@ -157,14 +160,17 @@ def total_mass_kg(items: tuple[MassItem, ...]) -> float:
     return float(sum(it.mass_kg for it in items))
 
 
+def require_mass_basis(mass_basis: str) -> str:
+    """mass_basis itself when it is one of MASS_BASES, else ValueError (the one validator)."""
+    if mass_basis not in MASS_BASES:
+        raise ValueError(f"mass_basis must be one of {MASS_BASES}, got {mass_basis!r}")
+    return mass_basis
+
+
 def own_weight_kg(items: tuple[MassItem, ...], mass_basis: str) -> float | None:
-    """Flight weight [kg] of a mass basis: None for "baseline" (the derived MTOW), the component
-    sum for "own" (P1)."""
-    if mass_basis == "baseline":
-        return None
-    if mass_basis == "own":
-        return total_mass_kg(items)
-    raise ValueError(f"mass_basis must be 'baseline' or 'own', got {mass_basis!r}")
+    """Flight weight [kg] of a mass basis: None for the baseline (the derived MTOW), the component
+    sum for own (P1)."""
+    return total_mass_kg(items) if require_mass_basis(mass_basis) == BASIS_OWN else None
 
 
 def centre_of_gravity(items: tuple[MassItem, ...]) -> np.ndarray:

@@ -13,13 +13,14 @@ from typing import TypeVar
 
 import numpy as np
 
-from aeroforge.aero import BASELINE, AeroError
+from aeroforge.aero import AeroError
 from aeroforge.bounds import Bounds
 from aeroforge.checks import CheckError, CheckReport, evaluate
 from aeroforge.constants import constant, number
 from aeroforge.descriptor import DescriptorError, body_top_share, desc
 from aeroforge.finish import LayoutError
 from aeroforge.genome import DecodeError, decode
+from aeroforge.mass import BASIS_BASELINE
 from aeroforge.mission_fit import fit_unit
 from aeroforge.models import Adjust, Brief, Design, Requirements
 from aeroforge.resolve import bomb_cap_of, bounds_of
@@ -95,7 +96,7 @@ def decoded_desc(
 
 
 def _checked(
-    genome: np.ndarray, brief: Brief, req: Requirements, tier: int, mass_basis: str = BASELINE
+    genome: np.ndarray, brief: Brief, req: Requirements, tier: int, mass_basis: str = BASIS_BASELINE
 ) -> tuple[Candidate, Design | None]:
     """Candidate and the delivered (prepared) design at the tier, judged at the baseline MTOW (the
     search) or at its own component mass (P1: refine and `check --mass-basis own`)."""
@@ -206,7 +207,7 @@ def pool_desc(
 
 
 def verify_candidate(
-    genome: np.ndarray, brief: Brief, req: Requirements, mass_basis: str = BASELINE
+    genome: np.ndarray, brief: Brief, req: Requirements, mass_basis: str = BASIS_BASELINE
 ) -> tuple[Candidate, Design | None]:
     """Tier-2 candidate and its delivered design (None when evaluation failed or timed out)."""
     return run_limited(

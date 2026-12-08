@@ -21,7 +21,7 @@ from aeroforge.balance import Balance, balance, neutral_point_x_m
 from aeroforge.bounds import Bounds
 from aeroforge.constants import number, numbers
 from aeroforge.genome import decode
-from aeroforge.mass import MassItem, cg_range, mass_items, own_weight_kg
+from aeroforge.mass import BASIS_BASELINE, MassItem, cg_range, mass_items, own_weight_kg
 from aeroforge.models import Adjust, ControlSurface, Design, Requirements, Surface
 from aeroforge.style import panels, wing_surfaces
 from aeroforge.tier2 import tier2, vlm_samples
@@ -371,7 +371,11 @@ def prepare_tier2(
 
 
 def prepared_aero(
-    p: Prepared, req: Requirements, payload_mass_kg: float, tier: int, mass_basis: str = "baseline"
+    p: Prepared,
+    req: Requirements,
+    payload_mass_kg: float,
+    tier: int,
+    mass_basis: str = BASIS_BASELINE,
 ) -> tuple[tuple[MassItem, ...], AeroResult]:
     """Masses and aero of a prepared design (tier 1 re-uses its samples). mass_basis "baseline"
     flies it at the derived MTOW (search, derive); "own" at its component mass sum (P1). The

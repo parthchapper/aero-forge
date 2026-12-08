@@ -4,15 +4,18 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from aeroforge.aero import BASELINE, MASS_BASES, OWN, Trim
+from aeroforge.aero import Trim
 from aeroforge.brief import launch_speed_ms, launch_value, resolve
 from aeroforge.constants import constant, number, numbers
 from aeroforge.fitcheck import fit_margins, shaft_margin
 from aeroforge.mass import (
+    BASIS_BASELINE,
+    BASIS_OWN,
     MassItem,
     cg_range,
     installed_power_w,
     own_weight_kg,
+    require_mass_basis,
     spar_length_m,
     total_mass_kg,
 )
@@ -75,12 +78,12 @@ class Inputs:
     items: tuple[MassItem, ...]
     aero: AeroResult
     fin_capped: bool = False
-    mass_basis: str = BASELINE
+    mass_basis: str = BASIS_BASELINE
 
     @property
     def own(self) -> bool:
         """True when judged at the design's own component mass (P1)."""
-        return self.mass_basis == OWN
+        return self.mass_basis == BASIS_OWN
 
 
 def _result(cid: str, margins: dict[str, float], detail: dict[str, float | str]) -> CheckResult:
@@ -297,12 +300,6 @@ CHECKS = (
 LATERAL_INDEX = CHECKS.index(check_lateral)
 
 
-def _require_basis(mass_basis: str) -> None:
-    """CheckError unless mass_basis is one of MASS_BASES."""
-    if mass_basis not in MASS_BASES:
-        raise CheckError(f"mass_basis must be one of {MASS_BASES}, got {mass_basis!r}")
-
-
 def _report(
     d: Design,
     brief: Brief,
@@ -310,12 +307,11 @@ def _report(
     items: tuple[MassItem, ...],
     aero: AeroResult,
     fin_capped: bool = False,
-    mass_basis: str = BASELINE,
+    mass_basis: str = BASIS_BASELINE,
 ) -> CheckReport:
     """Every check of d from its masses and one aero evaluation, at the baseline MTOW or (P1,
     mass_basis "own") at the design's own component mass; own-mass results carry a `basis` entry
     in each check's detail and a note."""
-    _require_basis(mass_basis)
     tier = aero.tier
     x = Inputs(d, resolve(brief), req, items, aero, fin_capped, mass_basis)
     results = [c(x) for c in CHECKS]
@@ -354,11 +350,11 @@ def run_checks(
     req: Requirements,
     tier: int,
     items: tuple[MassItem, ...],
-    mass_basis: str = BASELINE,
+    mass_basis: str = BASIS_BASELINE,
 ) -> CheckReport:
     """Every check of d at tier 1 (AeroBuildup) or 2 (VLM + stall order) with given masses,
     without balancing."""
-    _require_basis(mass_basis)
+    require_mass_basis(mass_basis)  # ValueError before any work
     cgs = cg_range(items)
     weight_kg = own_weight_kg(items, mass_basis)
     aero = tier1(d, req, cgs, weight_kg) if tier == 1 else tier2(d, req, cgs, weight_kg)
@@ -370,12 +366,12 @@ def evaluate(
     brief: Brief,
     req: Requirements,
     tier: int,
-    mass_basis: str = BASELINE,
+    mass_basis: str = BASIS_BASELINE,
 ) -> tuple[Design, CheckReport]:
     """Prepare the genome at tier 1 (and re-balance on the tier-2 neutral point for tier 2), then
     check the delivered design; the report carries the adjustments that rebuild it. The search
     uses mass_basis "baseline"; `check --mass-basis own` and refine judge at the own mass (P1)."""
-    _require_basis(mass_basis)
+    require_mass_basis(mass_basis)  # ValueError before any work
     payload, bounds = brief.payload_mass_kg, bounds_of(brief)
     p = prepare(genome, req, payload, bounds)
     first = p.adjust.body_shift_m

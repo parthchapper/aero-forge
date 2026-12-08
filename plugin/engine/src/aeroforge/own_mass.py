@@ -1,20 +1,19 @@
 """What an own-mass check (P1) says about itself: the basis of each check and the report note."""
 
-from aeroforge.aero import OWN
-from aeroforge.mass import MassItem, installed_power_w, total_mass_kg
+from aeroforge.mass import BASIS_OWN, MassItem, installed_power_w, total_mass_kg
 from aeroforge.models import Requirements
 
 BASIS_OF = {  # which mass each check reads when a design is judged at its own mass
-    "stall": OWN,
-    "trim": OWN,
+    "stall": BASIS_OWN,
+    "trim": BASIS_OWN,
     "static": "n/a",
     "lateral": "n/a",
-    "stall_order": OWN,
+    "stall_order": BASIS_OWN,
     "mass": "both (component sum vs baseline MTOW)",
-    "power": OWN,
-    "energy": OWN,
-    "structure": OWN,
-    "efficiency": OWN,
+    "power": BASIS_OWN,
+    "energy": BASIS_OWN,
+    "structure": BASIS_OWN,
+    "efficiency": BASIS_OWN,
     "fit": "n/a",
 }
 
