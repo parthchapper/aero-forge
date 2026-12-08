@@ -3,7 +3,6 @@ to the trimmed P5/P6 load on finalists (verify, check), never in the search; a m
 by part in report.md. The box-body both-paths test is in test_faceted_u2_physics.py."""
 
 import json
-from dataclasses import replace
 from itertools import pairwise
 from pathlib import Path
 
@@ -13,20 +12,29 @@ import pytest
 import aeroforge.mass_report as mr
 import aeroforge.spar_sizing as sizing
 from aeroforge.brief import load_brief
-from aeroforge.checks import evaluate
+from aeroforge.candidate import verify_candidate
+from aeroforge.checks import CheckReport, CheckResult, evaluate
 from aeroforge.constants import constant, number
 from aeroforge.genome import decode
 from aeroforge.mass import MassItem, mass_items, spar_length_m, total_mass_kg
 from aeroforge.mass_report import KINDS, mass_breakdown_rows, part_masses_kg
-from aeroforge.models import Adjust, Brief, Design, Requirements
-from aeroforge.prepare import Prepared, prepare
+from aeroforge.models import Adjust, Brief, Design, Requirements, SparTube
+from aeroforge.prepare import prepare
 from aeroforge.reference import reference_genome, reference_names
 from aeroforge.report import assumed_constants
 from aeroforge.resolve import bounds_of
+from aeroforge.spar_tubes import spar_tubes_of, with_spar_tubes
 from aeroforge.style import wing_surfaces
 
 FIXTURES = Path(__file__).parent / "fixtures"
+P1_REF = FIXTURES / "p1_ref"
 KEPT = "stock tube"  # every note of a surface that keeps decode's tube ends with this
+# The references whose structure fails (unsized in this mass model too: no catalogue tube under
+# decode's ceiling passes). Approved in the P2 audit; a new name here is a regression.
+APPROVED_STRUCTURE_FAILURES = frozenset(
+    {"bwb", "delta", "flying_wing", "flying_wing_fin", "flying_wing_winglets", "sailplane"}
+)
+EXPECTED_STATIC_FAILURES = frozenset({"f06", "f09"})  # see the finalist test below
 
 
 def _ods(design: Design) -> dict[str, float]:
@@ -125,12 +133,17 @@ def sample() -> tuple[Brief, Requirements]:
     return b, Requirements.model_validate(json.loads(golden)["req"])
 
 
-def _sized(
-    name: str, sample: tuple[Brief, Requirements], tier: int = 1
-) -> tuple[Prepared, Prepared]:
-    b, req = sample
-    p = prepare(reference_genome(name), req, b.payload_mass_kg, bounds_of(b))
-    return p, sizing.sized_prepared(p, req, b.payload_mass_kg, tier)
+@pytest.fixture(scope="module")
+def p1() -> tuple[Brief, Requirements, dict[str, np.ndarray]]:
+    """The P1 brief, its committed requirements and the 10 reference finalists' genomes."""
+    b = load_brief(FIXTURES / "missions" / "p1_coastline.yaml")
+    req = Requirements.model_validate_json((P1_REF / "requirements.json").read_text("utf-8"))
+    rows = json.loads((P1_REF / "finalists.json").read_text("utf-8"))["finalists"]
+    return b, req, {f["id"]: np.array(f["genome"]) for f in rows}
+
+
+def _check(report: CheckReport, check_id: str) -> CheckResult:
+    return next(c for c in report.checks if c.id == check_id)
 
 
 def test_the_search_keeps_decodes_tube_and_only_sizing_changes_it(
@@ -150,11 +163,13 @@ def test_sizing_is_a_fixed_point_and_every_wing_tube_passes_its_trimmed_load(
     sample: tuple[Brief, Requirements],
 ) -> None:
     b, req = sample
-    p0, p = _sized("conventional", sample)
-    aero = sizing._sizing_aero(p, req, b.payload_mass_kg, 1)
-    loads = sizing.side_loads_n(p.design, aero)
-    again, _ = sizing.resized(p.design, loads, {s.name: s.spar for s in p0.design.surfaces})
-    assert _ods(again) == _ods(p.design)
+    g, payload, bounds = reference_genome("conventional"), b.payload_mass_kg, bounds_of(b)
+    tubes, _ = sizing.sized_spars(g, req, payload, bounds, 1)
+    ceilings = {s.name: s.spar for s in prepare(g, req, payload, bounds).design.surfaces}
+    p = prepare(g, req, payload, bounds, tubes)
+    loads = sizing.side_loads_n(p.design, sizing._sizing_aero(p, req, payload, 1))
+    again, _ = sizing.resized(p.design, loads, ceilings)
+    assert spar_tubes_of(again) == tubes == spar_tubes_of(p.design)
     for s in wing_surfaces(p.design):
         assert (
             min(sizing.spar_margins(loads[s.name], spar_length_m(s), s.spar.od_m, s.spar.id_m)) >= 0
@@ -163,13 +178,13 @@ def test_sizing_is_a_fixed_point_and_every_wing_tube_passes_its_trimmed_load(
     assert fins and all(s.spar.od_m == 0.006 for s in fins)  # a fin carries no checked load
 
 
-def test_sizing_changes_nothing_but_spars(sample: tuple[Brief, Requirements]) -> None:
-    p0, p = _sized("conventional", sample)
-    strip = lambda d: d.model_copy(  # noqa: E731
-        update={"surfaces": tuple(s.model_copy(update={"spar": None}) for s in d.surfaces)}
-    )
-    assert strip(p.design) == strip(p0.design)
-    assert replace(p, design=p0.design) == p0
+def test_a_fin_sized_without_a_load_model_says_so(sample: tuple[Brief, Requirements]) -> None:
+    b, req = sample
+    d, _ = evaluate(reference_genome("conventional"), b, req, 1, size_spars=True)
+    fins = [s.name for s in d.surfaces if s not in wing_surfaces(d)]
+    assert fins
+    for name in fins:
+        assert any(n.startswith(f"{name} spar: fin, no load model") for n in d.notes), name
 
 
 def test_a_design_that_never_settles_says_so(
@@ -179,27 +194,110 @@ def test_a_design_that_never_settles_says_so(
     monkeypatch.setattr(
         sizing, "number", lambda k, t="constants": 1.0 if k == "spar_sizing_passes" else real(k, t)
     )
-    _, p = _sized("conventional", sample)
-    assert any("did not settle in 1 passes" in n for n in p.design.notes)
+    b, req = sample
+    d, _ = evaluate(reference_genome("conventional"), b, req, 1, size_spars=True)
+    assert any("did not settle in 1 passes" in n for n in d.notes)
 
 
-def test_structure_on_all_references_passes_or_the_failure_is_a_kept_ceiling_tube(
+def test_zero_sizing_passes_is_refused(
+    sample: tuple[Brief, Requirements], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = sizing.number
+    monkeypatch.setattr(
+        sizing, "number", lambda k, t="constants": 0.0 if k == "spar_sizing_passes" else real(k, t)
+    )
+    b, req = sample
+    with pytest.raises(ValueError, match="spar_sizing_passes"):
+        evaluate(reference_genome("conventional"), b, req, 1, size_spars=True)
+
+
+# --- sized spars are part of the design the balance sees (audit A1) --------------------------
+
+
+def _decoded(sample: tuple[Brief, Requirements]) -> Design:
+    b, req = sample
+    return decode(reference_genome("conventional"), req, Adjust(bounds=bounds_of(b)))
+
+
+def test_sized_tubes_replace_only_narrower_ones_on_named_surfaces(
     sample: tuple[Brief, Requirements],
 ) -> None:
-    """P2 test: the structure check on all 44 references, sized. A failure is allowed only where
-    no catalogue tube under decode's ceiling passes, and the design notes say so (listed in
-    Fix/p2_frozen_diff.md for approval)."""
+    d = _decoded(sample)
+    first, second = d.surfaces[0], d.surfaces[1]
+    narrow = SparTube(surface=first.name, od_m=0.006, id_m=0.004)
+    same = SparTube(surface=second.name, od_m=second.spar.od_m, id_m=second.spar.id_m)
+    wide = SparTube(surface="surface1", od_m=0.025, id_m=0.022)
+    ghost = SparTube(surface="no_such_surface", od_m=0.006, id_m=0.004)
+    out = with_spar_tubes(d, (narrow, wide, ghost))
+    assert (out.surfaces[0].spar.od_m, out.surfaces[0].spar.id_m) == (0.006, 0.004)
+    assert out.surfaces[0].spar.chord_frac == first.spar.chord_frac
+    assert out.surfaces[1:] == d.surfaces[1:]  # a wider tube and a ghost leave decode's alone
+    assert with_spar_tubes(d, (same,)) == d == with_spar_tubes(d, ())
+
+
+def test_decode_and_prepare_take_the_sized_tubes(sample: tuple[Brief, Requirements]) -> None:
     b, req = sample
-    failing = []
+    g, payload, bounds = reference_genome("conventional"), b.payload_mass_kg, bounds_of(b)
+    tubes = (SparTube(surface="surface0", od_m=0.006, id_m=0.004),)
+    assert decode(g, req, Adjust(bounds=bounds, spar_tubes=tubes)).surfaces[0].spar.od_m == 0.006
+    plain, sized = prepare(g, req, payload, bounds), prepare(g, req, payload, bounds, tubes)
+    assert sized.design.surfaces[0].spar.od_m == 0.006 != plain.design.surfaces[0].spar.od_m
+    assert sized.adjust.spar_tubes == tubes and plain.adjust.spar_tubes == ()
+    # a lighter spar moves the CG, and the balance answers by moving the body
+    assert sized.adjust.body_shift_m != plain.adjust.body_shift_m
+
+
+def test_sized_finalists_keep_static_except_the_two_that_cannot_be_balanced(
+    p1: tuple[Brief, Requirements, dict[str, np.ndarray]],
+) -> None:
+    """The 10 P1 finalists at tier 1. f06 fails static unsized too; f09 loses 150 g of spar, its
+    body shift is capped and it says so (shift_outcome capped, balance out_of_band)."""
+    b, req, genomes = p1
+    failing = {}
+    for fid, g in genomes.items():
+        _, report = evaluate(g, b, req, 1, size_spars=True)
+        if not _check(report, "static").passed:
+            failing[fid] = (report.shift_outcome, report.balance)
+    assert set(failing) == EXPECTED_STATIC_FAILURES, failing
+    assert failing["f09"] == ("capped", "out_of_band")
+
+
+@pytest.mark.slow
+def test_verify_sizes_and_rebalances_the_pick_at_tier_2(
+    p1: tuple[Brief, Requirements, dict[str, np.ndarray]],
+) -> None:
+    """f00 through verify_candidate: spars narrower than decode's, balanced, still on the pass
+    bar (it sat at 0.33 MAC against a 0.20 band edge before the fix)."""
+    b, req, genomes = p1
+    candidate, design = verify_candidate(genomes["f00"], b, req)
+    assert design is not None and candidate.report is not None
+    assert candidate.report.passable and _check(candidate.report, "static").passed
+    decoded = decode(genomes["f00"], req, Adjust(bounds=bounds_of(b)))
+    assert all(s.spar.od_m <= _ods(decoded)[s.name] for s in design.surfaces)
+    assert _ods(design) != _ods(decoded)
+
+
+def test_structure_and_static_on_all_references_when_sized(
+    sample: tuple[Brief, Requirements],
+) -> None:
+    """P2 test: the structure check on all 44 references, sized, both mass bases. A failure is
+    allowed only on the approved list (Fix/p2_audit.md A2), only where no catalogue tube under
+    decode's ceiling passes, and the design notes say so. Also audit A1: sizing after the balance
+    took 27 of 44 references out of the static band (and the pass bar with it); static passes
+    unsized on all 44 and must pass sized on all 44."""
+    b, req = sample
+    failing, off_balance = set(), []
     for name in reference_names():
         for basis in ("baseline", "own"):
             d, report = evaluate(reference_genome(name), b, req, 1, basis, size_spars=True)
-            structure = next(c for c in report.checks if c.id == "structure")
-            if not structure.passed:
+            if not _check(report, "static").passed:
+                off_balance.append((name, basis))
+            if not _check(report, "structure").passed:
                 kept = [n for n in d.notes if "spar:" in n and n.endswith(KEPT + " that fits")]
                 assert kept, f"{name} ({basis}) fails structure with no kept-tube note"
-                failing.append(name)
-    assert len(set(failing)) <= 6, sorted(set(failing))
+                failing.add(name)
+    assert not off_balance, off_balance
+    assert failing == APPROVED_STRUCTURE_FAILURES, sorted(failing)
 
 
 # --- mass breakdown ---------------------------------------------------------------------------

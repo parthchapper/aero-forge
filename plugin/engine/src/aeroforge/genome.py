@@ -23,6 +23,7 @@ from aeroforge.pod_fit import pod_y_bounds, prop_diameter
 from aeroforge.prop_end import PROP_COUNT, centre_body_for_prop
 from aeroforge.repair import DecodeError, State, initial_state, repair, shift_repair
 from aeroforge.shift import Anchor
+from aeroforge.spar_tubes import with_spar_tubes
 
 NO_ADJUST = Adjust()
 
@@ -251,4 +252,4 @@ def decode(genome: np.ndarray, req: Requirements, adjust: Adjust = NO_ADJUST) ->
     view = adjust.bounds.payload_view if adjust.bounds is not None else None
     if view is not None:
         design = place_payload(design, view)
-    return with_control_notes(design, v, adjust.bounds, req)
+    return with_spar_tubes(with_control_notes(design, v, adjust.bounds, req), adjust.spar_tubes)

@@ -21,11 +21,11 @@ from aeroforge.balance import Balance, balance, neutral_point_x_m
 from aeroforge.bounds import Bounds
 from aeroforge.constants import number, numbers
 from aeroforge.genome import decode
-from aeroforge.mass import BASIS_BASELINE, MassItem, cg_range, mass_items, own_weight_kg
-from aeroforge.models import Adjust, ControlSurface, Design, Requirements, Surface
+from aeroforge.mass import MassItem, cg_range, mass_items
+from aeroforge.models import Adjust, ControlSurface, Design, Requirements, SparTube, Surface
 from aeroforge.style import panels, wing_surfaces
-from aeroforge.tier2 import tier2, vlm_samples
-from aeroforge.trim import AeroResult, SampleFn, evaluate, lateral, slopes, trim_point
+from aeroforge.tier2 import vlm_samples
+from aeroforge.trim import SampleFn, lateral, slopes, trim_point
 
 SHIFT_ON_TARGET, SHIFT_CAPPED, NO_BODY = "on_target", "capped", "no_body"
 CAPPED_NOTE = "body shift capped"
@@ -318,12 +318,17 @@ def _finish(
 
 @lru_cache(maxsize=MEMO)
 def _prepare_memo(
-    genome_bytes: bytes, req_json: str, payload_mass_kg: float, bounds_json: str
+    genome_bytes: bytes,
+    req_json: str,
+    payload_mass_kg: float,
+    bounds_json: str,
+    tubes: tuple[SparTube, ...],
 ) -> Prepared:
     """prepare() keyed on hashable inputs (derive's final baselines and later checks share it)."""
     genome = np.frombuffer(genome_bytes)
     req = Requirements.model_validate_json(req_json)
-    start = Adjust(bounds=Bounds.model_validate_json(bounds_json) if bounds_json else None)
+    bounds = Bounds.model_validate_json(bounds_json) if bounds_json else None
+    start = Adjust(bounds=bounds, spar_tubes=tubes)
     adjust, outcome = _shifted(genome, req, payload_mass_kg, start, buildup_samples)
     adjust, capped = _vertical_scale(genome, req, payload_mass_kg, adjust)
     if adjust.fin_scale != 1.0:
@@ -341,59 +346,43 @@ def _key(genome: np.ndarray, req: Requirements, bounds: Bounds | None) -> tuple[
 
 
 def prepare(
-    genome: np.ndarray, req: Requirements, payload_mass_kg: float, bounds: Bounds | None = None
+    genome: np.ndarray,
+    req: Requirements,
+    payload_mass_kg: float,
+    bounds: Bounds | None = None,
+    tubes: tuple[SparTube, ...] = (),
 ) -> Prepared:
     """Tier-1 preparation: shift, pitch control, vertical-area scaling (re-shift if scaled), box
-    slide, incidence; the genome decodes inside the control bounds (None: the full ranges)."""
+    slide, incidence; the genome decodes inside the control bounds (None: the full ranges), with
+    the sized spar tubes (P2) when given, so the balance is the balance of that design."""
     g, r, bj = _key(genome, req, bounds)
-    return _prepare_memo(g, r, payload_mass_kg, bj)
+    return _prepare_memo(g, r, payload_mass_kg, bj, tubes)
 
 
 @lru_cache(maxsize=MEMO)
 def _tier2_memo(
-    genome_bytes: bytes, req_json: str, payload_mass_kg: float, bounds_json: str
+    genome_bytes: bytes,
+    req_json: str,
+    payload_mass_kg: float,
+    bounds_json: str,
+    tubes: tuple[SparTube, ...],
 ) -> Prepared:
     """prepare_tier2() keyed on hashable inputs."""
     genome = np.frombuffer(genome_bytes)
     req = Requirements.model_validate_json(req_json)
-    first = _prepare_memo(genome_bytes, req_json, payload_mass_kg, bounds_json)
+    first = _prepare_memo(genome_bytes, req_json, payload_mass_kg, bounds_json, tubes)
     start = first.adjust.model_copy(update={"incidence_deg": 0.0})
     adjust, outcome = _shifted(genome, req, payload_mass_kg, start, _vlm_sampler)
     return _finish(genome, req, payload_mass_kg, adjust, (outcome, first.fin_capped), _vlm_sampler)
 
 
 def prepare_tier2(
-    genome: np.ndarray, req: Requirements, payload_mass_kg: float, bounds: Bounds | None = None
+    genome: np.ndarray,
+    req: Requirements,
+    payload_mass_kg: float,
+    bounds: Bounds | None = None,
+    tubes: tuple[SparTube, ...] = (),
 ) -> Prepared:
     """Re-balance on the tier-2 NP (shift, box slide, incidence; tier-1 vertical scaling kept)."""
     g, r, bj = _key(genome, req, bounds)
-    return _tier2_memo(g, r, payload_mass_kg, bj)
-
-
-def prepared_aero(
-    p: Prepared,
-    req: Requirements,
-    payload_mass_kg: float,
-    tier: int,
-    mass_basis: str = BASIS_BASELINE,
-) -> tuple[tuple[MassItem, ...], AeroResult]:
-    """Masses and aero of a prepared design (tier 1 re-uses its samples). mass_basis "baseline"
-    flies it at the derived MTOW (search, derive); "own" at its component mass sum (P1). The
-    balance in `prepare` stays on the baseline: the design is the same under both bases."""
-    items = mass_items(p.design, req, payload_mass_kg)
-    cgs = cg_range(items)
-    return items, aero_at(p, req, cgs, tier, own_weight_kg(items, mass_basis))
-
-
-def aero_at(
-    p: Prepared,
-    req: Requirements,
-    cgs: tuple[np.ndarray, np.ndarray],
-    tier: int,
-    weight_kg: float | None,
-) -> AeroResult:
-    """Aero of a prepared design over the CG range at weight_kg (None: the baseline MTOW); tier 1
-    re-uses its samples (mass never changes the aerodynamic samples)."""
-    if tier == 1:
-        return evaluate(p.design, req, cgs, lambda *_: p.samples, 1, weight_kg)
-    return tier2(p.design, req, cgs, weight_kg)
+    return _tier2_memo(g, r, payload_mass_kg, bj, tubes)

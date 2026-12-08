@@ -1,6 +1,6 @@
 """SPEC §8 checks as normalised margins (m >= 0 passes) from mass, aero and fit."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -22,9 +22,10 @@ from aeroforge.mass import (
 from aeroforge.mission_checks import mission_margins
 from aeroforge.models import Brief, Design, Frozen, Requirements
 from aeroforge.own_mass import basis_note, tag_basis
-from aeroforge.prepare import prepare, prepare_tier2, prepared_aero
+from aeroforge.prepare import prepare, prepare_tier2
+from aeroforge.prepared_aero import prepared_aero
 from aeroforge.resolve import bounds_of
-from aeroforge.spar_sizing import STRUCTURE_POINTS, sized_prepared, spar_margins
+from aeroforge.spar_sizing import STRUCTURE_POINTS, sized_spars, spar_margins
 from aeroforge.style import wing_surfaces
 from aeroforge.tier2 import tier2
 from aeroforge.trim import AeroResult, cruise_ld, tier1
@@ -364,15 +365,17 @@ def evaluate(
     """Prepare the genome at tier 1 (and re-balance on the tier-2 neutral point for tier 2), then
     check the delivered design; the report carries the adjustments that rebuild it. The search
     uses mass_basis "baseline"; `check --mass-basis own` and refine judge at the own mass (P1).
-    size_spars (P2: verify and check, never the search) resizes every spar to its trimmed load."""
+    size_spars (P2: verify and check, never the search) sizes every spar to its trimmed load and
+    balances the design with those spars."""
     require_mass_basis(mass_basis)  # ValueError before any work
     payload, bounds = brief.payload_mass_kg, bounds_of(brief)
-    p = prepare(genome, req, payload, bounds)
+    tubes, spar_notes = sized_spars(genome, req, payload, bounds, tier) if size_spars else ((), ())
+    p = prepare(genome, req, payload, bounds, tubes)
     first = p.adjust.body_shift_m
     if tier == 2:
-        p = prepare_tier2(genome, req, payload, bounds)
-    if size_spars:
-        p = sized_prepared(p, req, payload, tier)
+        p = prepare_tier2(genome, req, payload, bounds, tubes)
+    if spar_notes:
+        p = replace(p, design=p.design.model_copy(update={"notes": (*p.design.notes, *spar_notes)}))
     items, aero = prepared_aero(p, req, payload, tier, mass_basis)
     report = _report(p.design, brief, req, items, aero, p.fin_capped, mass_basis)
     return p.design, report.model_copy(

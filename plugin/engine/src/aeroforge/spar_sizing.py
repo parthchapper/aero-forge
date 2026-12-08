@@ -11,14 +11,15 @@ tube (the largest stock tube the section thickness holds) is the ceiling.
 
 from __future__ import annotations
 
-from dataclasses import replace
-
 import numpy as np
 
+from aeroforge.bounds import Bounds
 from aeroforge.constants import constant, number
 from aeroforge.mass import cg_range, mass_items, spar_length_m, total_mass_kg
-from aeroforge.models import Design, Requirements, Spar, Surface
-from aeroforge.prepare import Prepared, aero_at
+from aeroforge.models import Design, Requirements, Spar, SparTube, Surface
+from aeroforge.prepare import Prepared, prepare, prepare_tier2
+from aeroforge.prepared_aero import aero_at
+from aeroforge.spar_tubes import spar_tubes_of
 from aeroforge.style import wing_surfaces
 from aeroforge.trim import AeroResult
 
@@ -81,11 +82,20 @@ def smallest_passing(
 
 def _sized(s: Surface, side_n: float | None, ceiling: Spar) -> tuple[Surface, str]:
     """The surface with its sized spar, or with decode's tube (ceiling: the largest stock tube
-    the section holds) and a note saying why it was kept."""
+    the section holds) and a note saying why it was kept. A fin has no checked load (side_n None):
+    it gets the smallest tube that fits and a note that nothing checked it."""
     tube = smallest_passing(side_n, spar_length_m(s), ceiling.od_m)
     if tube is not None:
         spar = Spar(od_m=tube[0], id_m=tube[1], chord_frac=ceiling.chord_frac)
-        return s.model_copy(update={"spar": spar}), ""
+        note = (
+            ""
+            if side_n is not None
+            else (
+                f"{s.name} spar: fin, no load model, so the smallest catalogue tube that fits "
+                f"({tube[0] * 1000:.0f} mm) and no strength check"
+            )
+        )
+        return s.model_copy(update={"spar": spar}), note
     kept = s.model_copy(update={"spar": ceiling})
     od_mm = ceiling.od_m * 1000
     if ceiling.od_m < catalogue_tubes()[0][0]:
@@ -118,24 +128,26 @@ def _sizing_aero(p: Prepared, req: Requirements, payload_mass_kg: float, tier: i
     return aero_at(p, req, cg_range(items), tier, weight)
 
 
-def _tubes(d: Design) -> tuple[tuple[float, float], ...]:
-    return tuple((s.spar.od_m, s.spar.id_m) for s in d.surfaces)
-
-
-def sized_prepared(p: Prepared, req: Requirements, payload_mass_kg: float, tier: int) -> Prepared:
-    """p with spars sized to its trimmed P5/P6 lift, repeated until no tube changes (at most
-    spar_sizing_passes); the notes say which surfaces kept decode's tube and if it never settled."""
+def sized_spars(
+    genome: np.ndarray, req: Requirements, payload_mass_kg: float, bounds: Bounds | None, tier: int
+) -> tuple[tuple[SparTube, ...], tuple[str, ...]]:
+    """(tubes, notes): the spar tubes sized to the trimmed P5/P6 lift of the genome's design, and
+    which surfaces kept decode's tube and why. Every pass balances the design with the tubes it is
+    sized with (`prepare` takes them), because the spar mass moves the CG: a design sized after
+    its balance leaves the static band. Repeats until no tube changes (at most spar_sizing_passes;
+    a design that has not settled says so)."""
     passes = int(number("spar_sizing_passes"))
+    if passes < 1:
+        raise ValueError(f"spar_sizing_passes must be at least 1, got {passes}")
+    prep = prepare_tier2 if tier == 2 else prepare
+    p = prep(genome, req, payload_mass_kg, bounds)
     ceilings = {s.name: s.spar for s in p.design.surfaces}
     for _ in range(passes):
         loads = side_loads_n(p.design, _sizing_aero(p, req, payload_mass_kg, tier))
         new, notes = resized(p.design, loads, ceilings)
-        if _tubes(new) == _tubes(p.design):
-            return replace(
-                p, design=p.design.model_copy(update={"notes": (*p.design.notes, *notes)})
-            )
-        p = replace(p, design=new)
+        tubes = spar_tubes_of(new)
+        if tubes == spar_tubes_of(p.design):
+            return tubes, notes
+        p = prep(genome, req, payload_mass_kg, bounds, tubes)
     unsettled = f"spar sizing did not settle in {passes} passes; the last tubes are kept"
-    return replace(
-        p, design=p.design.model_copy(update={"notes": (*p.design.notes, *notes, unsettled)})
-    )
+    return tubes, (*notes, unsettled)

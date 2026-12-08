@@ -106,12 +106,21 @@ class Requirements(Frozen):
     notes: tuple[str, ...] = ()  # what derive changed from the brief (U6: stowage lowers the span)
 
 
+class SparTube(Frozen):
+    """Sized spar tube of one surface (P2): decode puts it in place of the tube it chose."""
+
+    surface: str
+    od_m: PositiveFloat
+    id_m: PositiveFloat
+
+
 class Adjust(Frozen):
     """Decode adjustments found by the balance (user Deviations, step 3 gate r3).
 
     body_shift_m moves body0 with its boxes and props along +x relative to the surfaces;
     fin_scale multiplies every fin surface's area past the step-2 fin cap; bounds carry the run's
-    resolved controls to every decode that takes the adjustments.
+    resolved controls to every decode that takes the adjustments; spar_tubes (P2) are the sized
+    spars, so a design balanced and checked with them is rebuilt with them.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
@@ -121,6 +130,7 @@ class Adjust(Frozen):
     add_fin: bool = False
     incidence_deg: float = 0.0
     bounds: Bounds | None = None  # U5: resolved control ranges; None = the full ranges (references)
+    spar_tubes: tuple[SparTube, ...] = ()  # P2: sized spars (verify, check); () = decode's tubes
 
 
 class BodyShape(Frozen):

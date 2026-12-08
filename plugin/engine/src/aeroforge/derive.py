@@ -10,7 +10,8 @@ from aeroforge.genome import DecodeError, decode
 from aeroforge.mass import installed_power_w, total_mass_kg
 from aeroforge.mission_checks import effective_span_max_m
 from aeroforge.models import Brief, Design, FlightPoint, Requirements
-from aeroforge.prepare import Prepared, prepare, prepare_tier2, prepared_aero
+from aeroforge.prepare import Prepared, prepare, prepare_tier2
+from aeroforge.prepared_aero import prepared_aero
 from aeroforge.reference import BASELINE, reference_genome
 from aeroforge.trim import AeroResult, cruise_ld
 

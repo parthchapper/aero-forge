@@ -24,7 +24,8 @@ from aeroforge.physics_cli import (
     check_cmd,
     check_file,
 )
-from aeroforge.prepare import prepare, prepared_aero
+from aeroforge.prepare import prepare
+from aeroforge.prepared_aero import prepared_aero
 from aeroforge.reference import reference_genome, reference_names
 from aeroforge.report import _check_rows
 
