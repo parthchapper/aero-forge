@@ -91,6 +91,11 @@ every reference at tier 1 plus tier-2 cases from the 1.0 code (A1).
 - P2: at own mass most designs now fail `efficiency` (lighter designs fly at a lower CL than the
   wing was sized for). Refine (P3) can shrink the wing.
 - P2: prepare.py is at 399 of 400 lines.
+- P2: on the P2 derive of the sample brief (MTOW 1.67 kg) legacy genome 2 shows a 0.58 MAC
+  tier-1/tier-2 neutral point gap (0.012 at the 1.0 req, same P2 code). The NP agreement test now
+  runs on the 1.0 frozen req; a strict xfail records the gap on the current derive (P4 owns it).
+- P2: a fresh derive of the P1 brief gives MTOW 0.925 kg (fixture 1.677 kg, kept so gates stay
+  reproducible); a new search would size smaller aircraft than the P1 reference finalists.
 - P1 audit A6: `test_p1_determinism.py` would also pass under the old wall-clock limit (no
   candidate nears 120 s at budget 60); the mechanism is covered by
   `test_a_candidate_is_not_dropped_because_the_machine_is_busy`.
