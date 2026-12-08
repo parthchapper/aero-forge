@@ -7,9 +7,43 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branch p1-wip)
 
-### P1: Own-mass check mode (in progress)
+### P1: Own-mass check mode (built; awaiting user gate)
 
-(entry filled in as items are committed)
+**Decision A taken unattended: A1** (the recommended option). A `mass_basis` switch,
+"baseline" | "own". The search stays on "baseline" (fast, results unchanged); refine and verify
+can use "own". A2 (everything on "own") was not taken: it changes search results and frozen values.
+
+**Reference design (setup item).** Test brief `tests/fixtures/missions/p1_coastline.yaml` ("Survey
+a 2 km coastline for 45 minutes, hand-launched, carrying a 200 g camera"). Search with budget 700,
+**seed 7**, randomness 0.5, 4 workers, fresh history, code at 6d3ccf8; then verify.
+**Pick: f00** (passing at tier 2: f00, f01, f03). The 10 finalist genomes and the brief are
+committed as `tests/fixtures/p1_ref/` (finalists.json, requirements.json, verified.json); gates
+decode these and never re-run the search.
+
+**Determinism item.** `candidate_timeout_s` (120 s) is now process CPU time; a wall-clock safety
+limit of `candidate_wall_factor` (3.0, assumed) x that catches a stuck candidate. A timed-out
+candidate thread is stopped so it cannot inflate the next candidate's CPU time. Fixes the 1.1
+known issue **"timeout varies under load"**. Slow test: same seed gives byte-identical
+finalists.json idle and beside a CPU-heavy process (passed, 2,221 s).
+
+**Build.**
+- `mass_basis` threaded through `flight_state` -> trim, stall, power, energy, structure,
+  efficiency, tier 2. With "own", the weight is the component mass sum.
+- Energy: with "own", sized at cruise (P3) when the brief sets a cruise speed; loiter (P2) is
+  shown beside it. "baseline" is unchanged from 1.0, so frozen values do not move.
+- CLI: `check D --mass-basis {baseline,own}`. A design dir is accepted (adopted genome.json, else
+  the verified pick, or `--finalist F`); writes `check_<basis>.json`. report.md names the basis of
+  each check (basis column only on own-mass reports).
+- With "baseline", 44 tier-1 and 3 tier-2 references give byte-identical reports and designs to
+  main bbf39f1.
+
+**Deviation from the plan (assumed, needs user review at the gate).** The plan says own-mass power
+uses "an installed power scaled to own mass". Scaling (150 W per kg of own mass) gave the 67 %
+overweight pick a *larger* power margin than at baseline (f00: -0.014 own vs -0.031 baseline),
+which contradicts the plan's own test (own margins lower when own mass > baseline). So own-mass
+checks use the **installed power as built** (motor sized by mass.py at the baseline MTOW); the
+scaled value is reported beside it. `constants.yaml` `own_installed_power: as_built | scaled`
+holds the choice.
 
 ## Known issues (found in P1 setup)
 - `tests/test_release_u9.py` has 5 smoke failures on this bundle (`test_all_manifests_carry_the_same_version`,
