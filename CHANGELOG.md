@@ -42,6 +42,29 @@ and 40 of 54 test designs then failed structure (4 before P2).
   changing it to the 5 mm sheet would move every decode.
 - Wiring is not in the mass model; the table row says so (give a weighed value to add to yaml).
 
+**Audit (Fix/p2_audit.md, 13 findings: 1 Critical, 5 Medium, 7 Low).**
+- **A1 (Critical, fixed).** Spar sizing ran after the balance, so lighter spars moved the CG out
+  of the static band: static passed on 44 of 44 references unsized and on 17 of 44 sized (passable
+  27 -> 7), and f00 at tier 2 failed static (-0.885) in the gate file. `Adjust.spar_tubes` now
+  carries the sized tubes, `decode` applies them (never wider than decode's), `prepare` and
+  `prepare_tier2` take them, and `sized_spars` repeats size -> balance until no tube changes.
+  After: static fails 0 of 44, passable 28 of 44 (27 unsized); P1 finalists at tier 1 pass static
+  on 8 of 10 (f06 fails unsized too; f09's body shift is capped and it says so). Numbers per design
+  in `Fix/p2_sized_diff.md`; the f00 gate (`Fix/p2_gate_f00.md`) is regenerated.
+- A2 (tests): the structure test names its 6 approved failures instead of a cap of 6; new tests for
+  static on every sized reference, the sized tubes in decode and prepare, fins, and f00 through
+  `verify_candidate` at tier 2.
+- A4: a fin sized without a load model carries a design note. A5: `report_md` split (72 -> 31
+  lines, output byte-identical). A6: `prepared_aero`/`aero_at` moved to `prepared_aero.py`.
+  A7: unused `sheet_thickness_m` removed. A8: `spar_sizing_passes` < 1 is refused.
+- **Known issues (Low, not fixed).** A9: wing cut-list mass differs from the skin mass item by -5.5 %
+  to +10.4 % on faceted wings (analytic wetted area vs real sheets). A10: tier-1/tier-2 neutral
+  point gap of 0.58 MAC on the P2 derive (strict xfail, user-approved, P4). A11: the refrozen
+  golden no longer holds 1.0 values. A12: `Candidate.adjust` cannot carry tubes; delivery reads
+  design.yaml. A13: wording of the baseline comparison line in the mass table. A14: f09 cannot be
+  re-balanced after sizing (body shift capped) and fails static, reported. A15: the committed P1
+  requirement (MTOW 1.677 kg) is stale against a fresh P2 derive (0.925 kg).
+
 ### P1: Own-mass check mode (user gate passed 2026-12-08)
 
 user, P1: gate accepted. The own-mass numbers on f00 (designs/p1_ref) are believable, and the

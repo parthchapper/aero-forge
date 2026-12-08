@@ -37,12 +37,24 @@ logs of the real-output runs are not committed; the numbers are quoted in the ta
 | A11 | tests/fixtures/p1_ref/golden_main_baseline.json | Low | Refrozen in P2 (approved): "baseline equals 1.0" now compares with P2-time values, not the 1.0 code. | The P1 equality claim no longer has an independent oracle. | Known issue; it still catches later drift. |
 | A12 | candidate.py:125 | Low | `Candidate.adjust` is built from report fields and cannot carry tubes, so a design rebuilt from genome + `Candidate.adjust` has decode's tubes. Delivery reads design.yaml, which carries the sized tubes, so nothing in the pipeline rebuilds from it today. | A future caller that rebuilds from `adjust` gets unsized spars. | Known issue; `Prepared.adjust` (used by sizing) now carries the tubes. |
 | A13 | mass_report.py:79 | Low | "own mass is -20.8 % of it" reads as a percentage of the baseline, not as a difference. | Misread table. | Known issue (wording). |
+| A14 | prepare.py `_solve_shift`, f09 | Low | Found while fixing A1: when the body shift is capped, a design that lost spar mass cannot be re-balanced. f09 (P1 finalist) passes static unsized (+0.418) and fails it sized (-0.975; shift capped, balance out_of_band). It is reported (shift_outcome, balance, decoder note), not hidden. | A finalist of this kind drops out of the pass bar at verify; the next one is delivered. | Known issue; pinned in `test_sized_finalists_keep_static_except_the_two_that_cannot_be_balanced`. |
+| A15 | tests/fixtures/p1_ref/requirements.json | Low | The committed P1 requirement (MTOW 1.677 kg) is not what a P2 derive gives for the P1 brief (0.925 kg). The fixtures were kept on purpose (gates never re-search); every own-vs-baseline comparison on them uses the stale baseline. | Misreading "own mass is x % of baseline" on the P1 fixtures. | Known issue; stated in the regenerated gate file. |
 
-Verdict before fixes: one Critical (A1), no High, 5 Medium. The mass constants, the cut-list masses,
+Verdict before fixes: one Critical (A1), no High, 5 Medium (A2-A6), 7 Low (A7-A13; A14 and A15 were found while fixing). The mass constants, the cut-list masses,
 the breakdown table (adds up to the own mass on 3 references, refuses unknown parts) and the search
 path (`size_spars` False everywhere in the search) are sound; the search is unchanged by P2 apart
 from the mass model itself.
 
 ## Status after fixes
 
-(filled in by the fix commits, see the end of this file)
+| ID | Status | Where |
+|---|---|---|
+| A1 | fixed | commit "p2 audit A1, A4, A6, A8": `Adjust.spar_tubes`, `spar_tubes.py`, `sized_spars`; static fails 27 -> 0 of 44 references, passable 7 -> 28 (`Fix/p2_sized_diff.md`) |
+| A2 | fixed | tests/test_p2_mass.py: named failure list, static on every sized reference, finalists, tier-2 f00 through `verify_candidate`, tube application, zero passes |
+| A3 | fixed | `Fix/p2_sized_diff.md` (sized before/after); `Fix/p2_gate_f00.md` regenerated with the stale-baseline caveat |
+| A4 | fixed | fin note in `_sized`, test `test_a_fin_sized_without_a_load_model_says_so` |
+| A5 | fixed | `report_md` 72 -> 31 lines, output byte-identical on winner_0 |
+| A6 | fixed | `prepared_aero.py`; prepare.py 399 -> 388 lines |
+| A7 | fixed | `sheet_thickness_m` removed |
+| A8 | fixed | `spar_sizing_passes` < 1 raises; test |
+| A9-A15 | Known issues | CHANGELOG, P2 audit entry |

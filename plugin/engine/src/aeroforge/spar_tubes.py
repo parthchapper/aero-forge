@@ -9,6 +9,8 @@ def with_spar_tubes(d: Design, tubes: tuple[SparTube, ...]) -> Design:
     (the fin scaling in prepare) can hold a narrower one, so a sized tube that is not narrower
     than decode's is not used. A tube for a surface d does not have is ignored: prepare decodes
     before the fin it may add exists."""
+    if not tubes:  # the search: nothing to do on every decode
+        return d
     wanted = {t.surface: t for t in tubes}
     surfaces = []
     for s in d.surfaces:
