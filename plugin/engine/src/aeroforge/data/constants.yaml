@@ -130,7 +130,6 @@ style_gate_top_n: {value: 20, unit: count, source: "PLAN step 2 gate: top 20 by 
 s_min: {value: 0.6, unit: "-", source: "SPEC §7"}
 # --- mass (SPEC §8) ---
 sheet_material: {value: "5 mm foam board", unit: "-", source: "assumed (P2 Decision A1, user): the one sheet material of every wing skin, body shell and cut-list panel; named in report.md and panels.svg"}
-sheet_thickness_m: {value: 0.005, unit: m, source: "assumed (P2 A1): 5 mm foam board sheet"}
 sheet_areal_density_kg_m2: {value: 0.18, unit: kg/m2, source: "assumed (P2 A1): 5 mm foam board is 0.15-0.20 kg/m2; replace with the weight of a real sheet / its area. Read by mass.py (wing skins, smooth and flat-panel bodies) and panels.py (cut list), so both always agree"}
 surface_wetted_coeffs: {value: [1.977, 0.52], unit: "-", source: "Raymer: S_wet / S = 1.977 + 0.52 t/c"}
 surface_centroid_chord_frac: {value: 0.4, unit: "-", source: "assumed chordwise mass centroid of a surface"}

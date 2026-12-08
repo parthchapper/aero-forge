@@ -186,9 +186,38 @@ def report_md(
     looks: list[str] | None = None,
 ) -> str:
     """Markdown report of one delivered design."""
+    lines = [
+        *_opening_rows(b, req, report, (seed, randomness, finalist), controls, funnel),
+        "## Checks (brief vs achieved)",
+        *_check_rows(report),
+        "",
+        "## Mass breakdown (own mass by part)",
+        *mass_breakdown_rows(design, req, b.payload_mass_kg),
+        "",
+        *_balance_rows(report),
+        "",
+        *(["## Looks and mission fit", *looks, ""] if looks else []),
+        "## Decoder notes (controls the decoder dropped or moved)",
+        *decoder_note_rows(design),
+        "",
+        *_closing_rows(design, req, novelty),
+    ]
+    return "\n".join(lines)
+
+
+def _opening_rows(
+    b: Brief,
+    req: Requirements,
+    report: CheckReport,
+    run: tuple[int, float, str],
+    controls: list[dict[str, str]] | None,
+    funnel: dict | None,
+) -> list[str]:
+    """Title, verdict line, brief, controls and search funnel; run = (seed, randomness, name)."""
+    seed, randomness, finalist = run
     verdict = "feasible" if report.feasible else "NOT feasible (FAIL rows below)"
     banner = looks_only_banner(report)
-    lines = [
+    return [
         *([banner, ""] if banner else []),
         f"# aero-forge design report — {finalist}",
         "",
@@ -205,23 +234,24 @@ def report_md(
         "## Search funnel",
         *funnel_rows(funnel),
         "",
-        "## Checks (brief vs achieved)",
-        *_check_rows(report),
-        "",
-        "## Mass breakdown (own mass by part)",
-        *mass_breakdown_rows(design, req, b.payload_mass_kg),
-        "",
+    ]
+
+
+def _balance_rows(report: CheckReport) -> list[str]:
+    """Balance and adjustments: the shifts, fin scale, incidence and the check notes."""
+    return [
         "## Balance and adjustments",
         f"- body shift {report.body_shift_m:+.4f} m ({report.shift_outcome}), battery shift"
         f" {report.battery_shift_m:+.4f} m, stack shift {report.stack_shift_m:+.4f} m"
         f" ({report.balance}); fin scale {report.fin_scale:.3f}; incidence"
         f" {report.incidence_deg:+.2f} deg ({report.incidence_rule}).",
         *[f"- note: {n}" for n in report.notes],
-        "",
-        *(["## Looks and mission fit", *looks, ""] if looks else []),
-        "## Decoder notes (controls the decoder dropped or moved)",
-        *decoder_note_rows(design),
-        "",
+    ]
+
+
+def _closing_rows(design: Design, req: Requirements, novelty: Novelty) -> list[str]:
+    """Fit of internals, edges, coarseness, shadow areas, novelty, assumed constants, fidelity."""
+    return [
         "## Fit of internals (motor plates, hatches, servo trays)",
         *fit_rows(design, req.recovery),
         "",
@@ -243,4 +273,3 @@ def report_md(
         *_faceted_fidelity(design),
         "",
     ]
-    return "\n".join(lines)
