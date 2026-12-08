@@ -11,21 +11,27 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from aeroforge.aero import MASS_BASES
 from aeroforge.brief import load_brief
-from aeroforge.checks import CheckError, CheckReport, CheckResult, evaluate, run_checks
+from aeroforge.checks import CheckReport, CheckResult, evaluate, run_checks
 from aeroforge.derive import derive
-from aeroforge.mass import installed_power_w, own_weight_kg, total_mass_kg
+from aeroforge.errors import SpecError
+from aeroforge.mass import MASS_BASES, installed_power_w, own_weight_kg, total_mass_kg
 from aeroforge.models import Brief, Requirements
-from aeroforge.physics_cli import BRIEF_FILE, REQUIREMENTS_FILE, check_cmd
+from aeroforge.physics_cli import (
+    BRIEF_FILE,
+    CHECK_FILE,
+    REQUIREMENTS_FILE,
+    check_cmd,
+    check_file,
+)
 from aeroforge.prepare import prepare, prepared_aero
-from aeroforge.reference import reference_genome
+from aeroforge.reference import reference_genome, reference_names
 from aeroforge.report import _check_rows
 
 FIXTURES = Path(__file__).parent / "fixtures"
 P1_REF = FIXTURES / "p1_ref"
 P1_BRIEF = FIXTURES / "missions" / "p1_coastline.yaml"
-GOLDEN = P1_REF / "golden_main_tier1.json"  # written by the 1.0.0 code (commit bbf39f1)
+GOLDEN = P1_REF / "golden_main_baseline.json"  # written by the 1.0.0 code (commit bbf39f1)
 TOL = 1e-9
 
 
@@ -63,19 +69,47 @@ def test_the_default_basis_is_baseline_and_adds_nothing(
     assert all("basis" not in c.detail for c in default.checks) and default.notes == ()
 
 
-def test_baseline_values_equal_what_the_1_0_code_gave(sample_brief: Brief) -> None:
-    golden = json.loads(GOLDEN.read_text("utf-8"))
+def _golden() -> dict:
+    return json.loads(GOLDEN.read_text("utf-8"))
+
+
+def test_baseline_values_equal_what_the_1_0_code_gave_for_every_reference_at_tier_1(
+    sample_brief: Brief,
+) -> None:
+    golden = _golden()
     req = Requirements.model_validate(golden["req"])  # derive's last digit varies by machine
-    for name, expected in golden["reports"].items():
+    assert set(golden["tier1"]) == set(reference_names())
+    for name, expected in golden["tier1"].items():
         _, report = evaluate(reference_genome(name), sample_brief, req, 1, "baseline")
         _same(expected, json.loads(report.model_dump_json()), name)
 
 
+@pytest.mark.slow
+def test_baseline_values_equal_what_the_1_0_code_gave_at_tier_2(sample_brief: Brief) -> None:
+    """Three references on the sample brief and the P1 finalists f00-f02 on the P1 brief."""
+    golden = _golden()
+    req = Requirements.model_validate(golden["req"])
+    for name, expected in golden["tier2"].items():
+        _, report = evaluate(reference_genome(name), sample_brief, req, 2, "baseline")
+        _same(expected, json.loads(report.model_dump_json()), name)
+    brief, p1_req, finalists = _p1()
+    genomes = {f["id"]: np.array(f["genome"]) for f in finalists}
+    assert set(golden["p1_tier2"]) == {"f00", "f01", "f02"}
+    for fid, expected in golden["p1_tier2"].items():
+        _, report = evaluate(genomes[fid], brief, p1_req, 2, "baseline")
+        _same(expected, json.loads(report.model_dump_json()), fid)
+
+
 def test_an_unknown_mass_basis_is_refused(sample_brief: Brief, sample_req: Requirements) -> None:
-    with pytest.raises(CheckError, match="mass_basis"):
+    """One validator (mass.require_mass_basis) for every layer, refusing before any work."""
+    with pytest.raises(ValueError, match="mass_basis"):
         evaluate(reference_genome("conventional"), sample_brief, sample_req, 1, "heavy")
     with pytest.raises(ValueError, match="mass_basis"):
-        own_weight_kg((), "heavy")
+        run_checks(None, sample_brief, sample_req, 1, (), "Own")  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="mass_basis"):
+        own_weight_kg((), "")
+    with pytest.raises(SpecError, match="--mass-basis"):
+        check_cmd(Path("nowhere"), 1, "heavy")
     assert MASS_BASES == ("baseline", "own")
 
 
@@ -199,3 +233,29 @@ def test_check_on_a_design_dir_writes_check_own_json_and_leaves_check_json(
     assert not (tmp_path / "check.json").exists()
     other, _ = check_cmd(tmp_path, 1, "baseline", "f02")
     assert other["finalist"] == "f02" and (tmp_path / "check_baseline.json").is_file()
+
+
+def test_check_file_keeps_check_json_only_for_a_baseline_design_yaml() -> None:
+    assert check_file("baseline", in_dir=False) == CHECK_FILE
+    assert check_file("own", in_dir=False) == "check_own.json"
+    assert check_file("baseline", in_dir=True) == "check_baseline.json"
+    assert check_file("own", in_dir=True) == "check_own.json"
+
+
+def test_an_own_check_of_a_design_yaml_leaves_the_delivered_check_json_alone(
+    tmp_path: Path, sample_brief: Brief, sample_req: Requirements
+) -> None:
+    """Audit A4: `check design.yaml --mass-basis own` used to overwrite check.json."""
+    shutil.copyfile(FIXTURES / "brief_sample.yaml", tmp_path / BRIEF_FILE)
+    (tmp_path / REQUIREMENTS_FILE).write_text(sample_req.model_dump_json(), encoding="utf-8")
+    design = tmp_path / "design.yaml"
+    design.write_text("reference: conventional\n", encoding="utf-8")
+    base, _ = check_cmd(design, 1, "baseline")
+    delivered = (tmp_path / CHECK_FILE).read_bytes()
+    own, _ = check_cmd(design, 1, "own")
+    assert (tmp_path / CHECK_FILE).read_bytes() == delivered
+    assert (
+        own["check"] == str(tmp_path / "check_own.json") and (tmp_path / "check_own.json").is_file()
+    )
+    assert (base["mass_basis"], own["mass_basis"]) == ("baseline", "own")
+    assert "finalist" not in base
