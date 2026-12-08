@@ -4,7 +4,7 @@ from itertools import pairwise
 
 import numpy as np
 
-from aeroforge.constants import number, numbers
+from aeroforge.constants import constant, number, numbers
 from aeroforge.facet_query import area_centroid_m, surface_area_m2
 from aeroforge.models import Body, Design, Frozen, Requirements, Surface, Vec3
 from aeroforge.shapes import body_rings, body_stations
@@ -73,11 +73,7 @@ def _surface_items(s: Surface) -> list[MassItem]:
     base, per_tc = numbers("surface_wetted_coeffs")
     wetted = area * (base + per_tc * s.tc)
     where = _vec(_on_centreline(centroid, s.mirrored))
-    items = [
-        MassItem(
-            name=s.name, mass_kg=n * wetted * number("surface_areal_density_kg_m2"), xyz_m=where
-        )
-    ]
+    items = [MassItem(name=s.name, mass_kg=n * wetted * sheet_areal_density_kg_m2(), xyz_m=where)]
     spar_pts = spar_points(s)
     length = spar_length_m(s)
     tube = np.pi / 4 * (s.spar.od_m**2 - s.spar.id_m**2) * length * number("spar_density_kg_m3")
@@ -105,16 +101,26 @@ def _smooth_wetted(b: Body) -> tuple[float, np.ndarray]:
 
 def _body_item(b: Body) -> MassItem:
     """Shell mass of a body from its wetted area: for flat panels the exact sum of the faces times
-    sheet thickness times sheet density, centred on the area centroid (z follows the upsweep)."""
+    the sheet areal density, centred on the area centroid (z follows the upsweep). Smooth and
+    flat-panel bodies use the same sheet material (P2)."""
     if b.facets is not None:
         wetted, offset = surface_area_m2(b.facets), area_centroid_m(b.facets)
-        areal = number("faceted_panel_thickness_m") * number("faceted_panel_density_kg_m3")
     else:
         wetted, offset = _smooth_wetted(b)
-        areal = number("body_areal_density_kg_m2")
     centre = _on_centreline(np.asarray(b.nose_m) + offset, b.mirrored)
-    mass = _instances(b.mirrored) * wetted * areal
+    mass = _instances(b.mirrored) * wetted * sheet_areal_density_kg_m2()
     return MassItem(name=b.name, mass_kg=mass, xyz_m=_vec(centre))
+
+
+def sheet_areal_density_kg_m2() -> float:
+    """Areal density [kg/m^2] of the one sheet material (constants sheet_material): the single
+    source for wing skins, body shells and the cut list's panel masses (P2)."""
+    return number("sheet_areal_density_kg_m2")
+
+
+def sheet_material() -> str:
+    """Name of the one sheet material (constants sheet_material), for report.md and the cut list."""
+    return str(constant("constants", "sheet_material"))
 
 
 def installed_power_w(req: Requirements, mass_kg: float | None = None) -> float:

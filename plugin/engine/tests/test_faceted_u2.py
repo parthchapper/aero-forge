@@ -132,7 +132,7 @@ def _airplane_of(d: Design, ref: list[float]) -> asb.Airplane:
 def test_skin_mass_comes_from_the_exact_wetted_area(faceted: list[Design]) -> None:
     for d in faceted:
         for b in d.bodies:
-            density = number("faceted_panel_thickness_m") * number("faceted_panel_density_kg_m3")
+            density = number("sheet_areal_density_kg_m2")
             instances = 2 if b.mirrored else 1
             assert _body_item(b).mass_kg == pytest.approx(
                 instances * q.surface_area_m2(b.facets) * density

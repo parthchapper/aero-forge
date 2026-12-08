@@ -13,10 +13,11 @@ import numpy as np
 from aeroforge.constants import number
 from aeroforge.facet_pieces import pieces
 from aeroforge.facet_wing import wing_polyhedron
+from aeroforge.mass import sheet_areal_density_kg_m2, sheet_material
 from aeroforge.models import Body, Design, Polyhedron, Surface
 from aeroforge.panels_layout import pack_shelves
 
-CSV_HEADER = "id,part,count,area_m2,edge_lengths_m,neighbour_ids,bevel_deg"
+CSV_HEADER = "id,part,count,area_m2,edge_lengths_m,neighbour_ids,bevel_deg,mass_kg"
 PANELS_DIR, CSV_FILE, SVG_FILE = "panels", "panels.csv", "panels.svg"
 MM = 1000.0
 
@@ -90,13 +91,17 @@ def design_panels(design: Design) -> list[Panel]:
 
 def panels_csv(panels: list[Panel]) -> str:
     """panels.csv text: one row per physical sheet; list columns are `;`-joined in edge order
-    (edge i runs from corner i to corner i + 1)."""
-    rows = [CSV_HEADER]
+    (edge i runs from corner i to corner i + 1). mass_kg = count x area x the sheet areal density,
+    the same constant mass.py weighs the skins with (P2)."""
+    rows, areal = [CSV_HEADER], sheet_areal_density_kg_m2()
     for p in panels:
         lengths = ";".join(f"{x:.6f}" for x in p.edge_lengths_m)
         bevels = ";".join(f"{x:.3f}" for x in p.bevel_deg)
         neighbours = ";".join(p.neighbour_ids)
-        rows.append(f"{p.id},{p.part},{p.count},{p.area_m2:.9f},{lengths},{neighbours},{bevels}")
+        mass = p.count * p.area_m2 * areal
+        rows.append(
+            f"{p.id},{p.part},{p.count},{p.area_m2:.9f},{lengths},{neighbours},{bevels},{mass:.6f}"
+        )
     return "\n".join(rows) + "\n"
 
 
@@ -160,12 +165,13 @@ def panels_svg(panels: list[Panel]) -> str:
         tops.append(top)
         top += title_h + page.height_mm + gap
     width = max([stock[0], *(pg.width_mm for pg in pages)])
-    groups = []
+    groups, material = [], sheet_material()
     for n, (page, y0) in enumerate(zip(pages, tops, strict=True)):
         note = " OVERSIZE: larger than the stock sheet" if page.oversize else ""
         groups.append(
             f'<g id="page-{n + 1}"><text x="0" y="{y0 + font:.2f}" font-size="{font:.2f}">'
-            f"Sheet {n + 1} of {len(pages)}: {page.width_mm:.0f} x {page.height_mm:.0f} mm"
+            f"Sheet {n + 1} of {len(pages)}: {material}, "
+            f"{page.width_mm:.0f} x {page.height_mm:.0f} mm"
             f'{note}</text><rect x="0" y="{y0 + title_h:.2f}" width="{page.width_mm:.2f}" '
             f'height="{page.height_mm:.2f}" fill="none" stroke="gray" '
             f'stroke-width="{number("panels_stroke_mm"):.2f}"/></g>'

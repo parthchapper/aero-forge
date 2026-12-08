@@ -7,6 +7,7 @@ from conftest import u2_random_genomes
 from test_facets import SEED, random_shape
 
 import aeroforge.facet_query as q
+import aeroforge.mass as mass_module
 from aeroforge import facets as f
 from aeroforge.airplane import fuselages
 from aeroforge.brief import brief_requirements
@@ -27,7 +28,7 @@ from aeroforge.layout import host_end
 from aeroforge.mass import _body_item, mass_items
 from aeroforge.mesh import solid_volume_m3
 from aeroforge.models import Body, Design, Polyhedron, Requirements
-from aeroforge.panels import body_panels, flat_outline_mm
+from aeroforge.panels import body_panels, flat_outline_mm, panels_csv
 from aeroforge.style import _body_points, _body_terms
 
 CAD_BODIES = 12
@@ -68,21 +69,40 @@ def _box_body(mirrored: bool = False) -> Body:
     )
 
 
-def test_box_body_skin_mass_is_area_times_thickness_times_density_by_hand() -> None:
+def test_box_body_skin_mass_is_area_times_the_sheet_areal_density_by_hand() -> None:
     # faces: 2 (0.2 x 0.1) + 2 (0.4 x 0.1) + 2 (0.4 x 0.2) = 0.04 + 0.08 + 0.16 = 0.28 m^2
     area = 0.28
     assert q.surface_area_m2(_box_body().facets) == pytest.approx(area)  # type: ignore[arg-type]
+    assert number("sheet_areal_density_kg_m2") == 0.18  # 5 mm foam board (P2 A1, assumed)
     item = _body_item(_box_body())
-    assert item.mass_kg == pytest.approx(area * 0.004 * 200.0)  # 0.224 kg
-    assert item.mass_kg == pytest.approx(0.224)
+    assert item.mass_kg == pytest.approx(area * 0.18)  # 0.0504 kg
+    assert item.mass_kg == pytest.approx(0.0504)
     assert item.xyz_m == pytest.approx((1.2, 0.0, 0.3))  # the box's own centre
-    assert _body_item(_box_body(mirrored=True)).mass_kg == pytest.approx(2 * 0.224)
+    assert _body_item(_box_body(mirrored=True)).mass_kg == pytest.approx(2 * 0.0504)
 
 
-def test_a_faceted_body_weighs_what_a_smooth_one_of_equal_wetted_area_weighs() -> None:
-    assert number("faceted_panel_thickness_m") * number("faceted_panel_density_kg_m3") == (
-        pytest.approx(number("body_areal_density_kg_m2"))
-    )
+@pytest.mark.parametrize("mirrored", [False, True])
+def test_box_body_mass_is_the_same_through_the_mass_model_and_the_cut_list(mirrored: bool) -> None:
+    """P2: mass.py and panels.csv read one sheet areal density, so the cut list's sheet masses
+    add up to the body's mass item exactly."""
+    body = _box_body(mirrored=mirrored)
+    rows = panels_csv(body_panels(body)).splitlines()
+    assert rows[0].split(",")[-1] == "mass_kg"
+    cut = sum(float(r.split(",")[-1]) for r in rows[1:])
+    assert cut == pytest.approx(_body_item(body).mass_kg, abs=1e-5)  # csv rounds to 1e-6 kg/row
+    assert cut == pytest.approx((2 if mirrored else 1) * 0.0504, abs=1e-5)
+
+
+def test_a_faceted_body_weighs_what_a_smooth_one_of_equal_wetted_area_weighs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Both body kinds weigh wetted area x the one sheet density: doubling it doubles both."""
+    smooth = _box_body().model_copy(update={"facets": None})
+    base = (_body_item(_box_body()).mass_kg, _body_item(smooth).mass_kg)
+    real = mass_module.sheet_areal_density_kg_m2()
+    monkeypatch.setattr(mass_module, "sheet_areal_density_kg_m2", lambda: 2 * real)
+    assert _body_item(_box_body()).mass_kg == pytest.approx(2 * base[0])
+    assert _body_item(smooth).mass_kg == pytest.approx(2 * base[1])
 
 
 def _upswept_design(req: Requirements, upsweep_deg: float) -> tuple[Design, Body]:
