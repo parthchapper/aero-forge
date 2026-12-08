@@ -39,8 +39,9 @@ logs of the real-output runs are not committed; the numbers are quoted in the ta
 | A13 | mass_report.py:79 | Low | "own mass is -20.8 % of it" reads as a percentage of the baseline, not as a difference. | Misread table. | Known issue (wording). |
 | A14 | prepare.py `_solve_shift`, f09 | Low | Found while fixing A1: when the body shift is capped, a design that lost spar mass cannot be re-balanced. f09 (P1 finalist) passes static unsized (+0.418) and fails it sized (-0.975; shift capped, balance out_of_band). It is reported (shift_outcome, balance, decoder note), not hidden. | A finalist of this kind drops out of the pass bar at verify; the next one is delivered. | Known issue; pinned in `test_sized_finalists_keep_static_except_the_two_that_cannot_be_balanced`. |
 | A15 | tests/fixtures/p1_ref/requirements.json | Low | The committed P1 requirement (MTOW 1.677 kg) is not what a P2 derive gives for the P1 brief (0.925 kg). The fixtures were kept on purpose (gates never re-search); every own-vs-baseline comparison on them uses the stale baseline. | Misreading "own mass is x % of baseline" on the P1 fixtures. | Known issue; stated in the regenerated gate file. |
+| A16 | tests/test_baseline_0_3.py:55, tests/test_baseline_step10.py:76 | High | Found by the audit's standard-tier run: the approved refreeze of `requirements_sample.json` (derive output) also changed the input of the two decode tests, whose frozen designs (`references_sample.json`) were decoded on the old requirement. Both fail (`biplane.bodies[0].half_height_m` 0.0569 vs 0.0544). The standard tier was last run before the refreeze (674 passed, 9 failed) and never after it. | The standard tier is red for a reason that is not a known failure; a real decode regression would hide among the failures. | Decode tests read `requirements_sample_1_0.json` (the old values, byte-identical to main's file, new file in each baseline folder); the derive tests keep the refrozen file. No frozen value changes. |
 
-Verdict before fixes: one Critical (A1), no High, 5 Medium (A2-A6), 7 Low (A7-A13; A14 and A15 were found while fixing). The mass constants, the cut-list masses,
+Verdict before fixes: one Critical (A1), no High, 5 Medium (A2-A6), 7 Low (A7-A13). Found later: A14, A15 (Low) while fixing, and A16 (High) in the standard-tier run. The mass constants, the cut-list masses,
 the breakdown table (adds up to the own mass on 3 references, refuses unknown parts) and the search
 path (`size_spars` False everywhere in the search) are sound; the search is unchanged by P2 apart
 from the mass model itself.
@@ -57,4 +58,5 @@ from the mass model itself.
 | A6 | fixed | `prepared_aero.py`; prepare.py 399 -> 388 lines |
 | A7 | fixed | `sheet_thickness_m` removed |
 | A8 | fixed | `spar_sizing_passes` < 1 raises; test |
+| A16 | fixed | decode tests keep the 1.0 requirement as a separate fixture; standard tier back to the 6 known failures |
 | A9-A15 | Known issues | CHANGELOG, P2 audit entry |

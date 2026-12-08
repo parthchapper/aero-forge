@@ -17,6 +17,10 @@ from aeroforge.models import Design, Requirements
 from aeroforge.reference import encode, reference_genome, reference_names
 
 FROZEN = Path(__file__).parent / "fixtures" / "baseline_pre_step10"
+# The pre-step-10 derive of the sample brief: the requirement the frozen designs were decoded on.
+# P2's lighter mass model derives a smaller aircraft, so requirements_sample.json was refrozen
+# (user-approved, for the derive test below) and the decode tests keep this input.
+DECODE_REQUIREMENTS = {"sample": "requirements_sample_1_0.json", "stub": "requirements_stub.json"}
 REL = 1e-9
 ABS = 1e-12
 
@@ -69,7 +73,7 @@ def _same(old: object, new: object, path: str = "") -> None:
 
 
 def _requirements(label: str) -> Requirements:
-    return _migrated_requirements(_load(f"requirements_{label}.json"))
+    return _migrated_requirements(_load(DECODE_REQUIREMENTS[label]))
 
 
 @pytest.mark.parametrize("label", ["sample", "stub"])

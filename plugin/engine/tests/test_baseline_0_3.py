@@ -24,6 +24,10 @@ def gene_names() -> list[str]:
 
 
 FROZEN = Path(__file__).parent / "fixtures" / "baseline_0.3"
+# The 1.0 derive of the sample brief: the requirement the frozen designs were decoded on. P2's
+# lighter mass model derives a smaller aircraft, so requirements_sample.json was refrozen
+# (user-approved, for the derive test below) and the decode tests keep this input.
+DECODE_REQUIREMENTS = {"sample": "requirements_sample_1_0.json", "stub": "requirements_stub.json"}
 REL = 1e-9
 ABS = 1e-12
 
@@ -51,7 +55,7 @@ def _same(old: object, new: object, path: str = "") -> None:
 
 @pytest.mark.parametrize("label", ["sample", "stub"])
 def test_every_reference_decodes_to_the_same_design_as_in_0_3(label: str) -> None:
-    req = Requirements.model_validate(_load(f"requirements_{label}.json"))
+    req = Requirements.model_validate(_load(DECODE_REQUIREMENTS[label]))
     frozen = _load(f"references_{label}.json")["designs"]
     assert set(frozen) == set(reference_names())
     for name in reference_names():

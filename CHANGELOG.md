@@ -42,7 +42,7 @@ and 40 of 54 test designs then failed structure (4 before P2).
   changing it to the 5 mm sheet would move every decode.
 - Wiring is not in the mass model; the table row says so (give a weighed value to add to yaml).
 
-**Audit (Fix/p2_audit.md, 13 findings: 1 Critical, 5 Medium, 7 Low).**
+**Audit (Fix/p2_audit.md, 16 findings: 1 Critical, 1 High, 5 Medium, 9 Low).**
 - **A1 (Critical, fixed).** Spar sizing ran after the balance, so lighter spars moved the CG out
   of the static band: static passed on 44 of 44 references unsized and on 17 of 44 sized (passable
   27 -> 7), and f00 at tier 2 failed static (-0.885) in the gate file. `Adjust.spar_tubes` now
@@ -51,6 +51,11 @@ and 40 of 54 test designs then failed structure (4 before P2).
   After: static fails 0 of 44, passable 28 of 44 (27 unsized); P1 finalists at tier 1 pass static
   on 8 of 10 (f06 fails unsized too; f09's body shift is capped and it says so). Numbers per design
   in `Fix/p2_sized_diff.md`; the f00 gate (`Fix/p2_gate_f00.md`) is regenerated.
+- **A16 (High, fixed).** The approved refreeze of the two `requirements_sample.json` files left the
+  decode tests `test_every_reference_decodes_to_the_same_design_as_in_0_3[sample]` and the step-10
+  one red (their frozen designs were decoded on the old requirement); the standard tier had not been
+  run after the refreeze. The decode tests now read `requirements_sample_1_0.json` (old values, new
+  file); no frozen value changed.
 - A2 (tests): the structure test names its 6 approved failures instead of a cap of 6; new tests for
   static on every sized reference, the sized tubes in decode and prepare, fins, and f00 through
   `verify_candidate` at tier 2.
