@@ -11,13 +11,14 @@ from pathlib import Path
 
 from threadpoolctl import threadpool_limits
 
-from aeroforge.aero import MASS_BASES, AeroError
+from aeroforge.aero import AeroError
 from aeroforge.brief import BRIEFS
 from aeroforge.constants import number
 from aeroforge.controls_cli import add_controls_parser
 from aeroforge.derive import InfeasibleError
 from aeroforge.errors import GeometryError, InputError, MeshError
 from aeroforge.facet_ends import FacetError
+from aeroforge.mass import BASIS_BASELINE, MASS_BASES
 from aeroforge.migrate import migrate_history, migrate_marks
 from aeroforge.paths import DEFAULT_HISTORY, HOME_DIR
 from aeroforge.plain import explain
@@ -72,6 +73,14 @@ def _parser() -> argparse.ArgumentParser:
     validate.add_argument("brief", type=Path)
     add_controls_parser(sub)
     add_plan_parser(sub)
+    _physics_parsers(sub)
+    _search_parsers(sub)
+    _deliver_parsers(sub)
+    return parser
+
+
+def _physics_parsers(sub: argparse._SubParsersAction) -> None:
+    """derive and check sub-commands (P1: check takes a design dir and --mass-basis)."""
     derive = sub.add_parser("derive", help="brief.yaml -> requirements.json")
     derive.add_argument("brief", type=Path)
     derive.add_argument(
@@ -86,15 +95,12 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument(
         "--mass-basis",
         choices=MASS_BASES,
-        default="baseline",
+        default=BASIS_BASELINE,
         help="judge at the derived MTOW (baseline) or the design's own component mass (own)",
     )
     check.add_argument(
         "--finalist", default=None, help="design dir: the finalist to check (default: the pick)"
     )
-    _search_parsers(sub)
-    _deliver_parsers(sub)
-    return parser
 
 
 def _deliver_parsers(sub: argparse._SubParsersAction) -> None:
