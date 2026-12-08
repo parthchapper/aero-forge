@@ -79,28 +79,32 @@ def smallest_passing(
     return None
 
 
-def _sized(s: Surface, side_n: float | None) -> tuple[Surface, str]:
-    """The surface with its sized spar, or decode's tube (the largest stock tube that fits) and
-    a note saying why it was kept."""
-    tube = smallest_passing(side_n, spar_length_m(s), s.spar.od_m)
+def _sized(s: Surface, side_n: float | None, ceiling: Spar) -> tuple[Surface, str]:
+    """The surface with its sized spar, or with decode's tube (ceiling: the largest stock tube
+    the section holds) and a note saying why it was kept."""
+    tube = smallest_passing(side_n, spar_length_m(s), ceiling.od_m)
     if tube is not None:
-        spar = Spar(od_m=tube[0], id_m=tube[1], chord_frac=s.spar.chord_frac)
+        spar = Spar(od_m=tube[0], id_m=tube[1], chord_frac=ceiling.chord_frac)
         return s.model_copy(update={"spar": spar}), ""
-    od_mm = s.spar.od_m * 1000
-    if s.spar.od_m < catalogue_tubes()[0][0]:
-        return s, f"{s.name} spar: no catalogue tube fits, kept the {od_mm:.0f} mm stock tube"
-    return s, (
+    kept = s.model_copy(update={"spar": ceiling})
+    od_mm = ceiling.od_m * 1000
+    if ceiling.od_m < catalogue_tubes()[0][0]:
+        return kept, f"{s.name} spar: no catalogue tube fits, kept the {od_mm:.0f} mm stock tube"
+    return kept, (
         f"{s.name} spar: no catalogue tube that fits passes the trimmed load, kept the "
         f"{od_mm:.0f} mm stock tube that fits"
     )
 
 
-def resized(d: Design, loads: dict[str, float]) -> tuple[Design, tuple[str, ...]]:
-    """d with every spar resized: the smallest catalogue tube passing its load (wing surfaces) or
-    the smallest that fits (fins); a surface that keeps decode's tube says why."""
+def resized(
+    d: Design, loads: dict[str, float], ceilings: dict[str, Spar]
+) -> tuple[Design, tuple[str, ...]]:
+    """d with every spar resized from decode's tube (ceilings, by surface name): the smallest
+    catalogue tube passing its load (wing surfaces) or the smallest that fits (fins); a surface
+    that keeps decode's tube says why."""
     surfaces, notes = [], []
     for s in d.surfaces:
-        sized, note = _sized(s, loads.get(s.name))
+        sized, note = _sized(s, loads.get(s.name), ceilings[s.name])
         surfaces.append(sized)
         notes += [note] if note else []
     return d.model_copy(update={"surfaces": tuple(surfaces)}), tuple(notes)
@@ -122,9 +126,10 @@ def sized_prepared(p: Prepared, req: Requirements, payload_mass_kg: float, tier:
     """p with spars sized to its trimmed P5/P6 lift, repeated until no tube changes (at most
     spar_sizing_passes); the notes say which surfaces kept decode's tube and if it never settled."""
     passes = int(number("spar_sizing_passes"))
+    ceilings = {s.name: s.spar for s in p.design.surfaces}
     for _ in range(passes):
         loads = side_loads_n(p.design, _sizing_aero(p, req, payload_mass_kg, tier))
-        new, notes = resized(p.design, loads)
+        new, notes = resized(p.design, loads, ceilings)
         if _tubes(new) == _tubes(p.design):
             return replace(
                 p, design=p.design.model_copy(update={"notes": (*p.design.notes, *notes)})
