@@ -5,7 +5,38 @@ This bundle had no CHANGELOG.md, CLAUDE.md, RULES.md, setup_env.py-built venv, `
 manifests. This file was created in P1 setup (2026-12-07). "Known issues" and "Deviations" from
 the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded below.
 
-## Unreleased (1.1 work, branch p1-wip)
+## Unreleased (1.1 work, branches p1-wip, p2-wip)
+
+### P2: Mass model consistency (built 2026-12-08, awaiting refreeze approval and user gate)
+
+user, P2: "choose recommended for everything". **Decision A: A1** (recommended): one sheet
+material for mass and the cut list. **Spar load: 3A** (recommended, replaces the first pick 2A):
+spars are sized to the *trimmed* P5/P6 lift, on finalists only (`verify`, `check`), never in the
+search. 2A (analytic load x area share at decode) was built first and dropped: the trimmed lift is
+not shared by area (tails carry ~0, a flying-wing body pushes down so the wing carries ~1.66 n W),
+and 40 of 54 test designs then failed structure (4 before P2).
+
+- **Sheet material.** `sheet_material` "5 mm foam board", `sheet_areal_density_kg_m2` 0.18
+  (assumed until a sheet is weighed), `sheet_thickness_m` 0.005. Replaces
+  `surface_areal_density_kg_m2` 0.6, `body_areal_density_kg_m2` 0.8 and the faceted panel
+  4 mm x 200 kg/m3. Read by `mass.py` (wing skins, smooth and flat-panel bodies) and `panels.py`
+  (new `mass_kg` column in panels.csv; material named on every panels.svg page).
+- **Spar sizing** (`spar_sizing.py`). One beam model, `spar_margins`, used by `check_structure`
+  and by sizing. Smallest tube of `spar_catalogue_od_m` (6, 8, 10, 12, 16 mm, assumed; walls from
+  `spar_tubes_m`) that passes stress x 1.5 and tip deflection; decode's tube (largest stock tube
+  the section holds) is the ceiling. Fins get the smallest tube that fits. Repeated until no tube
+  changes (`spar_sizing_passes` 4), flown at max(baseline MTOW, own mass) so one design serves both
+  bases. A surface that keeps decode's tube says why in the design notes.
+- **report.md** has a "Mass breakdown (own mass by part)" table: skins, spars (tube per surface),
+  motors, ESC, propellers, battery, servos, payload, avionics, wiring, own mass vs baseline MTOW.
+- Frozen-value snapshot `Fix/p2_frozen_before.json`, diff `Fix/p2_frozen_diff.md`
+  (tool: `Fix/p2_snapshot.py`).
+
+**Deviations (need user review).**
+- Spar sizing runs on finalists only (3A), so search-stage designs keep the 1.0 largest-fit tube.
+- `spar_skin_thickness_m` (0.5 mm, spar room in the section) is unchanged: it is section geometry;
+  changing it to the 5 mm sheet would move every decode.
+- Wiring is not in the mass model; the table row says so (give a weighed value to add to yaml).
 
 ### P1: Own-mass check mode (user gate passed 2026-12-08)
 
@@ -54,6 +85,12 @@ an own check of a design.yaml no longer overwrites check.json (A4), baseline gua
 every reference at tier 1 plus tier-2 cases from the 1.0 code (A1).
 
 ## Known issues (found in P1 setup)
+- P2: with sized spars, 6 of 44 references fail structure where no catalogue tube under decode's
+  ceiling passes (bwb, delta, flying_wing, flying_wing_fin, flying_wing_winglets, sailplane);
+  bwb, flying_wing, flying_wing_winglets and sailplane already failed in 1.0. Refine (P3) owns it.
+- P2: at own mass most designs now fail `efficiency` (lighter designs fly at a lower CL than the
+  wing was sized for). Refine (P3) can shrink the wing.
+- P2: prepare.py is at 399 of 400 lines.
 - P1 audit A6: `test_p1_determinism.py` would also pass under the old wall-clock limit (no
   candidate nears 120 s at budget 60); the mechanism is covered by
   `test_a_candidate_is_not_dropped_because_the_machine_is_busy`.

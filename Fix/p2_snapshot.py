@@ -19,13 +19,13 @@ import numpy as np
 from aeroforge.brief import load_brief
 from aeroforge.checks import evaluate
 from aeroforge.mass import mass_items, total_mass_kg
-from aeroforge.models import Requirements
+from aeroforge.models import Brief, Requirements
 from aeroforge.reference import reference_genome, reference_names
 
 FIX = Path("tests/fixtures")
 
 
-def _one(genome: np.ndarray, brief, req: Requirements, tier: int) -> dict:
+def _one(genome: np.ndarray, brief: Brief, req: Requirements, tier: int) -> dict:
     design, base = evaluate(genome, brief, req, tier, "baseline")
     _, own = evaluate(genome, brief, req, tier, "own")
     items = mass_items(design, req, brief.payload_mass_kg)
@@ -68,12 +68,51 @@ def _pct(old: float, new: float) -> str:
     return "n/a" if old == 0 else f"{100 * (new - old) / abs(old):+.1f}%"
 
 
+def _summary(old: dict, new: dict) -> list[str]:
+    """Counts: designs, own-mass ratio, margin sign flips by check, passable designs."""
+    ratios, to_pass, to_fail = [], {}, {}
+    passable = [0, 0]
+    for grp, designs in old.items():
+        for name, o in designs.items():
+            n = new[grp][name]
+            ratios.append(n["total_mass_kg"] / o["total_mass_kg"])
+            passable[0] += o["passable_baseline"]
+            passable[1] += n["passable_baseline"]
+            for basis in ("baseline", "own"):
+                for cid, ov in o[basis].items():
+                    nv = n[basis][cid]
+                    if (ov >= 0) != (nv >= 0):
+                        side = to_pass if nv >= 0 else to_fail
+                        side[cid] = side.get(cid, 0) + 1
+    ratios.sort()
+    fmt = lambda d: ", ".join(f"{k} {v}" for k, v in sorted(d.items())) or "none"  # noqa: E731
+    return [
+        "## Summary",
+        "",
+        f"- {len(ratios)} designs (44 references and 3 at tier 2 on the sample brief, the 10 P1 "
+        "finalists at tier 1 and f00-f02 at tier 2, the 5 winners).",
+        f"- Own mass new/old: min {ratios[0]:.2f}, median {ratios[len(ratios) // 2]:.2f}, "
+        f"max {ratios[-1]:.2f}. Cause: skin and shell areal density 0.6-0.8 -> 0.18 kg/m2.",
+        f"- Margins that became passing (check: count over both bases): {fmt(to_pass)}.",
+        f"- Margins that became failing: {fmt(to_fail)}.",
+        f"- Passable at baseline (search bar): {passable[0]} -> {passable[1]} of {len(ratios)}.",
+        "- Search-stage spar tubes below change only through re-balancing (fin scale, shift) after "
+        "the mass change; catalogue sizing runs on finalists only (P2 decision 3A).",
+        "",
+    ]
+
+
 def diff(old: dict, new: dict) -> str:
-    """Markdown tables: spar, total mass, then each check margin, per design (changed rows only)."""
-    causes = {"spar_od_mm": "Spar size (catalogue sizing)", "total_mass_kg": "Total mass (skin + spar)"}
-    lines = ["# P2 frozen-value diff", ""]
+    """Markdown: summary, then spar, total mass and each check margin per design (changed rows)."""
+    causes = {
+        "spar_od_mm": "Search-stage spar tube [mm] (re-balance after the mass change)",
+        "total_mass_kg": "Own mass [kg] (sheet density)",
+    }
+    title = "# P2 frozen-value diff (before: main 4c9671a; after: p2-wip)"
+    lines = [title, "", *_summary(old, new)]
     for key, title in causes.items():
-        lines += [f"## {title}", "", "| group | design | part | old | new | change |", "|---|---|---|---|---|---|"]
+        lines += [f"## {title}", "", "| group | design | part | old | new | change |"]
+        lines.append("|---|---|---|---|---|---|")
         for grp, designs in old.items():
             for name, o in designs.items():
                 n = new[grp][name]
@@ -82,10 +121,16 @@ def diff(old: dict, new: dict) -> str:
                 for part, ov in vals.items():
                     nv = nvals.get(part, float("nan"))
                     if abs(nv - ov) > 1e-9:
-                        lines.append(f"| {grp} | {name} | {part} | {ov:.4g} | {nv:.4g} | {_pct(ov, nv)} |")
+                        lines.append(
+                            f"| {grp} | {name} | {part} | {ov:.4g} | {nv:.4g} | {_pct(ov, nv)} |"
+                        )
         lines.append("")
-    lines += ["## Check margins (consequence of the mass change)", "",
-              "| group | design | basis | check | old | new | pass flip |", "|---|---|---|---|---|---|---|"]
+    lines += [
+        "## Check margins (consequence of the mass change)",
+        "",
+        "| group | design | basis | check | old | new | pass flip |",
+        "|---|---|---|---|---|---|---|",
+    ]
     for grp, designs in old.items():
         for name, o in designs.items():
             n = new[grp][name]
@@ -94,7 +139,9 @@ def diff(old: dict, new: dict) -> str:
                     nv = n[basis].get(cid, float("nan"))
                     if abs(nv - ov) > 1e-9:
                         flip = "yes" if (ov >= 0) != (nv >= 0) else ""
-                        lines.append(f"| {grp} | {name} | {basis} | {cid} | {ov:+.3f} | {nv:+.3f} | {flip} |")
+                        lines.append(
+                            f"| {grp} | {name} | {basis} | {cid} | {ov:+.3f} | {nv:+.3f} | {flip} |"
+                        )
     return "\n".join(lines) + "\n"
 
 
