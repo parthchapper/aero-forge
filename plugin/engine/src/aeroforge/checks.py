@@ -9,14 +9,19 @@ from aeroforge.brief import launch_speed_ms, launch_value, resolve
 from aeroforge.constants import constant, number, numbers
 from aeroforge.fitcheck import fit_margins, shaft_margin
 from aeroforge.mass import (
+    BASIS_BASELINE,
+    BASIS_OWN,
     MassItem,
     cg_range,
     installed_power_w,
+    own_weight_kg,
+    require_mass_basis,
     spar_length_m,
     total_mass_kg,
 )
 from aeroforge.mission_checks import mission_margins
 from aeroforge.models import Brief, Design, Frozen, Requirements
+from aeroforge.own_mass import basis_note, tag_basis
 from aeroforge.prepare import prepare, prepare_tier2, prepared_aero
 from aeroforge.resolve import bounds_of
 from aeroforge.style import wing_surfaces
@@ -73,6 +78,12 @@ class Inputs:
     items: tuple[MassItem, ...]
     aero: AeroResult
     fin_capped: bool = False
+    mass_basis: str = BASIS_BASELINE
+
+    @property
+    def own(self) -> bool:
+        """True when judged at the design's own component mass (P1)."""
+        return self.mass_basis == BASIS_OWN
 
 
 def _result(cid: str, margins: dict[str, float], detail: dict[str, float | str]) -> CheckResult:
@@ -171,10 +182,17 @@ def check_mass(x: Inputs) -> CheckResult:
     return _result("mass", margins, {"component_sum_kg": total, "mtow_kg": mtow})
 
 
+def _installed_w(x: Inputs) -> float:
+    """Installed motor power [W]: as built (mass.py sized the motor at the baseline MTOW); an own
+    check may scale it to its own mass (constants.yaml own_installed_power, P1 decision A)."""
+    scaled = x.own and constant("constants", "own_installed_power") == "scaled"
+    return installed_power_w(x.req, total_mass_kg(x.items) if scaled else None)
+
+
 def _static_thrust_n(x: Inputs) -> float:
     """Momentum-theory static thrust of all propellers sharing the installed power [N]."""
     discs = [p.diameter_m for p in x.design.propulsors for _ in range(2 if p.mirrored else 1)]
-    per = installed_power_w(x.req) / len(discs)
+    per = _installed_w(x) / len(discs)
     rho, fm = x.aero.flight.rho_kg_m3, number("prop_figure_of_merit")
     return float(sum((fm * per * np.sqrt(2 * rho * np.pi * dd**2 / 4)) ** (2 / 3) for dd in discs))
 
@@ -182,9 +200,7 @@ def _static_thrust_n(x: Inputs) -> float:
 def check_power(x: Inputs) -> CheckResult:
     """P_required <= 0.8 P_available at every point; static T/W >= the launch minimum."""
     available = (
-        number("power_available_frac", "checks")
-        * installed_power_w(x.req)
-        * number("prop_efficiency")
+        number("power_available_frac", "checks") * _installed_w(x) * number("prop_efficiency")
     )
     required = max(_power_w(x, t.cd, t.speed_ms) for t in _flown(x))
     tw = _static_thrust_n(x) / x.aero.flight.weight_n
@@ -193,25 +209,41 @@ def check_power(x: Inputs) -> CheckResult:
         "power": (available - required) / available,
         "thrust_to_weight": (tw - tw_min) / tw_min,
     }
-    return _result("power", margins, {"power_required_w": required, "thrust_to_weight": tw})
+    detail: dict[str, float | str] = {"power_required_w": required, "thrust_to_weight": tw}
+    if x.own:
+        detail |= {
+            "installed_power_w": _installed_w(x),
+            "installed_power_w_as_built": installed_power_w(x.req),
+            "installed_power_w_scaled_to_own_mass": installed_power_w(
+                x.req, total_mass_kg(x.items)
+            ),
+        }
+    return _result("power", margins, detail)
 
 
-def check_energy(x: Inputs) -> CheckResult:
-    """Endurance at P2 or range at P3 meets the brief."""
-    eta = number("prop_efficiency") * number("motor_efficiency") * number("esc_efficiency")
-    usable_j = x.req.battery_wh * number("battery_usable_frac") * 3600.0
-    pid = "P2" if x.brief.endurance_min is not None else "P3"
+def _need_j(x: Inputs, pid: str, eta: float) -> tuple[float, float]:
+    """(electric power [W], energy [J]) the brief's mission needs when flown at point pid."""
     trims = [t for t in x.aero.trims if t.point == pid]
     p_elec = max(_power_w(x, t.cd, t.speed_ms) for t in trims) / eta
     if x.brief.endurance_min is not None:
-        need_j = p_elec * x.brief.endurance_min * 60.0
-    else:
-        need_j = p_elec * float(x.brief.range_km or 0.0) * 1000.0 / trims[0].speed_ms
-    return _result(
-        "energy",
-        {"energy": (usable_j - need_j) / need_j},
-        {"electric_power_w": p_elec, "point": pid},
-    )
+        return p_elec, p_elec * x.brief.endurance_min * 60.0
+    return p_elec, p_elec * float(x.brief.range_km or 0.0) * 1000.0 / trims[0].speed_ms
+
+
+def check_energy(x: Inputs) -> CheckResult:
+    """Endurance or range meets the brief: at loiter P2 (endurance) or cruise P3 (range) on the
+    baseline basis; at cruise P3 on the own basis (P1: loiter understated the energy ~2x; the brief
+    has no loiter-mission marker, so P2 only shows in the detail)."""
+    eta = number("prop_efficiency") * number("motor_efficiency") * number("esc_efficiency")
+    usable_j = x.req.battery_wh * number("battery_usable_frac") * 3600.0
+    pid = "P2" if x.brief.endurance_min is not None and not x.own else "P3"
+    p_elec, need_j = _need_j(x, pid, eta)
+    detail: dict[str, float | str] = {"electric_power_w": p_elec, "point": pid}
+    if x.own:
+        detail |= {"energy_need_j": need_j, "battery_wh": x.req.battery_wh}
+        if x.brief.endurance_min is not None:
+            detail["energy_need_loiter_j"] = _need_j(x, "P2", eta)[1]
+    return _result("energy", {"energy": (usable_j - need_j) / need_j}, detail)
 
 
 def check_structure(x: Inputs) -> CheckResult:
@@ -275,15 +307,19 @@ def _report(
     items: tuple[MassItem, ...],
     aero: AeroResult,
     fin_capped: bool = False,
+    mass_basis: str = BASIS_BASELINE,
 ) -> CheckReport:
-    """Every check of d from its masses and one aero evaluation."""
+    """Every check of d from its masses and one aero evaluation, at the baseline MTOW or (P1,
+    mass_basis "own") at the design's own component mass; own-mass results carry a `basis` entry
+    in each check's detail and a note."""
     tier = aero.tier
-    x = Inputs(d, resolve(brief), req, items, aero, fin_capped)
+    x = Inputs(d, resolve(brief), req, items, aero, fin_capped, mass_basis)
     results = [c(x) for c in CHECKS]
     if tier == 2:
         results.insert(LATERAL_INDEX + 1, check_stall_order(x))
     extra = mission_margins(d, brief)
     results += [_result(cid, {"margin": m}, detail) for cid, (m, detail) in sorted(extra.items())]
+    results = tag_basis(results) if x.own else results
     violation = float(sum(max(0.0, -r.margin) for r in results))
     bar = constant("checks", "passable_checks")
     if not isinstance(bar, list):
@@ -296,7 +332,7 @@ def _report(
         checks=tuple(results),
         passable=all(r.passed for r in results if r.id in bar),
         bar=tuple(bar),
-        notes=fidelity_notes(d, tier),
+        notes=(*fidelity_notes(d, tier), *((basis_note(items, req),) if x.own else ())),
     )
 
 
@@ -309,27 +345,40 @@ def fidelity_notes(d: Design, tier: int) -> tuple[str, ...]:
 
 
 def run_checks(
-    d: Design, brief: Brief, req: Requirements, tier: int, items: tuple[MassItem, ...]
+    d: Design,
+    brief: Brief,
+    req: Requirements,
+    tier: int,
+    items: tuple[MassItem, ...],
+    mass_basis: str = BASIS_BASELINE,
 ) -> CheckReport:
     """Every check of d at tier 1 (AeroBuildup) or 2 (VLM + stall order) with given masses,
     without balancing."""
+    require_mass_basis(mass_basis)  # ValueError before any work
     cgs = cg_range(items)
-    aero = tier1(d, req, cgs) if tier == 1 else tier2(d, req, cgs)
-    return _report(d, brief, req, items, aero)
+    weight_kg = own_weight_kg(items, mass_basis)
+    aero = tier1(d, req, cgs, weight_kg) if tier == 1 else tier2(d, req, cgs, weight_kg)
+    return _report(d, brief, req, items, aero, mass_basis=mass_basis)
 
 
 def evaluate(
-    genome: np.ndarray, brief: Brief, req: Requirements, tier: int
+    genome: np.ndarray,
+    brief: Brief,
+    req: Requirements,
+    tier: int,
+    mass_basis: str = BASIS_BASELINE,
 ) -> tuple[Design, CheckReport]:
     """Prepare the genome at tier 1 (and re-balance on the tier-2 neutral point for tier 2), then
-    check the delivered design; the report carries the adjustments that rebuild it."""
+    check the delivered design; the report carries the adjustments that rebuild it. The search
+    uses mass_basis "baseline"; `check --mass-basis own` and refine judge at the own mass (P1)."""
+    require_mass_basis(mass_basis)  # ValueError before any work
     payload, bounds = brief.payload_mass_kg, bounds_of(brief)
     p = prepare(genome, req, payload, bounds)
     first = p.adjust.body_shift_m
     if tier == 2:
         p = prepare_tier2(genome, req, payload, bounds)
-    items, aero = prepared_aero(p, req, payload, tier)
-    report = _report(p.design, brief, req, items, aero, p.fin_capped)
+    items, aero = prepared_aero(p, req, payload, tier, mass_basis)
+    report = _report(p.design, brief, req, items, aero, p.fin_capped, mass_basis)
     return p.design, report.model_copy(
         update={
             "body_shift_m": p.adjust.body_shift_m,

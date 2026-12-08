@@ -1,0 +1,157 @@
+{
+ "finalists": [
+  {
+   "id": "f00",
+   "passable": true,
+   "feasible": false,
+   "novelty": 1.184180435826992,
+   "style": 0.9007583069506294,
+   "failed": [
+    "mass",
+    "efficiency"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f01",
+   "passable": true,
+   "feasible": false,
+   "novelty": 1.266957454119042,
+   "style": 0.9734916768873467,
+   "failed": [
+    "mass",
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f02",
+   "passable": false,
+   "feasible": false,
+   "novelty": 1.0411525233951797,
+   "style": 0.8309895164529073,
+   "failed": [
+    "static",
+    "lateral",
+    "stall_order",
+    "mass",
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f03",
+   "passable": true,
+   "feasible": false,
+   "novelty": 1.26103783714248,
+   "style": 0.9671317668470857,
+   "failed": [
+    "mass",
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f04",
+   "passable": true,
+   "feasible": false,
+   "novelty": 1.0464191299507397,
+   "style": 0.8543643829847343,
+   "failed": [
+    "mass",
+    "energy",
+    "efficiency"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f05",
+   "passable": true,
+   "feasible": false,
+   "novelty": 1.0666034924960728,
+   "style": 0.7548541372795684,
+   "failed": [
+    "mass",
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f06",
+   "passable": true,
+   "feasible": false,
+   "novelty": 1.0761369938787408,
+   "style": 0.68543034224575,
+   "failed": [
+    "mass",
+    "efficiency"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f07",
+   "passable": false,
+   "feasible": false,
+   "novelty": 0.9721486654062368,
+   "style": 0.886891721925533,
+   "failed": [
+    "lateral",
+    "mass",
+    "efficiency"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f08",
+   "passable": true,
+   "feasible": false,
+   "novelty": 0.7738037966494589,
+   "style": 0.7778729304500641,
+   "failed": [
+    "stall_order",
+    "mass",
+    "efficiency"
+   ],
+   "reason": null
+  },
+  {
+   "id": "f09",
+   "passable": false,
+   "feasible": false,
+   "novelty": 1.2806692038462173,
+   "style": 0.8344127278819959,
+   "failed": [
+    "static",
+    "mass",
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "reason": null
+  }
+ ],
+ "passing": [
+  "f00",
+  "f01",
+  "f03"
+ ],
+ "order": [
+  "f00",
+  "f01",
+  "f03"
+ ],
+ "preferred": [
+  "f00",
+  "f01",
+  "f03"
+ ],
+ "fallback": false
+}

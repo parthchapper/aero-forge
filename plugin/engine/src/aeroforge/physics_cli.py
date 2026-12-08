@@ -11,7 +11,8 @@ from aeroforge.brief import BriefError, load_brief
 from aeroforge.controls import ControlError
 from aeroforge.derive import InfeasibleError, derive
 from aeroforge.errors import SpecError
-from aeroforge.models import Adjust, Design, Requirements
+from aeroforge.mass import BASIS_BASELINE, require_mass_basis
+from aeroforge.models import Adjust, Brief, Design, Requirements
 from aeroforge.plain import explain
 from aeroforge.resolve import bounds_of, resolve_controls
 
@@ -113,23 +114,74 @@ def _requirements(path: Path) -> Requirements:
         raise SpecError(f"{path}: {exc}") from exc
 
 
-def check_cmd(spec_path: Path, tier: int) -> tuple[Summary, int]:
-    """Check the design in design.yaml against brief.yaml + requirements.json beside it."""
-    folder = spec_path.parent
-    b = load_brief(folder / BRIEF_FILE)
-    from aeroforge.aero import AeroError
-    from aeroforge.checks import evaluate
+def _folder_genome(folder: Path, finalist: str | None) -> tuple[np.ndarray, str]:
+    """Genome of a design dir (P1, `check D`): the finalist asked for, else the adopted
+    genome.json, else the first of verified.json's `preferred` (the pick), read from
+    finalists.json."""
+    from aeroforge.search_cli import FINALISTS_FILE, VERIFIED_FILE
+
+    def load(name: str) -> dict:
+        try:
+            return json.loads((folder / name).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise SpecError(f"{folder / name}: {exc} (run search and verify first)") from exc
+
+    genome_file = folder / "genome.json"
+    if finalist is None and genome_file.is_file():
+        adopted = load("genome.json")
+        return np.array(adopted["genome"], float), str(adopted["finalist"])
+    fid = finalist or str(load(VERIFIED_FILE)["preferred"][0])
+    rows = {f["id"]: f for f in load(FINALISTS_FILE)["finalists"]}
+    if fid not in rows:
+        raise SpecError(f"{folder / FINALISTS_FILE}: no finalist {fid!r} (ids: {sorted(rows)})")
+    return np.array(rows[fid]["genome"], float), fid
+
+
+def check_file(mass_basis: str, in_dir: bool) -> str:
+    """Name of the report `check` writes (P1): a design.yaml at the baseline keeps the 1.0
+    check.json; a design dir, or any own-mass check, writes check_<basis>.json so the delivered
+    check.json is never replaced by another basis."""
+    return CHECK_FILE if mass_basis == BASIS_BASELINE and not in_dir else f"check_{mass_basis}.json"
+
+
+def _check_genome(
+    spec_path: Path, finalist: str | None, req: Requirements, b: Brief
+) -> tuple[np.ndarray, str | None]:
+    """(genome, finalist id or None) that `check` judges, after a decode that proves it valid."""
     from aeroforge.genome import DecodeError, decode
     from aeroforge.reference import ReferenceError
 
-    req = _requirements(folder / REQUIREMENTS_FILE)
     try:
-        genome = _design_genome(spec_path)
+        if spec_path.is_dir():
+            genome, fid = _folder_genome(spec_path, finalist)
+        else:
+            genome, fid = _design_genome(spec_path), None
         decode(genome, req, Adjust(bounds=bounds_of(b)))
     except (ReferenceError, DecodeError) as exc:
         raise SpecError(f"{spec_path}: {exc}") from exc
+    return genome, fid
+
+
+def check_cmd(
+    spec_path: Path, tier: int, mass_basis: str = BASIS_BASELINE, finalist: str | None = None
+) -> tuple[Summary, int]:
+    """Check the design in design.yaml against brief.yaml + requirements.json beside it, or (a
+    design dir) the adopted design or the verified pick of that dir. mass_basis "baseline" judges
+    it at the derived MTOW, "own" (P1) at its component mass sum (see check_file for the name)."""
     try:
-        _, report = evaluate(genome, b, req, tier)
+        require_mass_basis(mass_basis)
+    except ValueError as exc:
+        raise SpecError(f"--mass-basis: {exc}") from exc
+    in_dir = spec_path.is_dir()
+    folder = spec_path if in_dir else spec_path.parent
+    b = load_brief(folder / BRIEF_FILE)
+    from aeroforge.aero import AeroError
+    from aeroforge.checks import evaluate
+
+    req = _requirements(folder / REQUIREMENTS_FILE)
+    genome, fid = _check_genome(spec_path, finalist, req, b)
+    try:
+        _, report = evaluate(genome, b, req, tier, mass_basis)
     except AeroError as exc:
         return {
             "cmd": "check",
@@ -137,7 +189,7 @@ def check_cmd(spec_path: Path, tier: int) -> tuple[Summary, int]:
             "feasible": False,
             "error": str(exc),
         }, EXIT_CHECK_FAILED
-    out = folder / CHECK_FILE
+    out = folder / check_file(mass_basis, in_dir)
     out.write_text(json.dumps(report.model_dump(), indent=1), encoding="utf-8", newline="\n")
     summary: Summary = {
         "cmd": "check",
@@ -148,5 +200,8 @@ def check_cmd(spec_path: Path, tier: int) -> tuple[Summary, int]:
         "failed": [c.id for c in report.checks if not c.passed],
         "margins": {c.id: round(c.margin, 4) for c in report.checks},
         "check": str(out),
+        "mass_basis": mass_basis,
     }
+    if fid is not None:
+        summary["finalist"] = fid
     return summary, EXIT_OK if report.feasible else EXIT_CHECK_FAILED

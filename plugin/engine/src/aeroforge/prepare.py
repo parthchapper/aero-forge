@@ -21,7 +21,7 @@ from aeroforge.balance import Balance, balance, neutral_point_x_m
 from aeroforge.bounds import Bounds
 from aeroforge.constants import number, numbers
 from aeroforge.genome import decode
-from aeroforge.mass import MassItem, cg_range, mass_items
+from aeroforge.mass import BASIS_BASELINE, MassItem, cg_range, mass_items, own_weight_kg
 from aeroforge.models import Adjust, ControlSurface, Design, Requirements, Surface
 from aeroforge.style import panels, wing_surfaces
 from aeroforge.tier2 import tier2, vlm_samples
@@ -371,11 +371,18 @@ def prepare_tier2(
 
 
 def prepared_aero(
-    p: Prepared, req: Requirements, payload_mass_kg: float, tier: int
+    p: Prepared,
+    req: Requirements,
+    payload_mass_kg: float,
+    tier: int,
+    mass_basis: str = BASIS_BASELINE,
 ) -> tuple[tuple[MassItem, ...], AeroResult]:
-    """Masses and aero of a prepared design (tier 1 re-uses its samples)."""
+    """Masses and aero of a prepared design (tier 1 re-uses its samples). mass_basis "baseline"
+    flies it at the derived MTOW (search, derive); "own" at its component mass sum (P1). The
+    balance in `prepare` stays on the baseline: the design is the same under both bases."""
     items = mass_items(p.design, req, payload_mass_kg)
     cgs = cg_range(items)
+    weight_kg = own_weight_kg(items, mass_basis)
     if tier == 1:
-        return items, evaluate(p.design, req, cgs, lambda *_: p.samples, 1)
-    return items, tier2(p.design, req, cgs)
+        return items, evaluate(p.design, req, cgs, lambda *_: p.samples, 1, weight_kg)
+    return items, tier2(p.design, req, cgs, weight_kg)

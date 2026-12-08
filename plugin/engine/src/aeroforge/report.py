@@ -92,10 +92,18 @@ def funnel_rows(funnel: dict | None) -> list[str]:
 
 def _check_rows(report: CheckReport) -> list[str]:
     """One row per check: PASS/FAIL, margin and the achieved values behind it."""
-    rows = ["| check | result | margin | achieved |", "|---|---|---|---|"]
+    own = any("basis" in c.detail for c in report.checks)  # P1: own-mass reports name each basis
+    rows = (
+        ["| check | basis | result | margin | achieved |", "|---|---|---|---|---|"]
+        if own
+        else ["| check | result | margin | achieved |", "|---|---|---|---|"]
+    )
     for c in report.checks:
-        detail = ", ".join(f"{k} {_fmt(v)}" for k, v in c.detail.items())
-        rows.append(f"| {c.id} | {'PASS' if c.passed else 'FAIL'} | {c.margin:+.4f} | {detail} |")
+        detail = ", ".join(f"{k} {_fmt(v)}" for k, v in c.detail.items() if k != "basis")
+        basis = f" {c.detail.get('basis', '')} |" if own else ""
+        rows.append(
+            f"| {c.id} |{basis} {'PASS' if c.passed else 'FAIL'} | {c.margin:+.4f} | {detail} |"
+        )
     return rows
 
 

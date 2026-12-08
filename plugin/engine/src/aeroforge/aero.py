@@ -89,11 +89,12 @@ class Flight:
     b_ref_m: float
 
 
-def flight_state(d: Design, req: Requirements) -> Flight:
-    """Weight, air properties at the brief altitude and reference sizes."""
+def flight_state(d: Design, req: Requirements, weight_kg: float | None = None) -> Flight:
+    """Weight (the baseline MTOW unless weight_kg is given: own-mass basis), air properties at the
+    brief altitude and reference sizes."""
     atmo = asb.Atmosphere(altitude=req.altitude_m)
     return Flight(
-        weight_n=req.mtow_kg * number("gravity_m_s2"),
+        weight_n=(req.mtow_kg if weight_kg is None else weight_kg) * number("gravity_m_s2"),
         rho_kg_m3=float(atmo.density()),
         mu_pa_s=float(atmo.dynamic_viscosity()),
         s_ref_m2=d.lifting_area_m2,

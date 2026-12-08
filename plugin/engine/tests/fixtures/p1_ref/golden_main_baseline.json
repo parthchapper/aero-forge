@@ -1,0 +1,6736 @@
+{
+ "_note": "P1 audit guard that mass_basis=baseline changes nothing: check reports written by the 1.0.0 code (commit bbf39f1, run 2026-12-08). tier1: every reference genome at tier 1 and tier2: 3 references at tier 2, both on tests/fixtures/brief_sample.yaml with req below; p1_tier2: P1 reference finalists f00-f02 at tier 2 on missions/p1_coastline.yaml with p1_ref/requirements.json.",
+ "req": {
+  "altitude_m": 0.0,
+  "baseline_cruise_ld_tier1": 14.605582002132605,
+  "baseline_cruise_ld_tier2": 15.262291278818669,
+  "battery_wh": 70.69962157090049,
+  "lifting_area_min_m2": 0.5669229601915848,
+  "mtow_kg": 3.1937954453992403,
+  "notes": [],
+  "payload_box_m": [
+   0.18,
+   0.1,
+   0.07
+  ],
+  "points": [
+   {
+    "gust_ms": 0.0,
+    "id": "P1",
+    "load_factor": 1.0,
+    "speed_ms": 11.0
+   },
+   {
+    "gust_ms": 0.0,
+    "id": "P2",
+    "load_factor": 1.0,
+    "speed_ms": 11.349206349206352
+   },
+   {
+    "gust_ms": 0.0,
+    "id": "P3",
+    "load_factor": 1.0,
+    "speed_ms": 18.0
+   },
+   {
+    "gust_ms": 0.0,
+    "id": "P4",
+    "load_factor": 1.0,
+    "speed_ms": 23.400000000000002
+   },
+   {
+    "gust_ms": 0.0,
+    "id": "P5",
+    "load_factor": 4.0,
+    "speed_ms": 23.400000000000002
+   },
+   {
+    "gust_ms": 5.0,
+    "id": "P6",
+    "load_factor": 1.0,
+    "speed_ms": 18.0
+   }
+  ],
+  "recovery": "belly",
+  "ref_length_m": 1.204708586376995,
+  "span_max_m": 2.2
+ },
+ "tier1": {
+  "biplane": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 1.712182602382621,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04311363236797612,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12285416300397803,
+      "launch_speed": 0.04311363236797612,
+      "stall_speed_ms": 8.77145836996022,
+      "clmax": 1.1723419883094384
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.2519350322222147,
+     "passed": true,
+     "detail": {
+      "deflection": 0.6149112673657827,
+      "cl": 0.2519350322222147,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.2714941213210031,
+     "passed": true,
+     "detail": {
+      "low": 0.2714941213210031,
+      "high": 0.34622345323743525,
+      "static_margin_min": 0.09072411819815047,
+      "static_margin_max": 0.14806648201438471
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -0.20711893065155468,
+     "passed": false,
+     "detail": {
+      "cn_beta": -0.20711893065155468,
+      "cl_beta": 2.017280212838022,
+      "cn_beta_per_rad": -0.010355946532577735,
+      "cl_beta_per_rad": -0.10086401064190109
+     }
+    },
+    {
+     "id": "mass",
+     "margin": -0.09968293859713202,
+     "passed": false,
+     "detail": {
+      "closure": -0.09968293859713202,
+      "component_sum_kg": 3.5121623606747727,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": -0.66543454911886,
+     "passed": false,
+     "detail": {
+      "power": -0.66543454911886,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 414.88646765173553
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -0.4520750654911214,
+     "passed": false,
+     "detail": {
+      "energy": -0.4520750654911214,
+      "electric_power_w": 103.22526626282584,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.8085840921563003,
+     "passed": true,
+     "detail": {
+      "stress": 0.8085840921563003,
+      "deflection": 0.8217072734429999
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": -0.2878711185239529,
+     "passed": false,
+     "detail": {
+      "efficiency": -0.2878711185239529,
+      "cruise_ld": 8.320845419588302,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.020607561678427685,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.8622885926534598,
+   "fin_scale": 2.864546195020951,
+   "battery_shift_m": -0.06575547122077777,
+   "stack_shift_m": 0.0,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": 0.0,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "box_wing": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 1.6358556611917872,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04278492656517085,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12255284935140658,
+      "launch_speed": 0.04278492656517085,
+      "stall_speed_ms": 8.774471506485934,
+      "clmax": 1.171536966616955
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.25142099933754447,
+     "passed": true,
+     "detail": {
+      "deflection": 0.5599490918240858,
+      "cl": 0.25142099933754447,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.241573248968706,
+     "passed": true,
+     "detail": {
+      "low": 0.241573248968706,
+      "high": 0.32569319743587244,
+      "static_margin_min": 0.08623598734530591,
+      "static_margin_max": 0.15114602038461913
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -0.2635532959362135,
+     "passed": false,
+     "detail": {
+      "cn_beta": -0.010163803684004484,
+      "cl_beta": -0.2635532959362135,
+      "cn_beta_per_rad": -0.0005081901842002242,
+      "cl_beta_per_rad": 0.013177664796810677
+     }
+    },
+    {
+     "id": "mass",
+     "margin": -0.028875791716586035,
+     "passed": false,
+     "detail": {
+      "closure": -0.028875791716586035,
+      "component_sum_kg": 3.28601881746597,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": -0.650910720994348,
+     "passed": false,
+     "detail": {
+      "power": -0.650910720994348,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 411.26834903485695
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -0.44636244955131615,
+     "passed": false,
+     "detail": {
+      "energy": -0.44636244955131615,
+      "electric_power_w": 102.16015371587926,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.8170735190704596,
+     "passed": true,
+     "detail": {
+      "stress": 0.8170735190704596,
+      "deflection": 0.8460540601026275
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": -0.24615340299332347,
+     "passed": false,
+     "detail": {
+      "efficiency": -0.24615340299332347,
+      "cruise_ld": 8.808294631687701,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.008292486546152347,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.6452188590468834,
+   "fin_scale": 2.049250119321816,
+   "battery_shift_m": -0.06269269543422701,
+   "stack_shift_m": -2.27947004879687e-15,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": 0.0,
+   "incidence_rule": "set",
+   "notes": [
+    "tip-joined surfaces analysed as separate wings: joint load sharing not modelled"
+   ]
+  },
+  "bwb": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 4.3144585017236645,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.07111200846342071,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.14851934109146897,
+      "launch_speed": 0.07111200846342071,
+      "stall_speed_ms": 8.51480658908531,
+      "clmax": 1.2440801415325022
+     }
+    },
+    {
+     "id": "trim",
+     "margin": -3.0620472769015423,
+     "passed": false,
+     "detail": {
+      "deflection": -3.0620472769015423,
+      "cl": 0.2950711594600812,
+      "pitch_control": "surface0"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.40460987292475875,
+     "passed": true,
+     "detail": {
+      "low": 0.42094487099137107,
+      "high": 0.40460987292475875,
+      "static_margin_min": 0.11314173064870567,
+      "static_margin_max": 0.1393085190612862
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -1.2452547965747969,
+     "passed": false,
+     "detail": {
+      "cn_beta": -1.045254796574797,
+      "cl_beta": 2.0480938555517616,
+      "cn_beta_at_scale_cap": -1.2452547965747969,
+      "cn_beta_per_rad": -0.05226273982873985,
+      "cl_beta_per_rad": -0.1024046927775881
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.0825651861665781,
+     "passed": true,
+     "detail": {
+      "closure": 0.0825651861665781,
+      "component_sum_kg": 2.930099129871883,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.6676367688091293,
+     "passed": true,
+     "detail": {
+      "power": 0.6676367688091293,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 82.79701357165506
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 1.6588306267390114,
+     "passed": true,
+     "detail": {
+      "energy": 1.6588306267390114,
+      "electric_power_w": 21.272395724615762,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": -0.007156428247324561,
+     "passed": false,
+     "detail": {
+      "stress": 0.3763174178462824,
+      "deflection": -0.007156428247324561
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 3.9278305571939782,
+     "passed": true,
+     "detail": {
+      "efficiency": 3.9278305571939782,
+      "cruise_ld": 57.57906663656917,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.01469283687879062,
+      "prop_clearance": 1.2175091577983783,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.030066620423650773,
+   "fin_scale": 3.0,
+   "battery_shift_m": -0.01611546545094231,
+   "stack_shift_m": 0.0,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": true,
+   "added_fin": true,
+   "incidence_deg": 0.0,
+   "incidence_rule": "skipped: single lifting surface",
+   "notes": []
+  },
+  "canard": {
+   "tier": 1,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04665566692376463,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12610102801345083,
+      "launch_speed": 0.04665566692376463,
+      "stall_speed_ms": 8.738989719865492,
+      "clmax": 1.1810695586072266
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.25746289427404206,
+     "passed": true,
+     "detail": {
+      "deflection": 0.7189854529535146,
+      "cl": 0.25746289427404206,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.3884499094110314,
+     "passed": true,
+     "detail": {
+      "low": 0.41280482949923986,
+      "high": 0.3884499094110314,
+      "static_margin_min": 0.11192072442488599,
+      "static_margin_max": 0.1417325135883453
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.24989682678237568,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.24989682678237568,
+      "cl_beta": 1.2275605354261792,
+      "cn_beta_per_rad": 0.012494841339118785,
+      "cl_beta_per_rad": -0.061378026771308956
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.14618430243706582,
+     "passed": true,
+     "detail": {
+      "closure": 0.14618430243706582,
+      "component_sum_kg": 2.7269126860868744,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.22509488200268335,
+     "passed": true,
+     "detail": {
+      "power": 0.22509488200268335,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 193.0412980451585
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.13646422882984288,
+     "passed": true,
+     "detail": {
+      "energy": 0.13646422882984288,
+      "electric_power_w": 49.76812804302423,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.829397951255582,
+     "passed": true,
+     "detail": {
+      "stress": 0.8450500365622795,
+      "deflection": 0.829397951255582
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.24610274259777698,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.24610274259777698,
+      "cruise_ld": 14.560044632075337,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.0006892284104506943,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.09167049302470144,
+   "fin_scale": 1.0,
+   "battery_shift_m": -0.03398988779656696,
+   "stack_shift_m": 0.046491110647221494,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": 1.5925816900523526,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "canard_biplane": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 0.9724301613992747,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.044389298185183244,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12402352333641797,
+      "launch_speed": 0.044389298185183244,
+      "stall_speed_ms": 8.75976476663582,
+      "clmax": 1.1754740478327985
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.25392825700734734,
+     "passed": true,
+     "detail": {
+      "deflection": 0.8801808251369595,
+      "cl": 0.25392825700734734,
+      "pitch_control": "surface3"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.32311433275977636,
+     "passed": true,
+     "detail": {
+      "low": 0.32311433275977636,
+      "high": 0.4012904502167702,
+      "static_margin_min": 0.09846714991396646,
+      "static_margin_max": 0.13980643246748448
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.12517577640315627,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.12517577640315627,
+      "cl_beta": 1.6374917727285072,
+      "cn_beta_per_rad": 0.006258788820157814,
+      "cl_beta_per_rad": -0.08187458863642537
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.06356930061701101,
+     "passed": true,
+     "detail": {
+      "closure": 0.06356930061701101,
+      "component_sum_kg": 2.9907681026214155,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": -0.4366476435834303,
+     "passed": false,
+     "detail": {
+      "power": -0.4366476435834303,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 357.8919786561843
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -0.37131364184589677,
+     "passed": false,
+     "detail": {
+      "energy": -0.37131364184589677,
+      "electric_power_w": 89.96488713829626,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.8362372522743817,
+     "passed": true,
+     "detail": {
+      "stress": 0.8362372522743817,
+      "deflection": 0.8515598631564593
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": -0.16446887596994778,
+     "passed": false,
+     "detail": {
+      "efficiency": -0.16446887596994778,
+      "cruise_ld": 9.762734677883966,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.04171998828888558,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.4104796642854219,
+   "fin_scale": 1.216458755255856,
+   "battery_shift_m": -0.029591654120010222,
+   "stack_shift_m": 0.04879534308034405,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -1.592613744278001,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "canard_delta": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 1.6979002896927962,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.06634221712053594,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.14414703236049126,
+      "launch_speed": 0.06634221712053594,
+      "stall_speed_ms": 8.558529676395088,
+      "clmax": 1.231401309451282
+     }
+    },
+    {
+     "id": "trim",
+     "margin": -1.0292054116066682,
+     "passed": false,
+     "detail": {
+      "deflection": -1.0292054116066682,
+      "cl": 0.2878130265266369,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.4640457215372734,
+     "passed": true,
+     "detail": {
+      "low": 0.4640457215372734,
+      "high": 0.4650669045463512,
+      "static_margin_min": 0.11960685823059103,
+      "static_margin_max": 0.13023996431804732
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.03205250316894845,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.03205250316894845,
+      "cl_beta": 0.8122197618117155,
+      "cn_beta_per_rad": 0.0016026251584474224,
+      "cl_beta_per_rad": -0.040610988090585776
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.12945208181105505,
+     "passed": true,
+     "detail": {
+      "closure": 0.12945208181105505,
+      "component_sum_kg": 2.780351976113643,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": -0.3030653217761048,
+     "passed": false,
+     "detail": {
+      "power": -0.3030653217761048,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 324.6144790002051
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -0.3656295563100231,
+     "passed": false,
+     "detail": {
+      "energy": -0.3656295563100231,
+      "electric_power_w": 89.15878382940816,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.5965412070107279,
+     "passed": true,
+     "detail": {
+      "stress": 0.6367218901646987,
+      "deflection": 0.5965412070107279
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.007813638497300665,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.007813638497300665,
+      "cruise_ld": 11.775763791951961,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.12065655764503455,
+      "prop_clearance": 0.22958089052687564,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.24653478522573916,
+   "fin_scale": 2.3727855852999333,
+   "battery_shift_m": -0.079389577172984,
+   "stack_shift_m": 0.14507003595651527,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": 11.019066627975079,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "canard_pusher": {
+   "tier": 1,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04672202893748321,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12616185985935963,
+      "launch_speed": 0.04672202893748321,
+      "stall_speed_ms": 8.738381401406404,
+      "clmax": 1.1812340035745084
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.2575662662474928,
+     "passed": true,
+     "detail": {
+      "deflection": 0.6514786138408828,
+      "cl": 0.2575662662474928,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.3882698411763922,
+     "passed": true,
+     "detail": {
+      "low": 0.42653268731680566,
+      "high": 0.3882698411763922,
+      "static_margin_min": 0.11397990309752086,
+      "static_margin_max": 0.14175952382354118
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 1.442565116074978,
+     "passed": true,
+     "detail": {
+      "cn_beta": 1.442565116074978,
+      "cl_beta": 1.8413468333132845,
+      "cn_beta_per_rad": 0.0721282558037489,
+      "cl_beta_per_rad": -0.09206734166566423
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.17076419277400529,
+     "passed": true,
+     "detail": {
+      "closure": 0.17076419277400529,
+      "component_sum_kg": 2.6484095442803444,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.2391645277366145,
+     "passed": true,
+     "detail": {
+      "power": 0.2391645277366145,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 189.5363235490125
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.154159239217792,
+     "passed": true,
+     "detail": {
+      "energy": 0.154159239217792,
+      "electric_power_w": 49.00510721124807,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.774244919811272,
+     "passed": true,
+     "detail": {
+      "stress": 0.8219648189003853,
+      "deflection": 0.774244919811272
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.30261167844521697,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.30261167844521697,
+      "cruise_ld": 15.220321349173766,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.03556026157004264,
+      "prop_clearance": 1.2175091577983783,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.14992901376356327,
+   "fin_scale": 1.0,
+   "battery_shift_m": -0.048335683081079814,
+   "stack_shift_m": 0.10790088595093257,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": 1.739052004965703,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "conventional": {
+   "tier": 1,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04763988594797346,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12700322878564235,
+      "launch_speed": 0.04763988594797346,
+      "stall_speed_ms": 8.729967712143576,
+      "clmax": 1.1835119788011506
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.2589952721918389,
+     "passed": true,
+     "detail": {
+      "deflection": 0.8671070889317041,
+      "cl": 0.2589952721918389,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.2448774252151313,
+     "passed": true,
+     "detail": {
+      "low": 0.2448774252151313,
+      "high": 0.2933432166071446,
+      "static_margin_min": 0.0867316137822697,
+      "static_margin_max": 0.15599851750892832
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.18901060804740613,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.18901060804740613,
+      "cl_beta": 1.034536739691105,
+      "cn_beta_per_rad": 0.009450530402370308,
+      "cl_beta_per_rad": -0.05172683698455525
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.17194333265481265,
+     "passed": true,
+     "detail": {
+      "closure": 0.17194333265481265,
+      "component_sum_kg": 2.644643612699533,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.22843498489303132,
+     "passed": true,
+     "detail": {
+      "power": 0.22843498489303132,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 192.20922482408656
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.15057199799482332,
+     "passed": true,
+     "detail": {
+      "energy": 0.15057199799482332,
+      "electric_power_w": 49.15789481691773,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.5329002583066187,
+     "passed": true,
+     "detail": {
+      "stress": 0.6502507758396681,
+      "deflection": 0.5329002583066187
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.2499999999999999,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.2499999999999999,
+      "cruise_ld": 14.605582002132605,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.12574429464485481,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.010900590809716025,
+   "fin_scale": 1.0759798959833298,
+   "battery_shift_m": -0.006962232233421578,
+   "stack_shift_m": 0.044567214705238084,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -2.39347802071122,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "cruciform_tail": {
+   "tier": 1,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04763988594797346,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12700322878564235,
+      "launch_speed": 0.04763988594797346,
+      "stall_speed_ms": 8.729967712143576,
+      "clmax": 1.1835119788011506
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.2589952721918389,
+     "passed": true,
+     "detail": {
+      "deflection": 0.844382596721574,
+      "cl": 0.2589952721918389,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.23784461257135944,
+     "passed": true,
+     "detail": {
+      "low": 0.23784461257135944,
+      "high": 0.2878523223986982,
+      "static_margin_min": 0.08567669188570393,
+      "static_margin_max": 0.15682215164019528
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.7030564230545813,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.7030564230545813,
+      "cl_beta": 0.8635265190635718,
+      "cn_beta_per_rad": 0.035152821152729066,
+      "cl_beta_per_rad": -0.04317632595317859
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.13797957321171084,
+     "passed": true,
+     "detail": {
+      "closure": 0.13797957321171084,
+      "component_sum_kg": 2.7531169129175472,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.21375792496184964,
+     "passed": true,
+     "detail": {
+      "power": 0.21375792496184964,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 195.86551594257122
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.12496092468955974,
+     "passed": true,
+     "detail": {
+      "energy": 0.12496092468955974,
+      "electric_power_w": 50.277032753229555,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.5275122468363099,
+     "passed": true,
+     "detail": {
+      "stress": 0.646216406596226,
+      "deflection": 0.5275122468363099
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.19227857705977378,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.19227857705977378,
+      "cruise_ld": 13.931138021306005,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.0771175882565262,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.05930526235526426,
+   "fin_scale": 1.0,
+   "battery_shift_m": -0.006642001475515823,
+   "stack_shift_m": 0.040727437919943356,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -2.4780795501992476,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "delta": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 15.82242674990213,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.06366357945942398,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.14169161450447199,
+      "launch_speed": 0.06366357945942398,
+      "stall_speed_ms": 8.58308385495528,
+      "clmax": 1.224365889772004
+     }
+    },
+    {
+     "id": "trim",
+     "margin": -9.455616608521144,
+     "passed": false,
+     "detail": {
+      "deflection": -9.455616608521144,
+      "cl": 0.2837206761186775,
+      "pitch_control": "surface0"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.4945977215005251,
+     "passed": true,
+     "detail": {
+      "low": 0.49776381898006755,
+      "high": 0.4945977215005251,
+      "static_margin_min": 0.12466457284701014,
+      "static_margin_max": 0.12581034177492123
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -0.3314123981276943,
+     "passed": false,
+     "detail": {
+      "cn_beta": -0.13141239812769429,
+      "cl_beta": 1.0004568470961546,
+      "cn_beta_at_scale_cap": -0.3314123981276943,
+      "cn_beta_per_rad": -0.006570619906384715,
+      "cl_beta_per_rad": -0.05002284235480774
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.1389383702575891,
+     "passed": true,
+     "detail": {
+      "closure": 0.1389383702575891,
+      "component_sum_kg": 2.750054711279359,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.6004395797711156,
+     "passed": true,
+     "detail": {
+      "power": 0.6004395797711156,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 99.53691152252776
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 2.5195964070027346,
+     "passed": true,
+     "detail": {
+      "energy": 2.5195964070027346,
+      "electric_power_w": 16.06993834412005,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.2547656280166215,
+     "passed": true,
+     "detail": {
+      "stress": 0.44265006388073447,
+      "deflection": 0.2547656280166215
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": -6.0353977432532915,
+     "passed": false,
+     "detail": {
+      "efficiency": -6.0353977432532915,
+      "cruise_ld": -58.83593172195154,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.09133333521196325,
+      "prop_clearance": 0.23214787087932537,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.12945667218164217,
+   "fin_scale": 3.0,
+   "battery_shift_m": -0.010558668963119848,
+   "stack_shift_m": 0.0,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": true,
+   "added_fin": false,
+   "incidence_deg": 0.0,
+   "incidence_rule": "skipped: single lifting surface",
+   "notes": []
+  },
+  "flying_wing": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 2935.692778855295,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.07114496791019191,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.14854955391767585,
+      "launch_speed": 0.07114496791019191,
+      "stall_speed_ms": 8.514504460823241,
+      "clmax": 1.2441684328573759
+     }
+    },
+    {
+     "id": "trim",
+     "margin": -3.4305064151237237,
+     "passed": false,
+     "detail": {
+      "deflection": -3.4305064151237237,
+      "cl": 0.2951211841188246,
+      "pitch_control": "surface0"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.4497193121334415,
+     "passed": true,
+     "detail": {
+      "low": 0.4552488375041112,
+      "high": 0.4497193121334415,
+      "static_margin_min": 0.1182873256256167,
+      "static_margin_max": 0.13254210317998377
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -0.979205332075466,
+     "passed": false,
+     "detail": {
+      "cn_beta": -0.779205332075466,
+      "cl_beta": 0.7928514666469011,
+      "cn_beta_at_scale_cap": -0.979205332075466,
+      "cn_beta_per_rad": -0.0389602666037733,
+      "cl_beta_per_rad": -0.039642573332345055
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.07203716023568642,
+     "passed": true,
+     "detail": {
+      "closure": 0.07203716023568642,
+      "component_sum_kg": 2.96372349113901,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.6661976490454877,
+     "passed": true,
+     "detail": {
+      "power": 0.6661976490454877,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 83.15552139508225
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 1.7742631876726769,
+     "passed": true,
+     "detail": {
+      "energy": 1.7742631876726769,
+      "electric_power_w": 20.387286075827653,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": -0.07544057814262332,
+     "passed": false,
+     "detail": {
+      "stress": 0.34925822043376753,
+      "deflection": -0.07544057814262332
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": -2931.207626529953,
+     "passed": false,
+     "detail": {
+      "efficiency": -2931.207626529953,
+      "cruise_ld": -34237.91021804607,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.013384018530642697,
+      "prop_clearance": 1.2175091577983783,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.23440739814096181,
+   "fin_scale": 3.0,
+   "battery_shift_m": -0.05948729979194761,
+   "stack_shift_m": 0.0,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": true,
+   "added_fin": true,
+   "incidence_deg": 0.0,
+   "incidence_rule": "skipped: single lifting surface",
+   "notes": []
+  },
+  "flying_wing_fin": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 2.9116050179327866,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.07114496791019191,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.14854955391767585,
+      "launch_speed": 0.07114496791019191,
+      "stall_speed_ms": 8.514504460823241,
+      "clmax": 1.2441684328573759
+     }
+    },
+    {
+     "id": "trim",
+     "margin": -2.3644413449489687,
+     "passed": false,
+     "detail": {
+      "deflection": -2.3644413449489687,
+      "cl": 0.2951211841188246,
+      "pitch_control": "surface0"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.44622195610148957,
+     "passed": true,
+     "detail": {
+      "low": 0.45227909987788883,
+      "high": 0.44622195610148957,
+      "static_margin_min": 0.11784186498168334,
+      "static_margin_max": 0.13306670658477657
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -0.5471636729838179,
+     "passed": false,
+     "detail": {
+      "cn_beta": -0.3471636729838179,
+      "cl_beta": 1.240570356980063,
+      "cn_beta_at_scale_cap": -0.5471636729838179,
+      "cn_beta_per_rad": -0.017358183649190895,
+      "cl_beta_per_rad": -0.06202851784900316
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.00824882285583054,
+     "passed": true,
+     "detail": {
+      "closure": 0.00824882285583054,
+      "component_sum_kg": 3.1674503925323836,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.5511555649540912,
+     "passed": true,
+     "detail": {
+      "power": 0.5511555649540912,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 111.81435036270868
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 1.015908548553664,
+     "passed": true,
+     "detail": {
+      "energy": 1.015908548553664,
+      "electric_power_w": 28.05667811533404,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.05891874472908601,
+     "passed": true,
+     "detail": {
+      "stress": 0.43055813290113487,
+      "deflection": 0.05891874472908601
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 1.3534259168330052,
+     "passed": true,
+     "detail": {
+      "efficiency": 1.3534259168330052,
+      "cruise_ld": 27.498524171398856,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.013384018530642697,
+      "prop_clearance": 1.0278110087962007,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.3175861980997369,
+   "fin_scale": 3.0,
+   "battery_shift_m": -0.051477436070161246,
+   "stack_shift_m": 0.0,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": true,
+   "added_fin": false,
+   "incidence_deg": 0.0,
+   "incidence_rule": "skipped: single lifting surface",
+   "notes": []
+  },
+  "flying_wing_winglets": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 55.46279958664205,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.06997526637829891,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.14747732751344067,
+      "launch_speed": 0.06997526637829891,
+      "stall_speed_ms": 8.525226724865593,
+      "clmax": 1.2410407944346735
+     }
+    },
+    {
+     "id": "trim",
+     "margin": -3.972650801203712,
+     "passed": false,
+     "detail": {
+      "deflection": -3.972650801203712,
+      "cl": 0.2933447670358526,
+      "pitch_control": "surface0"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.4537346690341257,
+     "passed": true,
+     "detail": {
+      "low": 0.45466484196777246,
+      "high": 0.4537346690341257,
+      "static_margin_min": 0.11819972629516588,
+      "static_margin_max": 0.13193979964488114
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 1.1019723024274464,
+     "passed": true,
+     "detail": {
+      "cn_beta": 1.1019723024274464,
+      "cl_beta": 1.7095427482268866,
+      "cn_beta_per_rad": 0.055098615121372325,
+      "cl_beta_per_rad": -0.08547713741134433
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.1617949312986999,
+     "passed": true,
+     "detail": {
+      "closure": 0.1617949312986999,
+      "component_sum_kg": 2.6770555307287696,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.7846154164353741,
+     "passed": true,
+     "detail": {
+      "power": 0.7846154164353741,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 53.65575555583733
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 4.492049878342273,
+     "passed": true,
+     "detail": {
+      "energy": 4.492049878342273,
+      "electric_power_w": 10.298467513880707,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": -0.2911128282597107,
+     "passed": false,
+     "detail": {
+      "stress": 0.2692595983610222,
+      "deflection": -0.2911128282597107
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": -51.19903595717862,
+     "passed": false,
+     "detail": {
+      "efficiency": -51.19903595717862,
+      "cruise_ld": -586.5489088804605,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.060009367188862836,
+      "prop_clearance": 1.2175091577983783,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.12481446286742628,
+   "fin_scale": 1.0,
+   "battery_shift_m": -0.007011468956311065,
+   "stack_shift_m": -4.45306834052317e-16,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": 0.0,
+   "incidence_rule": "skipped: single lifting surface",
+   "notes": []
+  },
+  "forward_swept": {
+   "tier": 1,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04763988594797346,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12700322878564235,
+      "launch_speed": 0.04763988594797346,
+      "stall_speed_ms": 8.729967712143576,
+      "clmax": 1.1835119788011506
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.2589952721918389,
+     "passed": true,
+     "detail": {
+      "deflection": 0.8958470609926876,
+      "cl": 0.2589952721918389,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.1895975317759136,
+     "passed": true,
+     "detail": {
+      "low": 0.1895975317759136,
+      "high": 0.2541437805673304,
+      "static_margin_min": 0.07843962976638705,
+      "static_margin_max": 0.16187843291490045
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.23948183631636938,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.23948183631636938,
+      "cl_beta": 0.9363723635745197,
+      "cn_beta_per_rad": 0.01197409181581847,
+      "cl_beta_per_rad": -0.046818618178725985
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.167652605954839,
+     "passed": true,
+     "detail": {
+      "closure": 0.167652605954839,
+      "component_sum_kg": 2.658347316091362,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.23060546771908522,
+     "passed": true,
+     "detail": {
+      "power": 0.23060546771908522,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 191.66852272728144
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.15364234576762642,
+     "passed": true,
+     "detail": {
+      "energy": 0.15364234576762642,
+      "electric_power_w": 49.02706411932715,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.4802992316648241,
+     "passed": true,
+     "detail": {
+      "stress": 0.6399798199082954,
+      "deflection": 0.4802992316648241
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.260232812953372,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.260232812953372,
+      "cruise_ld": 14.725146953094974,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.12574429464485481,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.014434450341392055,
+   "fin_scale": 1.0,
+   "battery_shift_m": -0.024091577150624162,
+   "stack_shift_m": 0.06226977076621086,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -1.9817001572499011,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "forward_swept_flying_wing": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 1.848071534629256,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.07114496791019191,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.14854955391767585,
+      "launch_speed": 0.07114496791019191,
+      "stall_speed_ms": 8.514504460823241,
+      "clmax": 1.2441684328573759
+     }
+    },
+    {
+     "id": "trim",
+     "margin": -0.2778469005185284,
+     "passed": false,
+     "detail": {
+      "deflection": -0.2778469005185284,
+      "cl": 0.2951211841188246,
+      "pitch_control": "surface0"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.4283722682886718,
+     "passed": true,
+     "detail": {
+      "low": 0.4413737136958981,
+      "high": 0.4283722682886718,
+      "static_margin_min": 0.11620605705438473,
+      "static_margin_max": 0.13574415975669923
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -1.4129046063699935,
+     "passed": false,
+     "detail": {
+      "cn_beta": -1.2129046063699933,
+      "cl_beta": 1.3471196145784265,
+      "cn_beta_at_scale_cap": -1.4129046063699935,
+      "cn_beta_per_rad": -0.06064523031849967,
+      "cl_beta_per_rad": -0.06735598072892134
+     }
+    },
+    {
+     "id": "mass",
+     "margin": -0.15732002774073411,
+     "passed": false,
+     "detail": {
+      "closure": -0.15732002774073411,
+      "component_sum_kg": 3.696243433467679,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.29339511877836777,
+     "passed": true,
+     "detail": {
+      "power": 0.29339511877836777,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 176.0266132047166
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.2659340258814785,
+     "passed": true,
+     "detail": {
+      "energy": 0.2659340258814785,
+      "electric_power_w": 44.67823448961923,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.3373271092406903,
+     "passed": true,
+     "detail": {
+      "stress": 0.5721763568240497,
+      "deflection": 0.3373271092406903
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.11099341059670338,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.11099341059670338,
+      "cruise_ld": 12.981364289839306,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.013384018530642697,
+      "prop_clearance": 1.2175091577983783,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.77739460790441,
+   "fin_scale": 3.0,
+   "battery_shift_m": -0.1696723372066812,
+   "stack_shift_m": 2.6151083867696236e-15,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": true,
+   "added_fin": false,
+   "incidence_deg": 0.0,
+   "incidence_rule": "skipped: single lifting surface",
+   "notes": []
+  },
+  "gull_wing": {
+   "tier": 1,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.047723928091415596,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12708026741713088,
+      "launch_speed": 0.047723928091415596,
+      "stall_speed_ms": 8.729197325828691,
+      "clmax": 1.1837208872794953
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.25912604809669637,
+     "passed": true,
+     "detail": {
+      "deflection": 0.8703152498553064,
+      "cl": 0.25912604809669637,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.24762601746625568,
+     "passed": true,
+     "detail": {
+      "low": 0.24762601746625568,
+      "high": 0.2950891842110081,
+      "static_margin_min": 0.08714390261993836,
+      "static_margin_max": 0.1557366223683488
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.18684417517579405,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.18684417517579405,
+      "cl_beta": 0.8753498289375262,
+      "cn_beta_per_rad": 0.009342208758789702,
+      "cl_beta_per_rad": -0.04376749144687631
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.17314125021071758,
+     "passed": true,
+     "detail": {
+      "closure": 0.17314125021071758,
+      "component_sum_kg": 2.6408177090655203,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.23157226403053058,
+     "passed": true,
+     "detail": {
+      "power": 0.23157226403053058,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 191.42767825410385
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.15515473420194031,
+     "passed": true,
+     "detail": {
+      "energy": 0.15515473420194031,
+      "electric_power_w": 48.96287534656186,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.5313965435140291,
+     "passed": true,
+     "detail": {
+      "stress": 0.650675880150218,
+      "deflection": 0.5313965435140291
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.2551156321329571,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.2551156321329571,
+      "cruise_ld": 14.665355429821126,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.13105987365235106,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": 0.0018091299789348065,
+   "fin_scale": 1.0,
+   "battery_shift_m": -0.010144052553580042,
+   "stack_shift_m": 0.04623840935272943,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -2.305063783641106,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "high_wing": {
+   "tier": 1,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04763443668270655,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12699823362581436,
+      "launch_speed": 0.04763443668270655,
+      "stall_speed_ms": 8.730017663741856,
+      "clmax": 1.1834984351525422
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.2589867923262535,
+     "passed": true,
+     "detail": {
+      "deflection": 0.8686231600538666,
+      "cl": 0.2589867923262535,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.24501028463291188,
+     "passed": true,
+     "detail": {
+      "low": 0.24501028463291188,
+      "high": 0.29351729170641805,
+      "static_margin_min": 0.08675154269493679,
+      "static_margin_max": 0.1559724062440373
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.2132216252661605,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.2132216252661605,
+      "cl_beta": 0.25188251953442786,
+      "cn_beta_per_rad": 0.010661081263308026,
+      "cl_beta_per_rad": -0.012594125976721394
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.17474179922708763,
+     "passed": true,
+     "detail": {
+      "closure": 0.17474179922708763,
+      "component_sum_kg": 2.6357058829068993,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.23065073746907253,
+     "passed": true,
+     "detail": {
+      "power": 0.23065073746907253,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 191.6572453062182
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.15398094502566992,
+     "passed": true,
+     "detail": {
+      "energy": 0.15398094502566992,
+      "electric_power_w": 49.01267867595704,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.5339673947724977,
+     "passed": true,
+     "detail": {
+      "stress": 0.6509249650510337,
+      "deflection": 0.5339673947724977
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.2558390010870525,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.2558390010870525,
+      "cruise_ld": 14.673807609482596,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.12531612070584283,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.005450613060819931,
+   "fin_scale": 1.0,
+   "battery_shift_m": -0.007518288973528558,
+   "stack_shift_m": 0.04469750081016927,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -2.3847941612430965,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "inverted_gull": {
+   "tier": 1,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04773939737166944,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.1270944475906969,
+      "launch_speed": 0.04773939737166944,
+      "stall_speed_ms": 8.729055524093031,
+      "clmax": 1.1837593462030902
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.2591501182041899,
+     "passed": true,
+     "detail": {
+      "deflection": 0.866392375376527,
+      "cl": 0.2591501182041899,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.23572932353522652,
+     "passed": true,
+     "detail": {
+      "low": 0.23572932353522652,
+      "high": 0.28557611693000434,
+      "static_margin_min": 0.08535939853028399,
+      "static_margin_max": 0.15716358246049936
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.20885976290245373,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.20885976290245373,
+      "cl_beta": 1.3078432899859271,
+      "cn_beta_per_rad": 0.010442988145122687,
+      "cl_beta_per_rad": -0.06539216449929636
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.1684756824868672,
+     "passed": true,
+     "detail": {
+      "closure": 0.1684756824868672,
+      "component_sum_kg": 2.6557185780121553,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.23303931483901066,
+     "passed": true,
+     "detail": {
+      "power": 0.23303931483901066,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 191.062212359261
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.15721137447448966,
+     "passed": true,
+     "detail": {
+      "energy": 0.15721137447448966,
+      "electric_power_w": 48.8758566535912,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.5264003830293896,
+     "passed": true,
+     "detail": {
+      "stress": 0.6471509934522431,
+      "deflection": 0.5264003830293896
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.2457313474065812,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.2457313474065812,
+      "cruise_ld": 14.555705077739171,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.13173989513090456,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.024173270932882164,
+   "fin_scale": 1.0,
+   "battery_shift_m": -0.0063125058112010815,
+   "stack_shift_m": 0.04330710130906732,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -2.514016955349064,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "inverted_v_tail": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 0.9938456988383655,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.048730905171023735,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.1280033297401051,
+      "launch_speed": 0.048730905171023735,
+      "stall_speed_ms": 8.71996670259895,
+      "clmax": 1.1862282970140081
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.26069208269874167,
+     "passed": true,
+     "detail": {
+      "deflection": 0.8617655541933703,
+      "cl": 0.26069208269874167,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.20845749873501895,
+     "passed": true,
+     "detail": {
+      "low": 0.20845749873501895,
+      "high": 0.2639197194534089,
+      "static_margin_min": 0.08126862481025285,
+      "static_margin_max": 0.16041204208198867
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -0.9938456988383655,
+     "passed": false,
+     "detail": {
+      "cn_beta": 1.891072254932066,
+      "cl_beta": -0.9938456988383655,
+      "cn_beta_per_rad": 0.0945536127466033,
+      "cl_beta_per_rad": 0.049692284941918276
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.1853733589370047,
+     "passed": true,
+     "detail": {
+      "closure": 0.1853733589370047,
+      "component_sum_kg": 2.601750855927876,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.24345441565960968,
+     "passed": true,
+     "detail": {
+      "power": 0.24345441565960968,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 188.46764363725316
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.1753113479156574,
+     "passed": true,
+     "detail": {
+      "energy": 0.1753113479156574,
+      "electric_power_w": 48.12316103050103,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.5099250186339312,
+     "passed": true,
+     "detail": {
+      "stress": 0.6358014257325182,
+      "deflection": 0.5099250186339312
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.26195993963781844,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.26195993963781844,
+      "cruise_ld": 14.745327505429177,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.08605236391812446,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.006801517142789633,
+   "fin_scale": 1.0,
+   "battery_shift_m": 9.99999820051534e-10,
+   "stack_shift_m": 0.0301345185558603,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -3.681695165337685,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "joined_v": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 0.2658626583605145,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04401169999786929,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12367739166471345,
+      "launch_speed": 0.04401169999786929,
+      "stall_speed_ms": 8.763226083352865,
+      "clmax": 1.1745456489978874
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.25333853779333,
+     "passed": true,
+     "detail": {
+      "deflection": 0.6349717760773131,
+      "cl": 0.25333853779333,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.4782096358597272,
+     "passed": true,
+     "detail": {
+      "low": 0.47914403657125293,
+      "high": 0.4782096358597272,
+      "static_margin_min": 0.12187160548568796,
+      "static_margin_max": 0.12826855462104092
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -0.16588966864995808,
+     "passed": false,
+     "detail": {
+      "cn_beta": 0.03411033135004192,
+      "cl_beta": 0.4873855280906515,
+      "cn_beta_at_scale_cap": -0.16588966864995808,
+      "cn_beta_per_rad": 0.0017055165675020961,
+      "cl_beta_per_rad": -0.024369276404532576
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.14411908048218125,
+     "passed": true,
+     "detail": {
+      "closure": 0.14411908048218125,
+      "component_sum_kg": 2.7335085825601233,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 5.698507751009795e-05,
+     "passed": true,
+     "detail": {
+      "power": 5.698507751009795e-05,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 249.1018488440222
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -0.09997298971055643,
+     "passed": false,
+     "detail": {
+      "energy": -0.09997298971055643,
+      "electric_power_w": 62.84222207790311,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.5076906579131286,
+     "passed": true,
+     "detail": {
+      "stress": 0.646598185266978,
+      "deflection": 0.5076906579131286
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.13452720522281555,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.13452720522281555,
+      "cruise_ld": 13.256344103625729,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.1363022784953592,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": 0.0709115063025157,
+   "fin_scale": 3.0,
+   "battery_shift_m": -0.0033808663837533812,
+   "stack_shift_m": 4.568540497428586e-16,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": true,
+   "added_fin": true,
+   "incidence_deg": 0.0,
+   "incidence_rule": "skipped: joined or join target",
+   "notes": [
+    "tip-joined surfaces analysed as separate wings: joint load sharing not modelled"
+   ]
+  },
+  "joined_wing": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 0.09314743623057149,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04401169999786929,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12367739166471345,
+      "launch_speed": 0.04401169999786929,
+      "stall_speed_ms": 8.763226083352865,
+      "clmax": 1.1745456489978874
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.25333853779333,
+     "passed": true,
+     "detail": {
+      "deflection": 0.646074649476055,
+      "cl": 0.25333853779333,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.47761815687954745,
+     "passed": true,
+     "detail": {
+      "low": 0.4781529934180856,
+      "high": 0.47761815687954745,
+      "static_margin_min": 0.12172294901271286,
+      "static_margin_max": 0.12835727646806788
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.26449989393724643,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.26449989393724643,
+      "cl_beta": 0.37258758358547345,
+      "cn_beta_per_rad": 0.013224994696862322,
+      "cl_beta_per_rad": -0.018629379179273674
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.16699690083018234,
+     "passed": true,
+     "detail": {
+      "closure": 0.16699690083018234,
+      "component_sum_kg": 2.6604415041320153,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.0078332389505452,
+     "passed": true,
+     "detail": {
+      "power": 0.0078332389505452,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 247.1646592362687
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -0.09314743623057149,
+     "passed": false,
+     "detail": {
+      "energy": -0.09314743623057149,
+      "electric_power_w": 62.36923124705525,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.5106696004392703,
+     "passed": true,
+     "detail": {
+      "stress": 0.6487366043557997,
+      "deflection": 0.5106696004392703
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.15875437369616824,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.15875437369616824,
+      "cruise_ld": 13.539425620279356,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.1363022784953592,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": 0.0796203703990915,
+   "fin_scale": 1.0,
+   "battery_shift_m": 9.999965776802732e-10,
+   "stack_shift_m": 0.0027407027366648964,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": 0.0,
+   "incidence_rule": "skipped: joined or join target",
+   "notes": [
+    "tip-joined surfaces analysed as separate wings: joint load sharing not modelled"
+   ]
+  },
+  "low_wing": {
+   "tier": 1,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.0476720486790736,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12703271128915078,
+      "launch_speed": 0.0476720486790736,
+      "stall_speed_ms": 8.729672887108492,
+      "clmax": 1.1835919210526713
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.25904532118699913,
+     "passed": true,
+     "detail": {
+      "deflection": 0.8611274332959001,
+      "cl": 0.25904532118699913,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.2372753278665937,
+     "passed": true,
+     "detail": {
+      "low": 0.2372753278665937,
+      "high": 0.28723776246624416,
+      "static_margin_min": 0.08559129917998906,
+      "static_margin_max": 0.15691433563006338
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.19506870961279546,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.19506870961279546,
+      "cl_beta": 2.253669220739436,
+      "cn_beta_per_rad": 0.009753435480639774,
+      "cl_beta_per_rad": -0.1126834610369718
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.1577166168007998,
+     "passed": true,
+     "detail": {
+      "closure": 0.1577166168007998,
+      "component_sum_kg": 2.6900808329970687,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.21983826056449815,
+     "passed": true,
+     "detail": {
+      "power": 0.21983826056449815,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 194.3508067865407
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.13765264638740865,
+     "passed": true,
+     "detail": {
+      "energy": 0.13765264638740865,
+      "electric_power_w": 49.71613913642665,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.5281126819840689,
+     "passed": true,
+     "detail": {
+      "stress": 0.6472596085793624,
+      "deflection": 0.5281126819840689
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.22430073090170724,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.22430073090170724,
+      "cruise_ld": 14.305299776364617,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.11886458885012365,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.04138430426687188,
+   "fin_scale": 1.3651752460768996,
+   "battery_shift_m": -0.006373315111896347,
+   "stack_shift_m": 0.0441849124880883,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -2.515532346186025,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "plank": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 2.734029911362655,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": -0.02696750610501378,
+     "passed": false,
+     "detail": {
+      "stall_speed": 0.05861311940373728,
+      "launch_speed": -0.02696750610501378,
+      "stall_speed_ms": 9.413868805962627,
+      "clmax": 1.01779813264728
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.1383478279448105,
+     "passed": true,
+     "detail": {
+      "deflection": 0.2848638665073551,
+      "cl": 0.1383478279448105,
+      "pitch_control": "surface0"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.3668207369447705,
+     "passed": true,
+     "detail": {
+      "low": 0.3668207369447705,
+      "high": 0.4029753042862756,
+      "static_margin_min": 0.10502311054171559,
+      "static_margin_max": 0.13955370435705866
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -2.2398128179686583,
+     "passed": false,
+     "detail": {
+      "cn_beta": -2.0398128179686585,
+      "cl_beta": 1.7987028528946598,
+      "cn_beta_at_scale_cap": -2.2398128179686583,
+      "cn_beta_per_rad": -0.10199064089843293,
+      "cl_beta_per_rad": -0.089935142644733
+     }
+    },
+    {
+     "id": "mass",
+     "margin": -0.2680845486102005,
+     "passed": false,
+     "detail": {
+      "closure": -0.2680845486102005,
+      "component_sum_kg": 4.05000265573241,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.049097203889836995,
+     "passed": true,
+     "detail": {
+      "power": 0.049097203889836995,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 236.88514350025523
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -0.017041881376326243,
+     "passed": false,
+     "detail": {
+      "energy": -0.017041881376326243,
+      "electric_power_w": 57.54029208885788,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.9021713014464001,
+     "passed": true,
+     "detail": {
+      "stress": 0.9021713014464001,
+      "deflection": 0.9149488176813703
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": -0.18212315730245615,
+     "passed": false,
+     "detail": {
+      "efficiency": -0.18212315730245615,
+      "cruise_ld": 9.55645383493143,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.2707075947759627,
+      "prop_clearance": 1.2175091577983783,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.859907007951796,
+   "fin_scale": 3.0,
+   "battery_shift_m": -0.2615363106208613,
+   "stack_shift_m": 0.0,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": true,
+   "added_fin": false,
+   "incidence_deg": 0.0,
+   "incidence_rule": "skipped: single lifting surface",
+   "notes": []
+  },
+  "pod_canard": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 0.8787719145622991,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04665566692376463,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12610102801345083,
+      "launch_speed": 0.04665566692376463,
+      "stall_speed_ms": 8.738989719865492,
+      "clmax": 1.1810695586072266
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.25746289427404206,
+     "passed": true,
+     "detail": {
+      "deflection": 0.57158419482925,
+      "cl": 0.25746289427404206,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.38008604401942586,
+     "passed": true,
+     "detail": {
+      "low": 0.3921275944801366,
+      "high": 0.38008604401942586,
+      "static_margin_min": 0.1088191391720205,
+      "static_margin_max": 0.14298709339708612
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -0.3167700959655519,
+     "passed": false,
+     "detail": {
+      "cn_beta": -0.1167700959655519,
+      "cl_beta": 1.6861730982207308,
+      "cn_beta_at_scale_cap": -0.3167700959655519,
+      "cn_beta_per_rad": -0.0058385047982775955,
+      "cl_beta_per_rad": -0.08430865491103655
+     }
+    },
+    {
+     "id": "mass",
+     "margin": -0.04557110261115828,
+     "passed": false,
+     "detail": {
+      "closure": -0.04557110261115828,
+      "component_sum_kg": 3.339340225360579,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.1149601774156615,
+     "passed": true,
+     "detail": {
+      "power": 0.1149601774156615,
+      "thrust_to_weight": 0.9445133388422343,
+      "power_required_w": 220.47762004061136
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -0.006845166855907035,
+     "passed": false,
+     "detail": {
+      "energy": -0.006845166855907035,
+      "electric_power_w": 56.94952626637862,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.8322991497467372,
+     "passed": true,
+     "detail": {
+      "stress": 0.8476850611908728,
+      "deflection": 0.8322991497467372
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": -0.028104067648200445,
+     "passed": false,
+     "detail": {
+      "efficiency": -0.028104067648200445,
+      "cruise_ld": 11.356084590002666,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": -0.48148148148148145,
+     "passed": false,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.0006892284104506943,
+      "prop_clearance": 0.17497845718846244,
+      "shaft": -0.48148148148148145
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.542163058135682,
+   "fin_scale": 3.0,
+   "battery_shift_m": -0.05703539632680085,
+   "stack_shift_m": 0.10170948641388909,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": true,
+   "added_fin": false,
+   "incidence_deg": 2.3195830390954804,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "polyhedral": {
+   "tier": 1,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04769930389711696,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.1270576952390238,
+      "launch_speed": 0.04769930389711696,
+      "stall_speed_ms": 8.729423047609762,
+      "clmax": 1.1836596717487444
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.25908773219114706,
+     "passed": true,
+     "detail": {
+      "deflection": 0.8542020359252706,
+      "cl": 0.25908773219114706,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.2340475160304786,
+     "passed": true,
+     "detail": {
+      "low": 0.2340475160304786,
+      "high": 0.2837371439752961,
+      "static_margin_min": 0.0851071274045718,
+      "static_margin_max": 0.1574394284037056
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.17658757757404142,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.17658757757404142,
+      "cl_beta": 3.237202391787406,
+      "cn_beta_per_rad": 0.008829378878702072,
+      "cl_beta_per_rad": -0.1618601195893703
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.14000421191858706,
+     "passed": true,
+     "detail": {
+      "closure": 0.14000421191858706,
+      "component_sum_kg": 2.746650631036947,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.21572334643432303,
+     "passed": true,
+     "detail": {
+      "power": 0.21572334643432303,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 195.37589791909934
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.1315085323919788,
+     "passed": true,
+     "detail": {
+      "energy": 0.1315085323919788,
+      "electric_power_w": 49.986098767770414,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.527715951028366,
+     "passed": true,
+     "detail": {
+      "stress": 0.6475494247550424,
+      "deflection": 0.527715951028366
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.20928023067274396,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.20928023067274396,
+      "cruise_ld": 14.129793258118877,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.027223536796289888,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.04452370730563208,
+   "fin_scale": 1.7723395757307698,
+   "battery_shift_m": -0.006889236003059613,
+   "stack_shift_m": 0.04419385505933603,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -2.4618546382143087,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "prandtl_plane": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 0.11958709568390967,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.044468487892656554,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12409611390160187,
+      "launch_speed": 0.044468487892656554,
+      "stall_speed_ms": 8.759038860983981,
+      "clmax": 1.175668890811896
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.2540519030799458,
+     "passed": true,
+     "detail": {
+      "deflection": 0.6552620652667227,
+      "cl": 0.2540519030799458,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.4604991977152692,
+     "passed": true,
+     "detail": {
+      "low": 0.4604991977152692,
+      "high": 0.4662326941539607,
+      "static_margin_min": 0.1190748796572904,
+      "static_margin_max": 0.1300650958769059
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.4980559645114702,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.5037480320934176,
+      "cl_beta": 0.4980559645114702,
+      "cn_beta_per_rad": 0.02518740160467088,
+      "cl_beta_per_rad": -0.02490279822557351
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.15184346621723266,
+     "passed": true,
+     "detail": {
+      "closure": 0.15184346621723266,
+      "component_sum_kg": 2.7088384745810092,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": -0.010170342730258398,
+     "passed": false,
+     "detail": {
+      "power": -0.010170342730258398,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 251.64964029576456
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -0.10941675295365128,
+     "passed": false,
+     "detail": {
+      "energy": -0.10941675295365128,
+      "electric_power_w": 63.50860230562686,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.5538363408083511,
+     "passed": true,
+     "detail": {
+      "stress": 0.6651585941079802,
+      "deflection": 0.5538363408083511
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.13395409353127752,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.13395409353127752,
+      "cruise_ld": 13.249647599780017,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.12585620401464492,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.03159757800428481,
+   "fin_scale": 1.0,
+   "battery_shift_m": -0.005756735215160051,
+   "stack_shift_m": -4.518078910551973e-16,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": 0.0,
+   "incidence_rule": "skipped: joined or join target",
+   "notes": [
+    "tip-joined surfaces analysed as separate wings: joint load sharing not modelled"
+   ]
+  },
+  "rounded_elliptic": {
+   "tier": 1,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04662838580134799,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12607602031790233,
+      "launch_speed": 0.04662838580134799,
+      "stall_speed_ms": 8.739239796820977,
+      "clmax": 1.1810019659880977
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.2574203964381181,
+     "passed": true,
+     "detail": {
+      "deflection": 0.8762210103960636,
+      "cl": 0.2574203964381181,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.2362397460460902,
+     "passed": true,
+     "detail": {
+      "low": 0.2362397460460902,
+      "high": 0.28432098134945477,
+      "static_margin_min": 0.08543596190691354,
+      "static_margin_max": 0.1573518527975818
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.3111525216737961,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.3111525216737961,
+      "cl_beta": 1.0500470766852628,
+      "cn_beta_per_rad": 0.015557626083689805,
+      "cl_beta_per_rad": -0.052502353834263146
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.16323252277555642,
+     "passed": true,
+     "detail": {
+      "closure": 0.16323252277555642,
+      "component_sum_kg": 2.6724641576176404,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.22211617910530443,
+     "passed": true,
+     "detail": {
+      "power": 0.22211617910530443,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 193.78334072941252
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.14094475310068671,
+     "passed": true,
+     "detail": {
+      "energy": 0.14094475310068671,
+      "electric_power_w": 49.57268711128302,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.8012980565898391,
+     "passed": true,
+     "detail": {
+      "stress": 0.8012980565898391,
+      "deflection": 0.8014167882453953
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.24804332165437037,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.24804332165437037,
+      "cruise_ld": 14.582719261309494,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.08634006320901287,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.0038818123624309005,
+   "fin_scale": 1.0,
+   "battery_shift_m": -0.01875076251217224,
+   "stack_shift_m": 0.059674281282780246,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -2.085561229395816,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "sailplane": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 0.9083672083011951,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04462920767925302,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12424344037264863,
+      "launch_speed": 0.04462920767925302,
+      "stall_speed_ms": 8.757565596273514,
+      "clmax": 1.1760644841215082
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.25430281795786597,
+     "passed": true,
+     "detail": {
+      "deflection": 0.866261685459486,
+      "cl": 0.25430281795786597,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.23682354394302946,
+     "passed": true,
+     "detail": {
+      "low": 0.23682354394302946,
+      "high": 0.30287753168431053,
+      "static_margin_min": 0.08552353159145443,
+      "static_margin_max": 0.15456837024735343
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -0.1936190875410334,
+     "passed": false,
+     "detail": {
+      "cn_beta": 0.006380912458966571,
+      "cl_beta": 2.715822122496574,
+      "cn_beta_at_scale_cap": -0.1936190875410334,
+      "cn_beta_per_rad": 0.00031904562294832856,
+      "cl_beta_per_rad": -0.1357911061248287
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.10566724588259858,
+     "passed": true,
+     "detail": {
+      "closure": 0.10566724588259858,
+      "component_sum_kg": 2.8563158767715153,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.3638488723499777,
+     "passed": true,
+     "detail": {
+      "power": 0.3638488723499777,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 158.4754527777901
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.36811538500069196,
+     "passed": true,
+     "detail": {
+      "energy": 0.36811538500069196,
+      "electric_power_w": 41.341320971031834,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": -0.7147481207601617,
+     "passed": false,
+     "detail": {
+      "stress": 0.2093557665122642,
+      "deflection": -0.7147481207601617
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.2230320498872141,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.2230320498872141,
+      "cruise_ld": 14.290475916691234,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.07315740468245267,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.004179872180471747,
+   "fin_scale": 3.0,
+   "battery_shift_m": -0.00979332927431846,
+   "stack_shift_m": 0.04514613490743783,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": true,
+   "added_fin": false,
+   "incidence_deg": -2.436994914360037,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "swept_wing": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 0.06167782119574333,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04960681685075308,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12880624877985697,
+      "launch_speed": 0.04960681685075308,
+      "stall_speed_ms": 8.71193751220143,
+      "clmax": 1.1884158337939967
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.26205293907143934,
+     "passed": true,
+     "detail": {
+      "deflection": 0.7560439345182642,
+      "cl": 0.26205293907143934,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.37964875779271307,
+     "passed": true,
+     "detail": {
+      "low": 0.37964875779271307,
+      "high": 0.40048515528963224,
+      "static_margin_min": 0.10694731366890697,
+      "static_margin_max": 0.13992722670655516
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.10224573248175448,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.10224573248175448,
+      "cl_beta": 1.0936914699403046,
+      "cn_beta_per_rad": 0.005112286624087724,
+      "cl_beta_per_rad": -0.054684573497015235
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.12107442105969572,
+     "passed": true,
+     "detail": {
+      "closure": 0.12107442105969572,
+      "component_sum_kg": 2.8071085108644342,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.04842176180673296,
+     "passed": true,
+     "detail": {
+      "power": 0.04842176180673296,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 237.05340696044982
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -0.06167782119574333,
+     "passed": false,
+     "detail": {
+      "energy": -0.06167782119574333,
+      "electric_power_w": 60.27748094881099,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.4876319594792862,
+     "passed": true,
+     "detail": {
+      "stress": 0.6139822688987621,
+      "deflection": 0.4876319594792862
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.10331810522732736,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.10331810522732736,
+      "cruise_ld": 12.891682448268242,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.012434068387772862,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": 0.09751735488834468,
+   "fin_scale": 2.989020818944172,
+   "battery_shift_m": 9.999997167679277e-10,
+   "stack_shift_m": 0.024701082592885646,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -3.9747177102305904,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "t_tail": {
+   "tier": 1,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04763988594797346,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12700322878564235,
+      "launch_speed": 0.04763988594797346,
+      "stall_speed_ms": 8.729967712143576,
+      "clmax": 1.1835119788011506
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.2589952721918389,
+     "passed": true,
+     "detail": {
+      "deflection": 0.8616311700958711,
+      "cl": 0.2589952721918389,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.2435783463596098,
+     "passed": true,
+     "detail": {
+      "low": 0.2435783463596098,
+      "high": 0.2923205652118025,
+      "static_margin_min": 0.08653675195394148,
+      "static_margin_max": 0.15615191521822963
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.23602647409098504,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.23602647409098504,
+      "cl_beta": 1.080095675598683,
+      "cn_beta_per_rad": 0.011801323704549253,
+      "cl_beta_per_rad": -0.05400478377993416
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.1628733502100251,
+     "passed": true,
+     "detail": {
+      "closure": 0.1628733502100251,
+      "component_sum_kg": 2.6736112813215467,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.22499553333839675,
+     "passed": true,
+     "detail": {
+      "power": 0.22499553333839675,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 193.0660473914559
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.14508249485718283,
+     "passed": true,
+     "detail": {
+      "energy": 0.14508249485718283,
+      "electric_power_w": 49.3935568055074,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.5313281819503675,
+     "passed": true,
+     "detail": {
+      "stress": 0.6490736557583631,
+      "deflection": 0.5313281819503675
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.23669090458182585,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.23669090458182585,
+      "cruise_ld": 14.450072334529127,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.10321191695314529,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.022108412180135904,
+   "fin_scale": 1.0,
+   "battery_shift_m": -0.006678695590337308,
+   "stack_shift_m": 0.043034542565240835,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -2.4157715861208056,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "tandem": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 0.9196499134004863,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04659980611899557,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12604982227574588,
+      "launch_speed": 0.04659980611899557,
+      "stall_speed_ms": 8.739501777242541,
+      "clmax": 1.180931162236709
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.25737587443436527,
+     "passed": true,
+     "detail": {
+      "deflection": 0.9216189807051354,
+      "cl": 0.25737587443436527,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.16841159118914723,
+     "passed": true,
+     "detail": {
+      "low": 0.16841159118914723,
+      "high": 0.23657599454469005,
+      "static_margin_min": 0.07526173867837209,
+      "static_margin_max": 0.1645136008182965
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -0.5929336209002953,
+     "passed": false,
+     "detail": {
+      "cn_beta": -0.39293362090029543,
+      "cl_beta": 2.598082909325315,
+      "cn_beta_at_scale_cap": -0.5929336209002953,
+      "cn_beta_per_rad": -0.019646681045014772,
+      "cl_beta_per_rad": -0.12990414546626575
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.07627033273626586,
+     "passed": true,
+     "detail": {
+      "closure": 0.07627033273626586,
+      "component_sum_kg": 2.95020360408707,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": -0.11566019467429453,
+     "passed": false,
+     "detail": {
+      "power": -0.11566019467429453,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 277.9288549723914
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -0.19355574586849836,
+     "passed": false,
+     "detail": {
+      "energy": -0.19355574586849836,
+      "electric_power_w": 70.13466456851657,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.7786735323010349,
+     "passed": true,
+     "detail": {
+      "stress": 0.7913721840642338,
+      "deflection": 0.7786735323010349
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": -0.017500351957398054,
+     "passed": false,
+     "detail": {
+      "efficiency": -0.017500351957398054,
+      "cruise_ld": 11.479983341242118,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.04523971661373957,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.14850271707759305,
+   "fin_scale": 3.0,
+   "battery_shift_m": -0.079179843524486,
+   "stack_shift_m": 0.09757685671771692,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": true,
+   "added_fin": false,
+   "incidence_deg": -0.8647211316889819,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "tandem_flea": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 0.42463153710799184,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.045752001716148266,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12527266823980251,
+      "launch_speed": 0.045752001716148266,
+      "stall_speed_ms": 8.747273317601975,
+      "clmax": 1.178833690967844
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.2560545406627957,
+     "passed": true,
+     "detail": {
+      "deflection": 0.9357577155451161,
+      "cl": 0.2560545406627957,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.20642392810580915,
+     "passed": true,
+     "detail": {
+      "low": 0.20642392810580915,
+      "high": 0.2497818656389916,
+      "static_margin_min": 0.08096358921587138,
+      "static_margin_max": 0.16253272015415127
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -0.33337371560476603,
+     "passed": false,
+     "detail": {
+      "cn_beta": -0.13337371560476605,
+      "cl_beta": 1.6283386071850319,
+      "cn_beta_at_scale_cap": -0.33337371560476603,
+      "cn_beta_per_rad": -0.0066686857802383025,
+      "cl_beta_per_rad": -0.0814169303592516
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.07168082286965619,
+     "passed": true,
+     "detail": {
+      "closure": 0.07168082286965619,
+      "component_sum_kg": 2.9648615597956627,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.013459115180439001,
+     "passed": true,
+     "detail": {
+      "power": 0.013459115180439001,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 245.76316320167436
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -0.09125782150322584,
+     "passed": false,
+     "detail": {
+      "energy": -0.09125782150322584,
+      "electric_power_w": 62.239542298213216,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.6816463080612786,
+     "passed": true,
+     "detail": {
+      "stress": 0.7272154016846906,
+      "deflection": 0.6816463080612786
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.015827924832731714,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.015827924832731714,
+      "cruise_ld": 11.869406444960529,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.03956425545277227,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.37407440002371245,
+   "fin_scale": 3.0,
+   "battery_shift_m": -0.09888850181755965,
+   "stack_shift_m": 0.10825501680212526,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": true,
+   "added_fin": true,
+   "incidence_deg": -1.0005306846903734,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "three_surface": {
+   "tier": 1,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04289128651252628,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12265034596981579,
+      "launch_speed": 0.04289128651252628,
+      "stall_speed_ms": 8.773496540301842,
+      "clmax": 1.1717973582146133
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.2515873452339483,
+     "passed": true,
+     "detail": {
+      "deflection": 0.8397347210418562,
+      "cl": 0.2515873452339483,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.37731943987066985,
+     "passed": true,
+     "detail": {
+      "low": 0.402518978812284,
+      "high": 0.37731943987066985,
+      "static_margin_min": 0.11037784682184261,
+      "static_margin_max": 0.14340208401939952
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.18349484227896315,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.18349484227896315,
+      "cl_beta": 1.0827484346053766,
+      "cn_beta_per_rad": 0.009174742113948158,
+      "cl_beta_per_rad": -0.054137421730268837
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.10798210395473387,
+     "passed": true,
+     "detail": {
+      "closure": 0.10798210395473387,
+      "component_sum_kg": 2.848922693603984,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.1237192838736415,
+     "passed": true,
+     "detail": {
+      "power": 0.1237192838736415,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 218.2955860843328
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.007217299088588383,
+     "passed": true,
+     "detail": {
+      "energy": 0.007217299088588383,
+      "electric_power_w": 56.15441405533859,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.6318069700297219,
+     "passed": true,
+     "detail": {
+      "stress": 0.7068863884180396,
+      "deflection": 0.6318069700297219
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.0881526516748177,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.0881526516748177,
+      "cruise_ld": 12.714482227899671,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.049509972257208,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.22180052119163177,
+   "fin_scale": 1.4896046449291411,
+   "battery_shift_m": -0.009896049085500734,
+   "stack_shift_m": 0.0314182496670237,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -2.0687507332312887,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "triplane": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 2.082835257209059,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04185527152988251,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12170066556905894,
+      "launch_speed": 0.04185527152988251,
+      "stall_speed_ms": 8.78299334430941,
+      "clmax": 1.169264665079986
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.24996624126219316,
+     "passed": true,
+     "detail": {
+      "deflection": 0.8387691719301632,
+      "cl": 0.24996624126219316,
+      "pitch_control": "surface3"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.25348714369836456,
+     "passed": true,
+     "detail": {
+      "low": 0.25348714369836456,
+      "high": 0.33582185167193684,
+      "static_margin_min": 0.0880230715547547,
+      "static_margin_max": 0.14962672224920948
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -0.7707185698390484,
+     "passed": false,
+     "detail": {
+      "cn_beta": -0.5707185698390485,
+      "cl_beta": 1.9853065768014162,
+      "cn_beta_at_scale_cap": -0.7707185698390484,
+      "cn_beta_per_rad": -0.028535928491952422,
+      "cl_beta_per_rad": -0.09926532884007082
+     }
+    },
+    {
+     "id": "mass",
+     "margin": -0.012066881316546154,
+     "passed": false,
+     "detail": {
+      "closure": -0.012066881316546154,
+      "component_sum_kg": 3.2323345959881986,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": -0.6079739657990484,
+     "passed": false,
+     "detail": {
+      "power": -0.6079739657990484,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 400.5721144065853
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -0.4357887334252969,
+     "passed": false,
+     "detail": {
+      "energy": -0.4357887334252969,
+      "electric_power_w": 100.24560055330221,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.8351494612166611,
+     "passed": true,
+     "detail": {
+      "stress": 0.8351494612166611,
+      "deflection": 0.8596628908776729
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": -0.25628710682911926,
+     "passed": false,
+     "detail": {
+      "efficiency": -0.25628710682911926,
+      "cruise_ld": 8.689887717800469,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.011739401934280571,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.6252790203124741,
+   "fin_scale": 3.0,
+   "battery_shift_m": -0.10266280580532745,
+   "stack_shift_m": -1.117773296397104e-15,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": true,
+   "added_fin": true,
+   "incidence_deg": -1.7399582344060271,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "triple_tandem": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 1.6902742576914962,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04036885746578714,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12033811934363818,
+      "launch_speed": 0.04036885746578714,
+      "stall_speed_ms": 8.796618806563618,
+      "clmax": 1.1656452214721065
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.24763731231902034,
+     "passed": true,
+     "detail": {
+      "deflection": 0.9197361013068657,
+      "cl": 0.24763731231902034,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.06619869612565281,
+     "passed": true,
+     "detail": {
+      "low": 0.06619869612565281,
+      "high": 0.21505023040630972,
+      "static_margin_min": 0.059929804418847925,
+      "static_margin_max": 0.16774246543905355
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -0.6160264619294793,
+     "passed": false,
+     "detail": {
+      "cn_beta": -0.41602646192947934,
+      "cl_beta": 2.2813264489395078,
+      "cn_beta_at_scale_cap": -0.6160264619294793,
+      "cn_beta_per_rad": -0.020801323096473968,
+      "cl_beta_per_rad": -0.1140663224469754
+     }
+    },
+    {
+     "id": "mass",
+     "margin": -0.054435614402741084,
+     "passed": false,
+     "detail": {
+      "closure": -0.054435614402741084,
+      "component_sum_kg": 3.367651662746224,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": -0.42120437387602916,
+     "passed": false,
+     "detail": {
+      "power": -0.42120437387602916,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 354.04481238880584
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -0.3642343802625168,
+     "passed": false,
+     "detail": {
+      "energy": -0.3642343802625168,
+      "electric_power_w": 88.9631265057628,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.8117094774074505,
+     "passed": true,
+     "detail": {
+      "stress": 0.8117094774074505,
+      "deflection": 0.8207375836002
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": -0.23437342722072993,
+     "passed": false,
+     "detail": {
+      "efficiency": -0.23437342722072993,
+      "cruise_ld": 8.945937353391502,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.10590597025305251,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.7416868703518981,
+   "fin_scale": 3.0,
+   "battery_shift_m": -0.09227363881791036,
+   "stack_shift_m": 0.04713206582729196,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": true,
+   "added_fin": false,
+   "incidence_deg": -0.8512453651969478,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "twin_boom": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 0.1276083616824226,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04722883528181108,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12662643234166016,
+      "launch_speed": 0.04722883528181108,
+      "stall_speed_ms": 8.733735676583398,
+      "clmax": 1.1824910023811837
+     }
+    },
+    {
+     "id": "trim",
+     "margin": -0.1276083616824226,
+     "passed": false,
+     "detail": {
+      "deflection": -0.1276083616824226,
+      "cl": 0.2583554801319815,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.485039355952766,
+     "passed": true,
+     "detail": {
+      "low": 0.49096312794525504,
+      "high": 0.485039355952766,
+      "static_margin_min": 0.12364446919178827,
+      "static_margin_max": 0.1272440966070851
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.23351946343590482,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.23351946343590482,
+      "cl_beta": 1.5407778598807542,
+      "cn_beta_per_rad": 0.011675973171795242,
+      "cl_beta_per_rad": -0.07703889299403771
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.041210754466036635,
+     "passed": true,
+     "detail": {
+      "closure": 0.041210754466036635,
+      "component_sum_kg": 3.062176725484146,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.208733231914167,
+     "passed": true,
+     "detail": {
+      "power": 0.208733231914167,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 197.11724760064823
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.12387846365042807,
+     "passed": true,
+     "detail": {
+      "energy": 0.12387846365042807,
+      "electric_power_w": 50.32545696534743,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.6875151749116483,
+     "passed": true,
+     "detail": {
+      "stress": 0.7161844621524985,
+      "deflection": 0.6875151749116483
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.11347992016403878,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.11347992016403878,
+      "cruise_ld": 13.01041782534715,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.0006892284104506943,
+      "prop_clearance": 0.9591214826426117,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.344985551540045,
+   "fin_scale": 2.0927394420801413,
+   "battery_shift_m": -0.001747161512209325,
+   "stack_shift_m": 0.0,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": 0.0,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "twin_boom_fins_only": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 0.0037290797474286686,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04722883528181092,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12662643234166,
+      "launch_speed": 0.04722883528181092,
+      "stall_speed_ms": 8.7337356765834,
+      "clmax": 1.1824910023811834
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.2583554801319815,
+     "passed": true,
+     "detail": {
+      "deflection": 0.8305754512050668,
+      "cl": 0.2583554801319815,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.2566887458342287,
+     "passed": true,
+     "detail": {
+      "low": 0.2566887458342287,
+      "high": 0.3076962532715895,
+      "static_margin_min": 0.08850331187513431,
+      "static_margin_max": 0.15384556200926158
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.04770995059150872,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.04770995059150872,
+      "cl_beta": 1.5153083022214444,
+      "cn_beta_per_rad": 0.002385497529575436,
+      "cl_beta_per_rad": -0.07576541511107222
+     }
+    },
+    {
+     "id": "mass",
+     "margin": -0.0013570222825480356,
+     "passed": false,
+     "detail": {
+      "closure": -0.0013570222825480356,
+      "component_sum_kg": 3.1981294969845475,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.17003903208651305,
+     "passed": true,
+     "detail": {
+      "power": 0.17003903208651305,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 206.7565936161367
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.0650261040751377,
+     "passed": true,
+     "detail": {
+      "energy": 0.0650261040751377,
+      "electric_power_w": 53.10639527078682,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.7477616755951298,
+     "passed": true,
+     "detail": {
+      "stress": 0.7709035768809582,
+      "deflection": 0.7477616755951298
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": -0.002372057464880633,
+     "passed": false,
+     "detail": {
+      "efficiency": -0.002372057464880633,
+      "cruise_ld": 11.656749377852417,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.0006892284104506943,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.13755959475938703,
+   "fin_scale": 2.806336802474907,
+   "battery_shift_m": -0.007898060749371062,
+   "stack_shift_m": 0.0551042706154988,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -2.8950854953898193,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "twin_boom_inverted_v": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 18.902450225760568,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.048657927516215824,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12793643355653117,
+      "launch_speed": 0.048657927516215824,
+      "stall_speed_ms": 8.720635664434688,
+      "clmax": 1.1860463123391882
+     }
+    },
+    {
+     "id": "trim",
+     "margin": -11.332937681345356,
+     "passed": false,
+     "detail": {
+      "deflection": -11.332937681345356,
+      "cl": 0.26057864470772724,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.12937200155698378,
+     "passed": true,
+     "detail": {
+      "low": 0.12937200155698378,
+      "high": 0.4262523973596023,
+      "static_margin_min": 0.06940580023354757,
+      "static_margin_max": 0.13606214039605966
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -0.40839492339222433,
+     "passed": false,
+     "detail": {
+      "cn_beta": -0.40839492339222433,
+      "cl_beta": 1.7432461652647586,
+      "cn_beta_per_rad": -0.020419746169611216,
+      "cl_beta_per_rad": -0.08716230826323794
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.07631385003433278,
+     "passed": true,
+     "detail": {
+      "closure": 0.07631385003433278,
+      "component_sum_kg": 2.9500646187387076,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": -6.429191503452948,
+     "passed": false,
+     "detail": {
+      "power": -6.429191503452948,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 1850.7308029646874
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.2222075726555567,
+     "passed": true,
+     "detail": {
+      "energy": 0.2222075726555567,
+      "electric_power_w": 46.27667060991128,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.6316716637991248,
+     "passed": true,
+     "detail": {
+      "stress": 0.6657648411365924,
+      "deflection": 0.6316716637991248
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": -0.7319261175700417,
+     "passed": false,
+     "detail": {
+      "efficiency": -0.7319261175700417,
+      "cruise_ld": 3.1323000579686493,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.001633748303697842,
+      "prop_clearance": 1.2175091577983783,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.2876726434376978,
+   "fin_scale": 1.0,
+   "battery_shift_m": -0.23409444445172176,
+   "stack_shift_m": -2.0486927520144801e-13,
+   "shift_outcome": "on_target",
+   "balance": "clamped_in_band",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -20.133373811586186,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "twin_boom_twin_engine": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 0.09774640834207908,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04722883528181108,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12662643234166016,
+      "launch_speed": 0.04722883528181108,
+      "stall_speed_ms": 8.733735676583398,
+      "clmax": 1.1824910023811837
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.20292857311961257,
+     "passed": true,
+     "detail": {
+      "deflection": 0.20292857311961257,
+      "cl": 0.2583554801319815,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.4212455844625459,
+     "passed": true,
+     "detail": {
+      "low": 0.4212455844625459,
+      "high": 0.42224967636904676,
+      "static_margin_min": 0.1131868376693819,
+      "static_margin_max": 0.136662548544643
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.10119577331831471,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.10119577331831471,
+      "cl_beta": 1.5758832875734712,
+      "cn_beta_per_rad": 0.005059788665915736,
+      "cl_beta_per_rad": -0.07879416437867356
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.025760774613208904,
+     "passed": true,
+     "detail": {
+      "closure": 0.025760774613208904,
+      "component_sum_kg": 3.1115208007696173,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.06336148789875934,
+     "passed": true,
+     "detail": {
+      "power": 0.06336148789875934,
+      "thrust_to_weight": 0.9445133388422343,
+      "power_required_w": 233.3316814868882
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -0.09774640834207908,
+     "passed": false,
+     "detail": {
+      "energy": -0.09774640834207908,
+      "electric_power_w": 62.687140045394635,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.8592569716903845,
+     "passed": true,
+     "detail": {
+      "stress": 0.8721696061026784,
+      "deflection": 0.8592569716903845
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.018819650495692706,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.018819650495692706,
+      "cruise_ld": 11.904363160559138,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.0006892284104506943,
+      "prop_clearance": 0.8609089816359535,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.23518298480760733,
+   "fin_scale": 2.750225782077756,
+   "battery_shift_m": -0.024666197382548997,
+   "stack_shift_m": 0.0866524241647991,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": 5.183827524095883,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "twin_engine": {
+   "tier": 1,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04763988594797346,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12700322878564235,
+      "launch_speed": 0.04763988594797346,
+      "stall_speed_ms": 8.729967712143576,
+      "clmax": 1.1835119788011506
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.2589952721918389,
+     "passed": true,
+     "detail": {
+      "deflection": 0.8042131627116966,
+      "cl": 0.2589952721918389,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.22222910212277547,
+     "passed": true,
+     "detail": {
+      "low": 0.22222910212277547,
+      "high": 0.2759511822053717,
+      "static_margin_min": 0.08333436531841633,
+      "static_margin_max": 0.15860732266919425
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.10767219314464674,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.10767219314464674,
+      "cl_beta": 1.2523602130619804,
+      "cn_beta_per_rad": 0.005383609657232337,
+      "cl_beta_per_rad": -0.06261801065309902
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.08062501932721727,
+     "passed": true,
+     "detail": {
+      "closure": 0.08062501932721727,
+      "component_sum_kg": 2.936295625886748,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.1833805660401382,
+     "passed": true,
+     "detail": {
+      "power": 0.1833805660401382,
+      "thrust_to_weight": 0.9445133388422343,
+      "power_required_w": 203.43300344682999
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.08724044015519165,
+     "passed": true,
+     "detail": {
+      "energy": 0.08724044015519165,
+      "electric_power_w": 52.02133324680889,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.5174551631196413,
+     "passed": true,
+     "detail": {
+      "stress": 0.6386859866168263,
+      "deflection": 0.5174551631196413
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.09853602897677659,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.09853602897677659,
+      "cruise_ld": 12.835806442813945,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.12574429464485481,
+      "prop_clearance": 0.8609089816359535,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.18369071470109657,
+   "fin_scale": 2.204515289350752,
+   "battery_shift_m": -0.006803251149010314,
+   "stack_shift_m": 0.043939789880135055,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -2.733558104195713,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "v_tail_pusher": {
+   "tier": 1,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04876278546647406,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.1280325533442678,
+      "launch_speed": 0.04876278546647406,
+      "stall_speed_ms": 8.719674466557322,
+      "clmax": 1.1863078101821594
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.2607416353647863,
+     "passed": true,
+     "detail": {
+      "deflection": 0.683673766511206,
+      "cl": 0.2607416353647863,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.24483898028026554,
+     "passed": true,
+     "detail": {
+      "low": 0.24483898028026554,
+      "high": 0.2956596836890359,
+      "static_margin_min": 0.08672584704203984,
+      "static_margin_max": 0.15565104744664462
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 1.5754584152610607,
+     "passed": true,
+     "detail": {
+      "cn_beta": 1.5754584152610607,
+      "cl_beta": 2.7406678706618637,
+      "cn_beta_per_rad": 0.07877292076305303,
+      "cl_beta_per_rad": -0.13703339353309318
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.10129594205531951,
+     "passed": true,
+     "detail": {
+      "closure": 0.10129594205531951,
+      "component_sum_kg": 2.8702769270255355,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.2008114674161725,
+     "passed": true,
+     "detail": {
+      "power": 0.2008114674161725,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 199.0906862397594
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.11590267989120562,
+     "passed": true,
+     "detail": {
+      "energy": 0.11590267989120562,
+      "electric_power_w": 50.68515227710956,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.458198134830809,
+     "passed": true,
+     "detail": {
+      "stress": 0.5980700678756478,
+      "deflection": 0.458198134830809
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.104590415301803,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.104590415301803,
+      "cruise_ld": 12.906548711568156,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.08807956198751687,
+      "prop_clearance": 1.2175091577983783,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.40176982505902664,
+   "fin_scale": 1.0,
+   "battery_shift_m": -0.05620763765498519,
+   "stack_shift_m": -4.848293942450183e-16,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -4.585545079306097,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "winglets": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 0.06438061757085209,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04858452045861015,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.127869143753726,
+      "launch_speed": 0.04858452045861015,
+      "stall_speed_ms": 8.72130856246274,
+      "clmax": 1.1858632991065898
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.26046453046489143,
+     "passed": true,
+     "detail": {
+      "deflection": 0.8416313375950679,
+      "cl": 0.26046453046489143,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.2334329277796844,
+     "passed": true,
+     "detail": {
+      "low": 0.2334329277796844,
+      "high": 0.2756846245944499,
+      "static_margin_min": 0.08501493916695267,
+      "static_margin_max": 0.15864730631083251
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -0.06438061757085209,
+     "passed": false,
+     "detail": {
+      "cn_beta": 0.1356193824291479,
+      "cl_beta": 5.785304725648131,
+      "cn_beta_at_scale_cap": -0.06438061757085209,
+      "cn_beta_per_rad": 0.006780969121457396,
+      "cl_beta_per_rad": -0.2892652362824066
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.026959373808003423,
+     "passed": true,
+     "detail": {
+      "closure": 0.026959373808003423,
+      "component_sum_kg": 3.1076927201204234,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.16515404439397322,
+     "passed": true,
+     "detail": {
+      "power": 0.16515404439397322,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 207.9735224287114
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.0580634968621568,
+     "passed": true,
+     "detail": {
+      "energy": 0.0580634968621568,
+      "electric_power_w": 53.455862927373,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.7174596488201007,
+     "passed": true,
+     "detail": {
+      "stress": 0.7595169040027676,
+      "deflection": 0.7174596488201007
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.06331286700347698,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.06331286700347698,
+      "cruise_ld": 12.424242618353604,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.05070061999928842,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.14566810403010394,
+   "fin_scale": 3.0,
+   "battery_shift_m": -0.0058434585214795125,
+   "stack_shift_m": 0.038587413501248384,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": true,
+   "added_fin": false,
+   "incidence_deg": -2.6453944540898053,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "x_tail": {
+   "tier": 1,
+   "feasible": false,
+   "violation": 8.783519432343608,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04637625066584195,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12584489644368838,
+      "launch_speed": 0.04637625066584195,
+      "stall_speed_ms": 8.741551035563116,
+      "clmax": 1.1803775420977933
+     }
+    },
+    {
+     "id": "trim",
+     "margin": -6.639778364030051,
+     "passed": false,
+     "detail": {
+      "deflection": -6.639778364030051,
+      "cl": 0.257027569204136,
+      "pitch_control": "surface2"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.21793487898695524,
+     "passed": true,
+     "detail": {
+      "low": 0.3049656334943087,
+      "high": 0.21793487898695524,
+      "static_margin_min": 0.09574484502414632,
+      "static_margin_max": 0.16730976815195672
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.062214428555110814,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.062214428555110814,
+      "cl_beta": 2.6462872284351366,
+      "cn_beta_per_rad": 0.003110721427755541,
+      "cl_beta_per_rad": -0.13231436142175684
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.14887025969243853,
+     "passed": true,
+     "detail": {
+      "closure": 0.14887025969243853,
+      "component_sum_kg": 2.718334288038128,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.11053923304104192,
+     "passed": true,
+     "detail": {
+      "power": 0.11053923304104192,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 221.57894821723718
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -1.9538001106626006,
+     "passed": false,
+     "detail": {
+      "energy": -1.9538001106626006,
+      "electric_power_w": -59.29931924355579,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.4678409035556431,
+     "passed": true,
+     "detail": {
+      "stress": 0.6031837382944062,
+      "deflection": 0.4678409035556431
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": -0.18994095765095617,
+     "passed": false,
+     "detail": {
+      "efficiency": -0.18994095765095617,
+      "cruise_ld": 9.465107015678376,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.05424424110274673,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.09492427598257386,
+   "fin_scale": 1.0,
+   "battery_shift_m": -0.16389134394246332,
+   "stack_shift_m": -4.537502166264359e-16,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -18.234170334082727,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "y_tail": {
+   "tier": 1,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04876278546647406,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.1280325533442678,
+      "launch_speed": 0.04876278546647406,
+      "stall_speed_ms": 8.719674466557322,
+      "clmax": 1.1863078101821594
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.2607416353647863,
+     "passed": true,
+     "detail": {
+      "deflection": 0.6752177008826066,
+      "cl": 0.2607416353647863,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.24698253880650894,
+     "passed": true,
+     "detail": {
+      "low": 0.24698253880650894,
+      "high": 0.2976476978810712,
+      "static_margin_min": 0.08704738082097635,
+      "static_margin_max": 0.15535284531783933
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 2.1381880283337713,
+     "passed": true,
+     "detail": {
+      "cn_beta": 2.1381880283337713,
+      "cl_beta": 2.5971189475371106,
+      "cn_beta_per_rad": 0.10690940141668857,
+      "cl_beta_per_rad": -0.12985594737685555
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.06278141496577039,
+     "passed": true,
+     "detail": {
+      "closure": 0.06278141496577039,
+      "component_sum_kg": 2.993284448225843,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.18437120165669132,
+     "passed": true,
+     "detail": {
+      "power": 0.18437120165669132,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 203.18622022025457
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.08951307086773642,
+     "passed": true,
+     "detail": {
+      "energy": 0.08951307086773642,
+      "electric_power_w": 51.91282121257504,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.45600811950105075,
+     "passed": true,
+     "detail": {
+      "stress": 0.5964454283728544,
+      "deflection": 0.45600811950105075
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.05462714367405506,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.05462714367405506,
+      "cruise_ld": 12.322754582885038,
+      "baseline_ld": 14.605582002132605
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.08776107109913461,
+      "prop_clearance": 1.2175091577983783,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.4486314995788575,
+   "fin_scale": 1.0,
+   "battery_shift_m": -0.07596841928247255,
+   "stack_shift_m": 5.099900247650841e-16,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": null,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -4.640728482073507,
+   "incidence_rule": "set",
+   "notes": []
+  }
+ },
+ "tier2": {
+  "conventional": {
+   "tier": 2,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04763988594797346,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12700322878564235,
+      "launch_speed": 0.04763988594797346,
+      "stall_speed_ms": 8.729967712143576,
+      "clmax": 1.1835119788011506
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.2589952721918389,
+     "passed": true,
+     "detail": {
+      "deflection": 0.7358863157228605,
+      "cl": 0.2589952721918389,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.4998215527739233,
+     "passed": true,
+     "detail": {
+      "low": 0.4998215527739233,
+      "high": 0.49995018009224207,
+      "static_margin_min": 0.12497323291608851,
+      "static_margin_max": 0.1250074729861637
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.10292272070349866,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.10292272070349866,
+      "cl_beta": 0.49039388642223264,
+      "cn_beta_per_rad": 0.005146136035174933,
+      "cl_beta_per_rad": -0.024519694321111632
+     }
+    },
+    {
+     "id": "stall_order",
+     "margin": 0.2712836211734276,
+     "passed": true,
+     "detail": {
+      "foremost_first": 0.8169019471236176,
+      "peak_inboard": 0.2712836211734276,
+      "peak_span_frac": 0.5101014651786007
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.17389802252191183,
+     "passed": true,
+     "detail": {
+      "closure": 0.17389802252191183,
+      "component_sum_kg": 2.638400733104824,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.34410282047520685,
+     "passed": true,
+     "detail": {
+      "power": 0.34410282047520685,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 163.3945111200864
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.3560344994131914,
+     "passed": true,
+     "detail": {
+      "energy": 0.3560344994131914,
+      "electric_power_w": 41.70963001398266,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.5316748278589551,
+     "passed": true,
+     "detail": {
+      "stress": 0.649333213036531,
+      "deflection": 0.5316748278589551
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.2500000000000003,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.2500000000000003,
+      "cruise_ld": 15.262291278818672,
+      "baseline_ld": 15.262291278818669
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.12574429464485481,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": 0.010460728351116135,
+   "fin_scale": 1.0759798959833298,
+   "battery_shift_m": -0.003934697406083801,
+   "stack_shift_m": 0.007650511587687278,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": -0.010900590809716025,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": -3.068513852033879,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "flying_wing": {
+   "tier": 2,
+   "feasible": false,
+   "violation": 1.583662597034757,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.07114496791019191,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.14854955391767585,
+      "launch_speed": 0.07114496791019191,
+      "stall_speed_ms": 8.514504460823241,
+      "clmax": 1.2441684328573759
+     }
+    },
+    {
+     "id": "trim",
+     "margin": -0.2831839723150002,
+     "passed": false,
+     "detail": {
+      "deflection": -0.2831839723150002,
+      "cl": 0.2951211841188246,
+      "pitch_control": "surface0"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.499626961766324,
+     "passed": true,
+     "detail": {
+      "low": 0.499626961766324,
+      "high": 0.5001193730102842,
+      "static_margin_min": 0.12494404426494861,
+      "static_margin_max": 0.12498209404845737
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -0.9061097273831954,
+     "passed": false,
+     "detail": {
+      "cn_beta": -0.7061097273831953,
+      "cl_beta": 1.3681144079424385,
+      "cn_beta_at_scale_cap": -0.9061097273831954,
+      "cn_beta_per_rad": -0.03530548636915977,
+      "cl_beta_per_rad": -0.06840572039712194
+     }
+    },
+    {
+     "id": "stall_order",
+     "margin": -0.3943688973365616,
+     "passed": false,
+     "detail": {
+      "foremost_first": 1.0,
+      "peak_inboard": -0.3943688973365616,
+      "peak_span_frac": 0.9760582281355931
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.057953639718607355,
+     "passed": true,
+     "detail": {
+      "closure": 0.057953639718607355,
+      "component_sum_kg": 3.0087033748216436,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.5322736436077654,
+     "passed": true,
+     "detail": {
+      "power": 0.5322736436077654,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 116.51813992561868
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.8851584077951465,
+     "passed": true,
+     "detail": {
+      "energy": 0.8851584077951465,
+      "electric_power_w": 30.002623133867985,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.25035039387620117,
+     "passed": true,
+     "detail": {
+      "stress": 0.5463921218384312,
+      "deflection": 0.25035039387620117
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.5410404310940419,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.5410404310940419,
+      "cruise_ld": 18.815846345434846,
+      "baseline_ld": 15.262291278818669
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.013384018530642697,
+      "prop_clearance": 1.2175091577983694,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.28037383289871454,
+   "fin_scale": 3.0,
+   "battery_shift_m": -0.02182534069448336,
+   "stack_shift_m": -5.131438962625937e-16,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": -0.23440739814096181,
+   "fin_scale_capped": true,
+   "added_fin": true,
+   "incidence_deg": 0.0,
+   "incidence_rule": "skipped: single lifting surface",
+   "notes": []
+  },
+  "canard": {
+   "tier": 2,
+   "feasible": true,
+   "violation": 0.0,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.04665566692376463,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.12610102801345083,
+      "launch_speed": 0.04665566692376463,
+      "stall_speed_ms": 8.738989719865492,
+      "clmax": 1.1810695586072266
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.25746289427404206,
+     "passed": true,
+     "detail": {
+      "deflection": 0.7193426056203425,
+      "cl": 0.25746289427404206,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.4998594574342678,
+     "passed": true,
+     "detail": {
+      "low": 0.4998594574342678,
+      "high": 0.49988336705002034,
+      "static_margin_min": 0.12497891861514018,
+      "static_margin_max": 0.12501749494249695
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.2773489108257679,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.2773489108257679,
+      "cl_beta": 0.8803730490497819,
+      "cn_beta_per_rad": 0.013867445541288397,
+      "cl_beta_per_rad": -0.04401865245248909
+     }
+    },
+    {
+     "id": "stall_order",
+     "margin": 0.055176159262931124,
+     "passed": true,
+     "detail": {
+      "foremost_first": 0.055176159262931124,
+      "peak_inboard": 0.5381938400057046,
+      "peak_span_frac": 0.3232643119960068
+     }
+    },
+    {
+     "id": "mass",
+     "margin": 0.15583966515406195,
+     "passed": true,
+     "detail": {
+      "closure": 0.15583966515406195,
+      "component_sum_kg": 2.6960754326176546,
+      "mtow_kg": 3.1937954453992403
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.5747380117560674,
+     "passed": true,
+     "detail": {
+      "power": 0.5747380117560674,
+      "thrust_to_weight": 0.9445133388422341,
+      "power_required_w": 105.93958449008198
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.9822792588372861,
+     "passed": true,
+     "detail": {
+      "energy": 0.9822792588372861,
+      "electric_power_w": 28.532658556845174,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.8293523359448347,
+     "passed": true,
+     "detail": {
+      "stress": 0.8450086062817844,
+      "deflection": 0.8293523359448347
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": 0.4817884454755169,
+     "passed": true,
+     "detail": {
+      "efficiency": 0.4817884454755169,
+      "cruise_ld": 18.092389494748204,
+      "baseline_ld": 15.262291278818669
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.0006892284104506943,
+      "prop_clearance": 1.217509157798375,
+      "shaft": 0.0
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit"
+   ],
+   "body_shift_m": -0.04053957003555585,
+   "fin_scale": 1.0,
+   "battery_shift_m": 9.999998892349113e-10,
+   "stack_shift_m": 0.00539885036507893,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": -0.09167049302470144,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": 3.0496306721702506,
+   "incidence_rule": "set",
+   "notes": []
+  }
+ },
+ "p1_tier2": {
+  "f00": {
+   "tier": 2,
+   "feasible": false,
+   "violation": 0.9205005963145497,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.3568234189615918,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.4104214673814591,
+      "launch_speed": 0.3568234189615918,
+      "stall_speed_ms": 5.8957853261854085,
+      "clmax": 0.9505598910362862
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.6620293183037124,
+     "passed": true,
+     "detail": {
+      "deflection": 0.9349887522021548,
+      "cl": 0.6620293183037124,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.3371463467370348,
+     "passed": true,
+     "detail": {
+      "low": 0.6625126359424314,
+      "high": 0.3371463467370348,
+      "static_margin_min": 0.14937689539136473,
+      "static_margin_max": 0.14942804798944478
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 0.643685507246665,
+     "passed": true,
+     "detail": {
+      "cn_beta": 0.643685507246665,
+      "cl_beta": 1.2911357226933733,
+      "cn_beta_per_rad": 0.03218427536233325,
+      "cl_beta_per_rad": -0.06455678613466867
+     }
+    },
+    {
+     "id": "stall_order",
+     "margin": 0.4480698093237675,
+     "passed": true,
+     "detail": {
+      "foremost_first": 0.4480698093237675,
+      "peak_inboard": 0.934996299239699,
+      "peak_span_frac": 0.045502590532210764
+     }
+    },
+    {
+     "id": "mass",
+     "margin": -0.5716943483547337,
+     "passed": false,
+     "detail": {
+      "closure": -0.5716943483547337,
+      "component_sum_kg": 2.635867763276119,
+      "mtow_kg": 1.6770867478370546
+     }
+    },
+    {
+     "id": "power",
+     "margin": 0.11125693839641788,
+     "passed": true,
+     "detail": {
+      "power": 0.11125693839641788,
+      "thrust_to_weight": 0.9445133388422342,
+      "power_required_w": 116.2589384461049
+     }
+    },
+    {
+     "id": "energy",
+     "margin": 0.0477433178813233,
+     "passed": true,
+     "detail": {
+      "energy": 0.0477433178813233,
+      "electric_power_w": 29.41386344166554,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.8106189071201009,
+     "passed": true,
+     "detail": {
+      "stress": 0.8419828249554904,
+      "deflection": 0.8106189071201009
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": -0.3488062479598161,
+     "passed": false,
+     "detail": {
+      "efficiency": -0.3488062479598161,
+      "cruise_ld": 7.217736412928119,
+      "baseline_ld": 13.854817384063917
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.02404626622747718,
+      "prop_clearance": 1.2186862664151332,
+      "shaft": 0.0
+     }
+    },
+    {
+     "id": "payload_view",
+     "margin": 1.0,
+     "passed": true,
+     "detail": {
+      "margin": 1.0,
+      "view": "down",
+      "gap_m": 0.0,
+      "tolerance_m": 0.003
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit",
+    "payload_view"
+   ],
+   "body_shift_m": -0.67153752524539,
+   "fin_scale": 1.0,
+   "battery_shift_m": 9.999800155275388e-10,
+   "stack_shift_m": 0.004070253760009669,
+   "shift_outcome": "on_target",
+   "balance": "clamped_in_band",
+   "tier1_body_shift_m": -0.9275112183541963,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": 0.1608966592368439,
+   "incidence_rule": "set",
+   "notes": []
+  },
+  "f01": {
+   "tier": 2,
+   "feasible": false,
+   "violation": 1.3084035767927469,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.3524145428314498,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.40637999759549565,
+      "launch_speed": 0.3524145428314498,
+      "stall_speed_ms": 5.936200024045044,
+      "clmax": 0.8685882921151126
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.6573799637776141,
+     "passed": true,
+     "detail": {
+      "deflection": 0.7956267147377621,
+      "cl": 0.6573799637776141,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": 0.49978369575204956,
+     "passed": true,
+     "detail": {
+      "low": 0.49978369575204956,
+      "high": 0.5001443010447981,
+      "static_margin_min": 0.12496755436280745,
+      "static_margin_max": 0.12497835484328028
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": 2.3198698743800703,
+     "passed": true,
+     "detail": {
+      "cn_beta": 2.3198698743800703,
+      "cl_beta": 6.587914385924269,
+      "cn_beta_per_rad": 0.11599349371900351,
+      "cl_beta_per_rad": -0.3293957192962135
+     }
+    },
+    {
+     "id": "stall_order",
+     "margin": 0.5230274307126183,
+     "passed": true,
+     "detail": {
+      "foremost_first": 0.5569934384713587,
+      "peak_inboard": 0.5230274307126183,
+      "peak_span_frac": 0.3338807985011672
+     }
+    },
+    {
+     "id": "mass",
+     "margin": -0.7443495661188563,
+     "passed": false,
+     "detail": {
+      "closure": -0.7443495661188563,
+      "component_sum_kg": 2.92542554093325,
+      "mtow_kg": 1.6770867478370546
+     }
+    },
+    {
+     "id": "power",
+     "margin": -0.027208688215833988,
+     "passed": false,
+     "detail": {
+      "power": -0.027208688215833988,
+      "thrust_to_weight": 0.9445133388422342,
+      "power_required_w": 134.3720101050491
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -0.08172733096030675,
+     "passed": false,
+     "detail": {
+      "energy": -0.08172733096030675,
+      "electric_power_w": 33.561032483203164,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.1961089028544102,
+     "passed": true,
+     "detail": {
+      "stress": 0.6186472980197708,
+      "deflection": 0.1961089028544102
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": -0.45511799149774995,
+     "passed": false,
+     "detail": {
+      "efficiency": -0.45511799149774995,
+      "cruise_ld": 6.03939257892851,
+      "baseline_ld": 13.854817384063917
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.09126729875729311,
+      "prop_clearance": 0.24523281715507744,
+      "shaft": 0.0
+     }
+    },
+    {
+     "id": "payload_view",
+     "margin": 1.0,
+     "passed": true,
+     "detail": {
+      "margin": 1.0,
+      "view": "down",
+      "gap_m": 0.0,
+      "tolerance_m": 0.003
+     }
+    }
+   ],
+   "passable": true,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit",
+    "payload_view"
+   ],
+   "body_shift_m": -0.17997918478659733,
+   "fin_scale": 1.0,
+   "battery_shift_m": -0.07004953704870825,
+   "stack_shift_m": 0.0,
+   "shift_outcome": "on_target",
+   "balance": "on_target",
+   "tier1_body_shift_m": -0.23467969302870828,
+   "fin_scale_capped": false,
+   "added_fin": false,
+   "incidence_deg": 0.0,
+   "incidence_rule": "skipped: joined or join target",
+   "notes": [
+    "tip-joined surfaces analysed with a 5 % gap at the joined tip (VLM): joint load sharing not modelled"
+   ]
+  },
+  "f02": {
+   "tier": 2,
+   "feasible": false,
+   "violation": 4.051230501669228,
+   "checks": [
+    {
+     "id": "stall",
+     "margin": 0.39826203129386484,
+     "passed": true,
+     "detail": {
+      "stall_speed": 0.4484068620193761,
+      "launch_speed": 0.39826203129386484,
+      "stall_speed_ms": 5.515931379806239,
+      "clmax": 1.0392581693407181
+     }
+    },
+    {
+     "id": "trim",
+     "margin": 0.7041759942952732,
+     "passed": true,
+     "detail": {
+      "deflection": 0.8576899362131231,
+      "cl": 0.7041759942952732,
+      "pitch_control": "surface1"
+     }
+    },
+    {
+     "id": "static",
+     "margin": -0.8000798007022221,
+     "passed": false,
+     "detail": {
+      "low": -0.8000798007022221,
+      "high": 1.7999443735460594,
+      "static_margin_min": -0.07001197010533332,
+      "static_margin_max": -0.06999165603190892
+     }
+    },
+    {
+     "id": "lateral",
+     "margin": -1.024158153683739,
+     "passed": false,
+     "detail": {
+      "cn_beta": -0.8241581536837389,
+      "cl_beta": 8.7556413987598,
+      "cn_beta_at_scale_cap": -1.024158153683739,
+      "cn_beta_per_rad": -0.041207907684186945,
+      "cl_beta_per_rad": -0.43778206993799
+     }
+    },
+    {
+     "id": "stall_order",
+     "margin": -0.04520588290580686,
+     "passed": false,
+     "detail": {
+      "foremost_first": -0.04520588290580686,
+      "peak_inboard": 0.1894550565840874,
+      "peak_span_frac": 0.5673814603911388
+     }
+    },
+    {
+     "id": "mass",
+     "margin": -1.0618299846632355,
+     "passed": false,
+     "detail": {
+      "closure": -1.0618299846632355,
+      "component_sum_kg": 3.4578677435717897,
+      "mtow_kg": 1.6770867478370546
+     }
+    },
+    {
+     "id": "power",
+     "margin": -0.26445070173438023,
+     "passed": false,
+     "detail": {
+      "power": -0.26445070173438023,
+      "thrust_to_weight": 0.9445133388422342,
+      "power_required_w": 165.4062941834155
+     }
+    },
+    {
+     "id": "energy",
+     "margin": -0.27600745214913336,
+     "passed": false,
+     "detail": {
+      "energy": -0.27600745214913336,
+      "electric_power_w": 42.56698354915522,
+      "point": "P2"
+     }
+    },
+    {
+     "id": "structure",
+     "margin": 0.5497280368182774,
+     "passed": true,
+     "detail": {
+      "stress": 0.7413567005957119,
+      "deflection": 0.5497280368182774
+     }
+    },
+    {
+     "id": "efficiency",
+     "margin": -0.5794985258307117,
+     "passed": false,
+     "detail": {
+      "efficiency": -0.5794985258307117,
+      "cruise_ld": 4.660776907476127,
+      "baseline_ld": 13.854817384063917
+     }
+    },
+    {
+     "id": "fit",
+     "margin": 0.0,
+     "passed": true,
+     "detail": {
+      "boxes": 0.0,
+      "spar": 0.07647648874302936,
+      "prop_clearance": 0.7321761142829927,
+      "shaft": 0.0
+     }
+    },
+    {
+     "id": "payload_view",
+     "margin": 1.0,
+     "passed": true,
+     "detail": {
+      "margin": 1.0,
+      "view": "down",
+      "gap_m": 0.0,
+      "tolerance_m": 0.003
+     }
+    }
+   ],
+   "passable": false,
+   "bar": [
+    "static",
+    "trim",
+    "lateral",
+    "stall",
+    "structure",
+    "fit",
+    "payload_view"
+   ],
+   "body_shift_m": -1.7440201383739862,
+   "fin_scale": 3.0,
+   "battery_shift_m": -0.8954237851258566,
+   "stack_shift_m": -8.345124110958126e-13,
+   "shift_outcome": "capped",
+   "balance": "out_of_band",
+   "tier1_body_shift_m": -1.5357787545963562,
+   "fin_scale_capped": true,
+   "added_fin": false,
+   "incidence_deg": 0.739811462457739,
+   "incidence_rule": "set",
+   "notes": []
+  }
+ }
+}

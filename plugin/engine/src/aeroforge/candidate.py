@@ -2,9 +2,11 @@
 
 A failure becomes a result with a reason; it never raises into the search loop (RULES)."""
 
+import ctypes
 import faulthandler
 import sys
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TypeVar
@@ -18,6 +20,7 @@ from aeroforge.constants import constant, number
 from aeroforge.descriptor import DescriptorError, body_top_share, desc
 from aeroforge.finish import LayoutError
 from aeroforge.genome import DecodeError, decode
+from aeroforge.mass import BASIS_BASELINE
 from aeroforge.mission_fit import fit_unit
 from aeroforge.models import Adjust, Brief, Design, Requirements
 from aeroforge.resolve import bomb_cap_of, bounds_of
@@ -93,9 +96,10 @@ def decoded_desc(
 
 
 def _checked(
-    genome: np.ndarray, brief: Brief, req: Requirements, tier: int
+    genome: np.ndarray, brief: Brief, req: Requirements, tier: int, mass_basis: str = BASIS_BASELINE
 ) -> tuple[Candidate, Design | None]:
-    """Candidate and the delivered (prepared) design at the tier."""
+    """Candidate and the delivered (prepared) design at the tier, judged at the baseline MTOW (the
+    search) or at its own component mass (P1: refine and `check --mass-basis own`)."""
     g = tuple(float(v) for v in genome)
     bounds = bounds_of(brief)
     try:
@@ -108,7 +112,7 @@ def _checked(
     if share > cap:  # early reject: no checks are spent on a bomb
         return Candidate(g, x, 0.0, None, None, f"{OVER_CAP} {cap:.2f}", share - cap), None
     try:
-        design, report = evaluate(np.asarray(genome, float), brief, req, tier)
+        design, report = evaluate(np.asarray(genome, float), brief, req, tier, mass_basis)
     except CANDIDATE_ERRORS as exc:
         return Candidate(g, x, 0.0, None, None, f"{type(exc).__name__}: {exc}"), None
     adjust = Adjust(
@@ -122,10 +126,30 @@ def _checked(
     return Candidate(g, x, style, report, adjust, None, fit=fit_unit(brief, design)), design
 
 
+class Abandoned(BaseException):
+    """Raised inside a candidate thread that run_limited gave up on (it ends the thread)."""
+
+
+def _abort(thread: threading.Thread) -> None:
+    """Raise Abandoned in a stuck thread the next time it runs Python code (CPython; a long C call
+    ends first). Not killing it would leave it burning the CPU time the next candidate is
+    measured by."""
+    if thread.ident is not None:
+        ctypes.pythonapi.PyThreadState_SetAsyncExc(
+            ctypes.c_ulong(thread.ident), ctypes.py_object(Abandoned)
+        )
+
+
+POLL_S = 0.25  # how often a waiting worker looks at the CPU clock (a finished task returns at once)
+
+
 def run_limited(work: Callable[[], _T], limit_s: float, on_timeout: Callable[[], _T]) -> _T:
-    """work() in a daemon thread; on_timeout() when it has not finished after limit_s seconds.
-    The stuck thread cannot be killed: it is left running (the worker's other tasks go on, at
-    a lower speed) and its stack goes to stderr."""
+    """work() in a daemon thread; on_timeout() when it has used more than limit_s seconds of
+    process CPU time (P1: CPU time, not wall-clock, so a machine under load drops the same
+    candidates as an idle one) or, as a safety net, candidate_wall_factor x limit_s of wall time.
+    A spawned worker runs one candidate at a time, so its process CPU time is the candidate's.
+    The stuck thread cannot be killed, but it is asked to stop (`_abort`): left burning CPU it
+    would count against the worker's next candidates; its stack goes to stderr."""
     box: list[tuple[bool, _T | BaseException]] = []
 
     def target() -> None:
@@ -134,11 +158,18 @@ def run_limited(work: Callable[[], _T], limit_s: float, on_timeout: Callable[[],
         except BaseException as exc:  # handed to the caller's thread
             box.append((False, exc))
 
+    wall_limit_s = limit_s * number("candidate_wall_factor")
+    cpu0, wall0 = time.process_time(), time.monotonic()
     thread = threading.Thread(target=target, daemon=True)
     thread.start()
-    thread.join(limit_s)
+    while thread.is_alive():
+        thread.join(min(POLL_S, limit_s / 4))
+        if time.process_time() - cpu0 > limit_s or time.monotonic() - wall0 > wall_limit_s:
+            break
+    thread.join(0)
     if not box:
         faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
+        _abort(thread)
         return on_timeout()
     ok, value = box[0]
     if not ok:
@@ -148,7 +179,8 @@ def run_limited(work: Callable[[], _T], limit_s: float, on_timeout: Callable[[],
 
 
 def _timed_out(genome: np.ndarray) -> Candidate:
-    """The candidate of a genome that took over candidate_timeout_s (dropped, reason says so)."""
+    """The candidate of a genome that took over candidate_timeout_s CPU seconds (dropped, with a
+    reason)."""
     limit = number("candidate_timeout_s")
     g = tuple(float(v) for v in genome)
     sys.stderr.write(f"candidate timed out after {limit:g} s, genome {list(g)}\n")
@@ -157,7 +189,7 @@ def _timed_out(genome: np.ndarray) -> Candidate:
 
 def evaluate_candidate(genome: np.ndarray, brief: Brief, req: Requirements, tier: int) -> Candidate:
     """Descriptor of the decoded genome, then the prepared design's checks and style score
-    (a candidate over candidate_timeout_s is dropped with a reason)."""
+    (a candidate over candidate_timeout_s CPU seconds is dropped with a reason)."""
     return run_limited(
         lambda: _checked(genome, brief, req, tier)[0],
         number("candidate_timeout_s"),
@@ -175,11 +207,11 @@ def pool_desc(
 
 
 def verify_candidate(
-    genome: np.ndarray, brief: Brief, req: Requirements
+    genome: np.ndarray, brief: Brief, req: Requirements, mass_basis: str = BASIS_BASELINE
 ) -> tuple[Candidate, Design | None]:
     """Tier-2 candidate and its delivered design (None when evaluation failed or timed out)."""
     return run_limited(
-        lambda: _checked(genome, brief, req, 2),
+        lambda: _checked(genome, brief, req, 2, mass_basis),
         number("candidate_timeout_s"),
         lambda: (_timed_out(genome), None),
     )

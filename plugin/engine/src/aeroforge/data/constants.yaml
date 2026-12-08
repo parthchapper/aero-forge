@@ -136,6 +136,7 @@ surface_centroid_chord_frac: {value: 0.4, unit: "-", source: "assumed chordwise 
 spar_density_kg_m3: {value: 1550, unit: kg/m3, source: "carbon/epoxy tube"}
 spar_modulus_pa: {value: 1.0e+11, unit: Pa, source: "pultruded carbon tube bending modulus (~100 GPa)"}
 spar_allowable_pa: {value: 6.0e+8, unit: Pa, source: "assumed carbon tube allowable bending stress"}
+own_installed_power: {value: as_built, unit: "-", source: "assumed (P1 decision A, unattended): own-mass checks use the installed power of the design as built (motor sized by mass.py at the baseline MTOW); scaled = 150 W per kg of its own mass, which gave a heavier design more power and raised its power margin on the P1 pick"}
 installed_power_w_per_kg: {value: 150, unit: W/kg, source: "assumed motor shaft power per kg MTOW (small electric UAV 100-250)"}
 motor_specific_power_w_per_kg: {value: 3000, unit: W/kg, source: "outrunner 3-5 kW/kg"}
 esc_specific_power_w_per_kg: {value: 15000, unit: W/kg, source: "assumed ESC ~40 g per 600 W"}
@@ -230,7 +231,8 @@ knob_accept_other_failures_max: {r0: 2, r1: 12, unit: count, source: "user, nove
 knob_rank_novelty_weight: {r0: 0.2, r1: 1.0, a0: 0.2, a1: 1.0, unit: "-", source: "user, novelty plan step 7: weight on novelty vs style in the finalist ranking (read by step 8)"}
 search_winners: {value: 3, unit: count, source: "SPEC §9: first 3 passing tier 2 are built"}
 search_workers: {value: 16, unit: count, source: "worker processes (probe on this 22-thread host: 16 -> 4.4 /s, 22 -> 4.0 /s, 11 -> 3.9 /s)"}
-candidate_timeout_s: {value: 120.0, unit: s, source: "U3 audit ASSUMED: wall-clock limit of one candidate (decode, checks) in a search worker; a decode takes 1-10 s, a tier-2 check under 60 s; a candidate over the limit is dropped with a reason"}
+candidate_timeout_s: {value: 120.0, unit: s, source: "U3 audit ASSUMED, P1: process CPU-time limit of one candidate (decode, checks) in a search worker (was wall-clock: results varied under load); a decode takes 1-10 s, a tier-2 check under 60 s; a candidate over the limit is dropped with a reason"}
+candidate_wall_factor: {value: 3.0, unit: "-", source: "assumed (P1): wall-clock safety limit of one candidate = this x candidate_timeout_s (catches a stuck, non-computing candidate)"}
 # step 5: internals (SPEC §10) and deliverables (SPEC §11)
 joiner_length_m: {value: 0.08, unit: m, source: "assumed spar joiner rod length (40 mm each side of the joint)"}
 hinge_marker_d_m: {value: 0.002, unit: m, source: "assumed hinge-line marker rod diameter (capped to hinge_fill_frac of the local thickness)"}

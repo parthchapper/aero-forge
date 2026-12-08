@@ -199,8 +199,14 @@ def stall_order(d: Design, p: Panels, t: Trim, f: Flight, alpha_deg: np.ndarray)
     )
 
 
-def tier2(d: Design, req: Requirements, cgs_m: tuple[np.ndarray, np.ndarray]) -> AeroResult:
-    """Tier-2 (VLM) evaluation with the stall order at P1 for both CGs."""
+def tier2(
+    d: Design,
+    req: Requirements,
+    cgs_m: tuple[np.ndarray, np.ndarray],
+    weight_kg: float | None = None,
+) -> AeroResult:
+    """Tier-2 (VLM) evaluation with the stall order at P1 for both CGs (at weight_kg: own-mass
+    basis, else the baseline MTOW)."""
     kept: list[Panels] = []
 
     def sampler(
@@ -210,7 +216,7 @@ def tier2(d: Design, req: Requirements, cgs_m: tuple[np.ndarray, np.ndarray]) ->
         kept.append(panels)
         return samples
 
-    result = evaluate(d, req, cgs_m, sampler, 2)
+    result = evaluate(d, req, cgs_m, sampler, 2, weight_kg)
     alpha = np.array(numbers("aero_alpha_deg"))
     orders = tuple(
         stall_order(d, kept[0], t, result.flight, alpha)

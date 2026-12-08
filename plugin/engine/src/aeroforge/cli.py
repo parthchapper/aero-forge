@@ -18,6 +18,7 @@ from aeroforge.controls_cli import add_controls_parser
 from aeroforge.derive import InfeasibleError
 from aeroforge.errors import GeometryError, InputError, MeshError
 from aeroforge.facet_ends import FacetError
+from aeroforge.mass import BASIS_BASELINE, MASS_BASES
 from aeroforge.migrate import migrate_history, migrate_marks
 from aeroforge.paths import DEFAULT_HISTORY, HOME_DIR
 from aeroforge.plain import explain
@@ -72,19 +73,34 @@ def _parser() -> argparse.ArgumentParser:
     validate.add_argument("brief", type=Path)
     add_controls_parser(sub)
     add_plan_parser(sub)
+    _physics_parsers(sub)
+    _search_parsers(sub)
+    _deliver_parsers(sub)
+    return parser
+
+
+def _physics_parsers(sub: argparse._SubParsersAction) -> None:
+    """derive and check sub-commands (P1: check takes a design dir and --mass-basis)."""
     derive = sub.add_parser("derive", help="brief.yaml -> requirements.json")
     derive.add_argument("brief", type=Path)
     derive.add_argument(
         "--out", type=Path, default=None, help="default: requirements.json beside it"
     )
     check = sub.add_parser(
-        "check", help="design.yaml (+ brief.yaml, requirements.json) -> check.json"
+        "check",
+        help="design.yaml (+ brief.yaml, requirements.json) or a design dir -> check.json",
     )
     check.add_argument("design", type=Path)
     check.add_argument("--tier", type=int, choices=(1, 2), default=2, help="aero fidelity tier")
-    _search_parsers(sub)
-    _deliver_parsers(sub)
-    return parser
+    check.add_argument(
+        "--mass-basis",
+        choices=MASS_BASES,
+        default=BASIS_BASELINE,
+        help="judge at the derived MTOW (baseline) or the design's own component mass (own)",
+    )
+    check.add_argument(
+        "--finalist", default=None, help="design dir: the finalist to check (default: the pick)"
+    )
 
 
 def _deliver_parsers(sub: argparse._SubParsersAction) -> None:
@@ -141,7 +157,7 @@ def _run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
     if args.cmd == "check":
         from aeroforge.physics_cli import check_cmd
 
-        return check_cmd(args.design, args.tier)
+        return check_cmd(args.design, args.tier, args.mass_basis, args.finalist)
     if args.cmd in ("search", "verify", "demo"):
         return _search_run(args)
     if args.cmd in ("build", "render", "report"):

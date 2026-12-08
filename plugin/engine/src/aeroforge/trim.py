@@ -160,11 +160,17 @@ def _point(points: tuple[FlightPoint, ...], pid: str) -> FlightPoint:
 
 
 def evaluate(
-    d: Design, req: Requirements, cgs_m: tuple[np.ndarray, np.ndarray], sampler: SampleFn, tier: int
+    d: Design,
+    req: Requirements,
+    cgs_m: tuple[np.ndarray, np.ndarray],
+    sampler: SampleFn,
+    tier: int,
+    weight_kg: float | None = None,
 ) -> AeroResult:
-    """Trim every flight point at both CGs with the given sampler."""
+    """Trim every flight point at both CGs with the given sampler, at the baseline MTOW or at
+    weight_kg (own-mass basis)."""
     points = flight_points(req)
-    f = flight_state(d, req)
+    f = flight_state(d, req, weight_kg)
     speeds = point_speeds(req)
     cruise = _point(points, CRUISE_POINT)
     sm = sampler(d, req, speeds, cruise.speed_ms, cgs_m[1])
@@ -201,9 +207,14 @@ def evaluate(
     )
 
 
-def tier1(d: Design, req: Requirements, cgs_m: tuple[np.ndarray, np.ndarray]) -> AeroResult:
+def tier1(
+    d: Design,
+    req: Requirements,
+    cgs_m: tuple[np.ndarray, np.ndarray],
+    weight_kg: float | None = None,
+) -> AeroResult:
     """Tier-1 (AeroBuildup) evaluation."""
-    return evaluate(d, req, cgs_m, buildup_samples, 1)
+    return evaluate(d, req, cgs_m, buildup_samples, 1, weight_kg)
 
 
 def cruise_ld(aero: AeroResult) -> float:
