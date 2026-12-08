@@ -31,7 +31,7 @@ from aeroforge.report import _check_rows
 FIXTURES = Path(__file__).parent / "fixtures"
 P1_REF = FIXTURES / "p1_ref"
 P1_BRIEF = FIXTURES / "missions" / "p1_coastline.yaml"
-GOLDEN = P1_REF / "golden_main_baseline.json"  # written by the 1.0.0 code (commit bbf39f1)
+GOLDEN = P1_REF / "golden_main_baseline.json"  # 1.0.0 (bbf39f1), refrozen in P2 (user-approved)
 TOL = 1e-9
 
 
