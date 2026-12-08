@@ -48,7 +48,20 @@ checks use the **installed power as built** (motor sized by mass.py at the basel
 scaled value is reported beside it. `constants.yaml` `own_installed_power: as_built | scaled`
 holds the choice.
 
+**Audit (2026-12-08, Fix/p1_audit.md).** No Critical or High findings. Fixed 5 Medium: one home for
+the mass-basis names and validator (A5), `check_cmd` and `_parser` back under 50 lines (A2, A3),
+an own check of a design.yaml no longer overwrites check.json (A4), baseline guard widened to
+every reference at tier 1 plus tier-2 cases from the 1.0 code (A1).
+
 ## Known issues (found in P1 setup)
+- P1 audit A6: `test_p1_determinism.py` would also pass under the old wall-clock limit (no
+  candidate nears 120 s at budget 60); the mechanism is covered by
+  `test_a_candidate_is_not_dropped_because_the_machine_is_busy`.
+- P1 audit A7: `_abort` stops a timed-out candidate thread with an async exception, which can land
+  inside library code holding module state. Only on timeouts; watch in P3 refine.
+- P1 audit A8: the CPU-time limit counts every thread of the worker; BLAS is pinned to 1 thread,
+  other native pools (OpenMP) are not.
+- P1 audit A9: checks.py is at 396 of 400 lines; split it before P2 adds to it.
 - `tests/test_release_u9.py` has 5 smoke failures on this bundle (`test_all_manifests_carry_the_same_version`,
   `test_descriptions_name_the_1_0_features`, `test_a_version_mismatch_plans_a_reinstall_without_changing_anything`,
   `test_matching_versions_plan_no_action`, `test_check_flag_is_a_dry_run`): they read

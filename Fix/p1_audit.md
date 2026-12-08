@@ -36,3 +36,21 @@ designs/p1_ref, and an independent re-run of the 1.0 code from bbf39f1 for the b
 | A9 | checks.py | Low | 400 lines exactly: at the limit. | The next added line breaks the rule. | None now; P2 should split before adding. |
 
 Verdict before fixes: no Critical or High findings. The own-mass numbers at the gate reproduce exactly.
+
+## Independent check of the baseline values
+
+The bbf39f1 code and the p1-wip code (9c077d2) were run side by side in the same venv on every
+reference genome at tier 1 (44), three references at tier 2 and the P1 finalists f00-f02 at tier 2:
+the two JSON outputs are **byte-identical**. The old 4-reference golden is a subset of the new one
+and matched it exactly.
+
+## Fixes (phase 2)
+
+| ID | Status | Commit |
+|---|---|---|
+| A5 | fixed: `mass.py` holds BASIS_BASELINE, BASIS_OWN, MASS_BASES and `require_mass_basis`; unknown basis is ValueError everywhere (SpecError at the CLI). Also removes the clash between `aero.BASELINE` ("baseline") and `reference.BASELINE` ("conventional") | faf66fd |
+| A3 | fixed: `_parser` 65 -> 46 lines | c5391f6 |
+| A2 | fixed: `check_cmd` 53 -> 43 lines | f05e8d8 |
+| A4 | fixed: own check of a design.yaml writes check_own.json; test added | f05e8d8, 54a93d8 |
+| A1 | fixed: golden_main_baseline.json (bbf39f1 code) covers 44 tier-1, 3 tier-2 references and P1 f00-f02 at tier 2; tier-1 part in the standard tier, tier-2 part slow | 54a93d8 |
+| A6-A9 | Low: logged as Known issues in the CHANGELOG | |
