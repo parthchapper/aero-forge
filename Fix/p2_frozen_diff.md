@@ -9,6 +9,33 @@
 - Passable at baseline (search bar): 41 -> 45 of 65.
 - Search-stage spar tubes below change only through re-balancing (fin scale, shift) after the mass change; catalogue sizing runs on finalists only (P2 decision 3A).
 
+## Derived requirements (derive sizes the baseline MTOW from the mass model)
+
+| brief | value | old | new | change |
+|---|---|---|---|---|
+| sample | mtow_kg | 3.1938 | 1.6727 | -47.6% |
+| sample | battery_wh | 70.700 | 40.660 | -42.5% |
+| sample | lifting_area_min_m2 | 0.5669 | 0.3030 | -46.6% |
+| sample | ref_length_m | 1.2047 | 0.8807 | -26.9% |
+| sample | baseline_cruise_ld_tier1 | 14.606 | 11.875 | -18.7% |
+| sample | baseline_cruise_ld_tier2 | 15.262 | 12.298 | -19.4% |
+| P1 coastline (fresh derive; fixture kept) | mtow_kg | 1.677 | 0.925 | -44.8% |
+| P1 coastline (fresh derive; fixture kept) | battery_wh | 28.89 | 17.38 | -39.8% |
+| P1 coastline (fresh derive; fixture kept) | lifting_area_min_m2 | 0.304 | 0.172 | -43.4% |
+
+The tables below judge every design against the *frozen* requirements (golden req, committed
+P1 and winners requirements), so they isolate the mass-model change. A new search on either brief
+would size smaller aircraft than the committed fixtures.
+
+## Frozen tests that move (standard tier on p2-wip: 674 passed, 9 failed, 6 of them the known bundle failures)
+
+| test | frozen file | cause |
+|---|---|---|
+| test_baseline_0_3::test_derive_on_the_sample_brief_reproduces_the_0_3_requirements | baseline_0.3/requirements_sample.json | derived requirements above |
+| test_baseline_step10::test_derive_on_the_sample_brief_reproduces_the_frozen_requirements | baseline_pre_step10/requirements_sample.json | derived requirements above |
+| test_p1_own_mass::test_baseline_values_equal_what_the_1_0_code_gave_for_every_reference_at_tier_1 | p1_ref/golden_main_baseline.json (tier1) | check margins below |
+| test_p1_own_mass::test_baseline_values_equal_what_the_1_0_code_gave_at_tier_2 (slow, same file) | p1_ref/golden_main_baseline.json (tier2, p1_tier2) | check margins below |
+
 ## Search-stage spar tube [mm] (re-balance after the mass change)
 
 | group | design | part | old | new | change |
