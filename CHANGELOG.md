@@ -7,7 +7,10 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branch p1-wip)
 
-### P1: Own-mass check mode (built; awaiting user gate)
+### P1: Own-mass check mode (user gate passed 2026-12-08)
+
+user, P1: gate accepted. The own-mass numbers on f00 (designs/p1_ref) are believable, and the
+as-built installed power for own-mass checks (deviation below) is approved.
 
 **Decision A taken unattended: A1** (the recommended option). A `mass_basis` switch,
 "baseline" | "own". The search stays on "baseline" (fast, results unchanged); refine and verify
