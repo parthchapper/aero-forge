@@ -128,13 +128,19 @@ def installed_power_w(req: Requirements, mass_kg: float | None = None) -> float:
     return number("installed_power_w_per_kg") * (req.mtow_kg if mass_kg is None else mass_kg)
 
 
+def drive_masses_kg(d: Design, req: Requirements) -> tuple[float, float]:
+    """(motor, ESC) mass [kg] of one motor instance, sized by the installed power at the baseline
+    MTOW shared over every motor instance."""
+    per_motor = installed_power_w(req) / sum(_instances(p.mirrored) for p in d.propulsors)
+    return (
+        per_motor / number("motor_specific_power_w_per_kg"),
+        per_motor / number("esc_specific_power_w_per_kg"),
+    )
+
+
 def _propulsion_items(d: Design, req: Requirements) -> list[MassItem]:
     """Motor + ESC at each attach point, propeller at each hub."""
-    count = sum(_instances(p.mirrored) for p in d.propulsors)
-    per_motor = installed_power_w(req) / count
-    drive = per_motor / number("motor_specific_power_w_per_kg") + per_motor / number(
-        "esc_specific_power_w_per_kg"
-    )
+    drive = sum(drive_masses_kg(d, req))
     items = []
     for p in d.propulsors:
         n = _instances(p.mirrored)

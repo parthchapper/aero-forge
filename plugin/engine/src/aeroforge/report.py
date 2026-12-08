@@ -9,6 +9,7 @@ from aeroforge.constants import constant, load_table
 from aeroforge.edge_report import edge_rows
 from aeroforge.fit_report import fit_rows
 from aeroforge.flyable import looks_only_banner
+from aeroforge.mass_report import mass_breakdown_rows
 from aeroforge.models import Brief, Design, Requirements
 
 ASSUMED_TABLES = ("constants", "checks")
@@ -206,6 +207,9 @@ def report_md(
         "",
         "## Checks (brief vs achieved)",
         *_check_rows(report),
+        "",
+        "## Mass breakdown (own mass by part)",
+        *mass_breakdown_rows(design, req, b.payload_mass_kg),
         "",
         "## Balance and adjustments",
         f"- body shift {report.body_shift_m:+.4f} m ({report.shift_outcome}), battery shift"
