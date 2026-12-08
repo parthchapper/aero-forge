@@ -382,7 +382,18 @@ def prepared_aero(
     balance in `prepare` stays on the baseline: the design is the same under both bases."""
     items = mass_items(p.design, req, payload_mass_kg)
     cgs = cg_range(items)
-    weight_kg = own_weight_kg(items, mass_basis)
+    return items, aero_at(p, req, cgs, tier, own_weight_kg(items, mass_basis))
+
+
+def aero_at(
+    p: Prepared,
+    req: Requirements,
+    cgs: tuple[np.ndarray, np.ndarray],
+    tier: int,
+    weight_kg: float | None,
+) -> AeroResult:
+    """Aero of a prepared design over the CG range at weight_kg (None: the baseline MTOW); tier 1
+    re-uses its samples (mass never changes the aerodynamic samples)."""
     if tier == 1:
-        return items, evaluate(p.design, req, cgs, lambda *_: p.samples, 1, weight_kg)
-    return items, tier2(p.design, req, cgs, weight_kg)
+        return evaluate(p.design, req, cgs, lambda *_: p.samples, 1, weight_kg)
+    return tier2(p.design, req, cgs, weight_kg)

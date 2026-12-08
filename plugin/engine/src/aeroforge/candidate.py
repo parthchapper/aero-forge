@@ -96,7 +96,12 @@ def decoded_desc(
 
 
 def _checked(
-    genome: np.ndarray, brief: Brief, req: Requirements, tier: int, mass_basis: str = BASIS_BASELINE
+    genome: np.ndarray,
+    brief: Brief,
+    req: Requirements,
+    tier: int,
+    mass_basis: str = BASIS_BASELINE,
+    size_spars: bool = False,
 ) -> tuple[Candidate, Design | None]:
     """Candidate and the delivered (prepared) design at the tier, judged at the baseline MTOW (the
     search) or at its own component mass (P1: refine and `check --mass-basis own`)."""
@@ -112,7 +117,9 @@ def _checked(
     if share > cap:  # early reject: no checks are spent on a bomb
         return Candidate(g, x, 0.0, None, None, f"{OVER_CAP} {cap:.2f}", share - cap), None
     try:
-        design, report = evaluate(np.asarray(genome, float), brief, req, tier, mass_basis)
+        design, report = evaluate(
+            np.asarray(genome, float), brief, req, tier, mass_basis, size_spars
+        )
     except CANDIDATE_ERRORS as exc:
         return Candidate(g, x, 0.0, None, None, f"{type(exc).__name__}: {exc}"), None
     adjust = Adjust(
@@ -209,9 +216,10 @@ def pool_desc(
 def verify_candidate(
     genome: np.ndarray, brief: Brief, req: Requirements, mass_basis: str = BASIS_BASELINE
 ) -> tuple[Candidate, Design | None]:
-    """Tier-2 candidate and its delivered design (None when evaluation failed or timed out)."""
+    """Tier-2 candidate and its delivered design, spars sized to their trimmed load (P2); None
+    when evaluation failed or timed out."""
     return run_limited(
-        lambda: _checked(genome, brief, req, 2, mass_basis),
+        lambda: _checked(genome, brief, req, 2, mass_basis, size_spars=True),
         number("candidate_timeout_s"),
         lambda: (_timed_out(genome), None),
     )

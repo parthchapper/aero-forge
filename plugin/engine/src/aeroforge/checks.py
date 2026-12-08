@@ -24,11 +24,11 @@ from aeroforge.models import Brief, Design, Frozen, Requirements
 from aeroforge.own_mass import basis_note, tag_basis
 from aeroforge.prepare import prepare, prepare_tier2, prepared_aero
 from aeroforge.resolve import bounds_of
+from aeroforge.spar_sizing import STRUCTURE_POINTS, sized_prepared, spar_margins
 from aeroforge.style import wing_surfaces
 from aeroforge.tier2 import tier2
 from aeroforge.trim import AeroResult, cruise_ld, tier1
 
-STRUCTURE_POINTS = ("P5", "P6")
 UNTRIMMABLE_MARGIN = -1.0  # pitch control present but the trim system is singular
 
 
@@ -247,23 +247,15 @@ def check_energy(x: Inputs) -> CheckResult:
 
 
 def check_structure(x: Inputs) -> CheckResult:
-    """At P5, P6: spar root stress x 1.5 <= allowable, tip deflection <= 10 % of spar length."""
-    allow, e_mod = number("spar_allowable_pa"), number("spar_modulus_pa")
-    sf, defl_frac = (
-        number("structure_safety_factor", "checks"),
-        number("tip_deflection_max_frac", "checks"),
-    )
+    """At P5, P6: spar root stress x 1.5 <= allowable, tip deflection <= 10 % of spar length
+    (the beam model of spar_sizing, on the trimmed lift)."""
     index = {s.name: i for i, s in enumerate(x.design.surfaces)}
     stress_m, defl_m = np.inf, np.inf
     for t in (t for t in x.aero.trims if t.point in STRUCTURE_POINTS):
         for s in wing_surfaces(x.design):
             side = abs(t.surface_lift_n[index[s.name]]) / (2 if s.mirrored else 1)
-            span = spar_length_m(s)
-            inertia = np.pi * (s.spar.od_m**4 - s.spar.id_m**4) / 64
-            stress = side * 4 * span / (3 * np.pi) * (s.spar.od_m / 2) / inertia
-            tip = side * span**3 / (8 * e_mod * inertia)
-            stress_m = min(stress_m, (allow - sf * stress) / allow)
-            defl_m = min(defl_m, (defl_frac * span - tip) / (defl_frac * span))
+            stress, defl = spar_margins(side, spar_length_m(s), s.spar.od_m, s.spar.id_m)
+            stress_m, defl_m = min(stress_m, stress), min(defl_m, defl)
     return _result("structure", {"stress": float(stress_m), "deflection": float(defl_m)}, {})
 
 
@@ -367,16 +359,20 @@ def evaluate(
     req: Requirements,
     tier: int,
     mass_basis: str = BASIS_BASELINE,
+    size_spars: bool = False,
 ) -> tuple[Design, CheckReport]:
     """Prepare the genome at tier 1 (and re-balance on the tier-2 neutral point for tier 2), then
     check the delivered design; the report carries the adjustments that rebuild it. The search
-    uses mass_basis "baseline"; `check --mass-basis own` and refine judge at the own mass (P1)."""
+    uses mass_basis "baseline"; `check --mass-basis own` and refine judge at the own mass (P1).
+    size_spars (P2: verify and check, never the search) resizes every spar to its trimmed load."""
     require_mass_basis(mass_basis)  # ValueError before any work
     payload, bounds = brief.payload_mass_kg, bounds_of(brief)
     p = prepare(genome, req, payload, bounds)
     first = p.adjust.body_shift_m
     if tier == 2:
         p = prepare_tier2(genome, req, payload, bounds)
+    if size_spars:
+        p = sized_prepared(p, req, payload, tier)
     items, aero = prepared_aero(p, req, payload, tier, mass_basis)
     report = _report(p.design, brief, req, items, aero, p.fin_capped, mass_basis)
     return p.design, report.model_copy(

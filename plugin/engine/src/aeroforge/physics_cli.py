@@ -181,7 +181,7 @@ def check_cmd(
     req = _requirements(folder / REQUIREMENTS_FILE)
     genome, fid = _check_genome(spec_path, finalist, req, b)
     try:
-        _, report = evaluate(genome, b, req, tier, mass_basis)
+        _, report = evaluate(genome, b, req, tier, mass_basis, size_spars=True)
     except AeroError as exc:
         return {
             "cmd": "check",
