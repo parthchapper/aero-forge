@@ -18,6 +18,12 @@ from pathlib import Path
 import numpy as np
 from threadpoolctl import threadpool_limits
 
+from aeroforge.acceptance import (
+    accept_other_failures_max,
+    accepted,
+    feasible_first,
+    payload_randomness,
+)
 from aeroforge.areas import areas
 from aeroforge.bounds import Bounds
 from aeroforge.brief import effective_randomness, load_brief
@@ -28,7 +34,7 @@ from aeroforge.candidate import (
     pool_desc,
     verify_candidate,
 )
-from aeroforge.constants import knob, number
+from aeroforge.constants import number
 from aeroforge.descriptor import DESC_SIZE, DESC_VERSION, median_nearest, novelty
 from aeroforge.filters import References
 from aeroforge.funnel import search_funnel
@@ -45,7 +51,6 @@ from aeroforge.physics_cli import (
 )
 from aeroforge.project import project
 from aeroforge.reference import reference_genome, reference_names
-from aeroforge.refine_search import REPAIRED_STATUSES
 from aeroforge.refined import REFINED_BASIS, finalist_inputs, read_refined
 from aeroforge.resolve import ResolvedControls, controls_payload, resolve_controls
 from aeroforge.search import BatchFn, Run, Scored, SearchResult, search
@@ -317,25 +322,6 @@ def _verified_row(
     }
 
 
-def accept_other_failures_max(r: float) -> int:
-    """Most failed checks outside the bar a finalist may carry at tier 2: 2 at r = 0, every check
-    at r = 1 (user, novelty plan step 8; was a fixed 2 sorted by failure count)."""
-    return int(knob("knob_accept_other_failures_max", r))
-
-
-def payload_randomness(payload: dict, source: Path) -> float:
-    """Search randomness recorded in finalists.json (searches before step 7 lack it)."""
-    if "randomness" not in payload:
-        raise SpecError(f"{source}: no randomness recorded (written before step 7; search again)")
-    return float(payload["randomness"])
-
-
-def accepted(rows: list[dict], max_other: int, limit: int) -> list[str]:
-    """Passable rows with at most max_other failed checks, in finalist (score) order."""
-    ok = [r for r in rows if r["passable"] and len(r["failed"]) <= max_other]
-    return [r["id"] for r in ok][:limit]
-
-
 def _verify_one(
     genome: np.ndarray, req: Requirements, brief: Brief, mass_basis: str
 ) -> tuple[Candidate, Design | None]:
@@ -392,15 +378,6 @@ def run_verify(
     }
     write_json(folder / VERIFIED_FILE, payload)
     return payload, out
-
-
-def feasible_first(order: list[str], rows: list[dict], by_feasible: bool = True) -> list[str]:
-    """`order` with the repaired finalists (P3: every required check passes) first, then (when
-    by_feasible) the ones that pass every check, each stable: the ones to deliver. Without a
-    refine every finalist counts as not repaired, so only the feasible ones move up."""
-    ok = {r["id"] for r in rows if r["feasible"] and by_feasible}
-    fixed = {r["id"] for r in rows if r.get("refine") in REPAIRED_STATUSES}
-    return sorted(order, key=lambda i: (i not in fixed, i not in ok))
 
 
 def verify_cmd(folder: Path, history: Path, workers: int) -> Summary:
