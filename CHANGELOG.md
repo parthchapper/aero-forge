@@ -19,9 +19,10 @@ tier 1 starts tier 2, not only a CANNOT REPAIR one; (3) "spar size" is the P2 au
 cruise-speed range is 0.8-1.2 x the brief's speed, never below the P1/P2 speed floor
 (`refine_cruise_speed_frac`, assumed), battery 0.6-4.0 x (`refine_battery_frac`, assumed);
 (5) efficiency is reported but not required, because every finalist fails it before and after.
-User rulings at the gate (2026-12-09): the per-finalist time budget I first added was removed so
-the heavy finalists can use their whole decode cap, and the LOOKS-ONLY banner follows the plan
-(see Deviations).
+User rulings at the gate (2026-12-09): (a) the LOOKS-ONLY banner follows the plan (see
+Deviations); (b) the per-finalist time budget I first added was removed so the heavy finalists
+could use their whole decode cap (refine then took 19.4 min, over the 15 min limit), and, once
+the user saw that, restored: "do recommended" = **approved deviation: `refine_time_budget_s`**.
 
 - **`refine D`** (`refine_cli.py`, `refine_search.py`, `refine_space.py`, `refine_report.py`,
   `refined.py`) writes `refined.json` and `refined.md`; `finalists.json` is never edited. A
@@ -40,11 +41,16 @@ the heavy finalists can use their whole decode cap, and the LOOKS-ONLY banner fo
   is the 1.0/P2 verify (baseline mass), byte for byte.
 - **Assumed constants** (`constants.yaml`, all `# assumed`): `refine_max_decodes` 30,
   `refine_shape_decodes` 20, `refine_eval_timeout_s` 40 (CPU time of one evaluation),
-  `refine_patience` 12, step sizes, distance weight 0.25, and the lever ranges above. (A
-  `refine_time_budget_s` was added and removed again at the gate.)
+  `refine_time_budget_s` 420 (wall time of one finalist's search after its first assessment,
+  checked between evaluations, so a finalist may overrun by one evaluation; approved by the user),
+  `refine_patience` 12, step sizes, distance weight 0.25, and the lever ranges above.
 - `verify_candidate` takes an optional `limit_s`.
 
 **Deviations (need user review).**
+- `refine_time_budget_s` (approved by the user): a finalist's result at the budget depends on
+  machine speed (refined.json is otherwise byte-deterministic). The heavy finalists (f02, f05,
+  f09) stop at the budget; if tier 1 used it up, the shape stage is not tried. They are marked
+  `time_limited` with a note.
 - Tail incidence +-2 deg is not swept: the genome has no tail-incidence gene (trim sets it).
 - The decode cap excludes the first assessment of a finalist.
 - LOOKS-ONLY banner: U8 is per design and efficiency fails on every refined finalist. By the
