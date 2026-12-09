@@ -5,7 +5,61 @@ This bundle had no CHANGELOG.md, CLAUDE.md, RULES.md, setup_env.py-built venv, `
 manifests. This file was created in P1 setup (2026-12-07). "Known issues" and "Deviations" from
 the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded below.
 
-## Unreleased (1.1 work, branches p1-wip, p2-wip)
+## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
+
+### P3: Refine stage (built on p3-wip; user gate pending)
+
+**Taken unattended.** P3 lists no Decision, so these interpretations were chosen as the
+recommended reading and each needs the user's review: (1) the objective ranks any passing point
+above every failing one and ranks failing points by their total shortfall, not by the plan's
+"maximise the minimum margin" (a min-margin objective stalled when one check could not be fixed,
+and the `fit` margin is exactly 0.0, so margin targets never fire); (2) any failure left after
+tier 1 starts tier 2, not only a CANNOT REPAIR one; (3) "spar size" is the P2 automatic sizing
+(it is re-run at every evaluation) and "box position" is the `box_layout` choice gene; (4) the
+cruise-speed range is 0.8-1.2 x the brief's speed, never below the P1/P2 speed floor
+(`refine_cruise_speed_frac`, assumed), battery 0.6-4.0 x (`refine_battery_frac`, assumed);
+(5) efficiency is reported but not required, because every finalist fails it before and after.
+
+- **`refine D`** (`refine_cli.py`, `refine_search.py`, `refine_space.py`, `refine_report.py`,
+  `refined.py`) writes `refined.json` and `refined.md`; `finalists.json` is never edited. A
+  finalist is assessed at own mass (tier 2, spars sized). If mass, power, energy, stall,
+  stall_order, static or trim fails, a coordinate search runs over battery Wh, cruise speed, wing
+  area, aspect ratio and box layout (30 decodes), then, if something still fails, over those plus
+  sweep +-5 deg, twist +-3 deg and tail volume x0.8-1.3 (20 more decodes). Layout, body style,
+  coarseness and airfoil facets are never touched (tested by equality on the real engine).
+  Statuses: ALREADY PASSES, REPAIRED, REPAIRED (LOOK ADJUSTED), PARTIAL, CANNOT REPAIR with its
+  blocking check. A CANNOT REPAIR finalist keeps its original genome and requirements (the best
+  point tried is only listed under `best_tried`).
+- **verify, check, build, report** read `refined.json`: a refined finalist is judged at its own
+  genome and requirements (battery and cruise speed are requirement values) at own mass; repaired
+  finalists rank first, then the existing order. A `refined.json` made from other finalists than
+  `finalists.json` now holds is an error ("run refine again"). Without `refined.json`, `verify`
+  is the 1.0/P2 verify (baseline mass), byte for byte.
+- **Assumed constants** (`constants.yaml`, all `# assumed`): `refine_max_decodes` 30,
+  `refine_shape_decodes` 20, `refine_eval_timeout_s` 40 (CPU time of one evaluation),
+  `refine_time_budget_s` 420 (wall time of one finalist's whole search), `refine_patience` 12,
+  step sizes, distance weight 0.25, and the lever ranges above.
+- `verify_candidate` takes an optional `limit_s`.
+
+**Deviations (need user review).**
+- Tail incidence +-2 deg is not swept: the genome has no tail-incidence gene (trim sets it).
+- The decode cap excludes the first assessment of a finalist.
+- `refine_time_budget_s` makes a heavy finalist's result depend on machine speed (refined.json
+  is otherwise byte-deterministic). Without it the three heaviest finalists (f02, f05, f09) took
+  12 to 20 minutes each at 20 s or more per evaluation, over the 15 min gate.
+- The LOOKS-ONLY banner (U8) is per design: efficiency fails on every refined finalist, so a
+  REPAIRED pick still carries "LOOKS-ONLY - NOT FLYABLE: efficiency" in report.md and
+  viewer.html. The plan says the banner appears only when no finalist is REPAIRED. Not changed:
+  needs the user's ruling (see gate report).
+
+**Gate run** (p1_ref finalists, idle machine, 4 workers, 2026-12-09): refine **7 of 10 REPAIRED,
+0 LOOK ADJUSTED**, wall time 814 s (13.6 min, limit 15). CANNOT REPAIR: f02 (power; also fails
+energy and lateral at best), f05 (power), f09 (static); all three stopped at the time budget
+before tier 2 could finish, so they might repair with more time. Repairs: battery 28.9 -> 78 Wh
+on all 7; f01, f03 and f07 also cut wing area (x0.65, x0.5, x0.79) and cruise speed x0.9. verify
+afterwards: all 7 REPAIRED finalists pass every required check; only efficiency fails (as before).
+Look: f00 (the pick) is visually the same airframe; f01 and f03 keep the layout but visibly
+smaller wings. Viewer and comparison image: /mnt/project-files/p3/.
 
 ### P2: Mass model consistency (user gate passed 2026-12-08)
 
