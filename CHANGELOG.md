@@ -40,9 +40,8 @@ the heavy finalists can use their whole decode cap, and the LOOKS-ONLY banner fo
   is the 1.0/P2 verify (baseline mass), byte for byte.
 - **Assumed constants** (`constants.yaml`, all `# assumed`): `refine_max_decodes` 30,
   `refine_shape_decodes` 20, `refine_eval_timeout_s` 40 (CPU time of one evaluation),
-  `refine_time_budget_s` 420 (wall time of one finalist's whole search), `refine_patience` 12,
-  step sizes, distance weight 0.25, and the lever ranges above. (`refine_time_budget_s` was added
-  and removed again at the gate.)
+  `refine_patience` 12, step sizes, distance weight 0.25, and the lever ranges above. (A
+  `refine_time_budget_s` was added and removed again at the gate.)
 - `verify_candidate` takes an optional `limit_s`.
 
 **Deviations (need user review).**
