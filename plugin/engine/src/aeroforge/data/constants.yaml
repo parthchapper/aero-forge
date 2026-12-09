@@ -367,8 +367,8 @@ tunnel_core_chord_frac: {value: 0.05, unit: "-", source: "assumed (P4, plan2 exa
 tunnel_grid_cells: {value: [24, 16, 10], unit: count, source: "assumed (P4): coarse velocity-field grid points along x, y and z"}
 tunnel_grid_pad: {value: 0.3, unit: "-", source: "assumed (P4): the velocity grid reaches this share of the airplane's extent beyond its bounding box (x: length, y: span, z: span)"}
 tunnel_flat_body_ratio: {value: 2.0, unit: "-", source: "assumed (P4): a smooth body at least this much wider than tall counts as a lifting body (blended into the wings in the tunnel); a faceted body always does"}
-tunnel_blend_stations: {value: 9, unit: count, source: "assumed (P4): lateral stations across a blended body where the wings get extra chord (an odd count puts one on the centre line; 5 to 21 change the lift slope by under 3 %)"}
-tunnel_blend_tip_frac: {value: 0.97, unit: "-", source: "assumed (P4): the outermost blend station sits at this share of the body's half width (the added chord is closed to zero at the body's edge)"}
+tunnel_blend_stations: {value: 3, unit: count, source: "assumed (P4): lateral stations across a blended body where the wings get extra chord (an odd count puts one on the centre line). Few on purpose: on 58 random blended designs 9 stations gave a physical VLM answer on 30, 5 on 31, 3 (tip 0.6) on 50 (the narrow panels of a dense blend make the VLM near singular)"}
+tunnel_blend_tip_frac: {value: 0.6, unit: "-", source: "assumed (P4): the outermost blend station sits at this share of the body's half width (the added chord is closed to zero at the body's edge)"}
 tunnel_blend_min_piece_frac: {value: 0.03, unit: "-", source: "assumed (P4): body ranges shorter than this share of the body length are not added to a wing"}
 tunnel_gap_flag_pct: {value: 20.0, unit: percent, source: "plan2 P4: a tunnel number differing from the engine's by more than this is flagged and needs a stated reason"}
 tunnel_explain_share: {value: 0.5, unit: "-", source: "assumed (P4): a modelling difference counts as the reason for a gap when removing it closes at least this share of the gap"}
