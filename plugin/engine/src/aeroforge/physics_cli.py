@@ -114,10 +114,14 @@ def _requirements(path: Path) -> Requirements:
         raise SpecError(f"{path}: {exc}") from exc
 
 
-def _folder_genome(folder: Path, finalist: str | None) -> tuple[np.ndarray, str]:
-    """Genome of a design dir (P1, `check D`): the finalist asked for, else the adopted
-    genome.json, else the first of verified.json's `preferred` (the pick), read from
-    finalists.json."""
+def _folder_genome(
+    folder: Path, finalist: str | None, base: Requirements
+) -> tuple[np.ndarray, str, Requirements]:
+    """Genome and requirements of a design dir (P1, `check D`): the finalist asked for, else the
+    adopted genome.json, else the first of verified.json's `preferred` (the pick), read from
+    finalists.json. A finalist `refine` repaired (P3) comes with its refined genome and its own
+    requirements (battery Wh, cruise speed); any other with the dir's (`base`)."""
+    from aeroforge.refined import finalist_inputs, read_refined
     from aeroforge.search_cli import FINALISTS_FILE, VERIFIED_FILE
 
     def load(name: str) -> dict:
@@ -129,12 +133,15 @@ def _folder_genome(folder: Path, finalist: str | None) -> tuple[np.ndarray, str]
     genome_file = folder / "genome.json"
     if finalist is None and genome_file.is_file():
         adopted = load("genome.json")
-        return np.array(adopted["genome"], float), str(adopted["finalist"])
+        own = adopted.get("requirements")
+        req = Requirements.model_validate(own) if own is not None else base
+        return np.array(adopted["genome"], float), str(adopted["finalist"]), req
     fid = finalist or str(load(VERIFIED_FILE)["preferred"][0])
     rows = {f["id"]: f for f in load(FINALISTS_FILE)["finalists"]}
     if fid not in rows:
         raise SpecError(f"{folder / FINALISTS_FILE}: no finalist {fid!r} (ids: {sorted(rows)})")
-    return np.array(rows[fid]["genome"], float), fid
+    genome, req, _ = finalist_inputs(read_refined(folder), rows[fid], base)
+    return genome, fid, req
 
 
 def check_file(mass_basis: str, in_dir: bool) -> str:
@@ -146,20 +153,21 @@ def check_file(mass_basis: str, in_dir: bool) -> str:
 
 def _check_genome(
     spec_path: Path, finalist: str | None, req: Requirements, b: Brief
-) -> tuple[np.ndarray, str | None]:
-    """(genome, finalist id or None) that `check` judges, after a decode that proves it valid."""
+) -> tuple[np.ndarray, str | None, Requirements]:
+    """(genome, finalist id or None, requirements) that `check` judges, after a decode that
+    proves it valid."""
     from aeroforge.genome import DecodeError, decode
     from aeroforge.reference import ReferenceError
 
     try:
         if spec_path.is_dir():
-            genome, fid = _folder_genome(spec_path, finalist)
+            genome, fid, req = _folder_genome(spec_path, finalist, req)
         else:
             genome, fid = _design_genome(spec_path), None
         decode(genome, req, Adjust(bounds=bounds_of(b)))
     except (ReferenceError, DecodeError) as exc:
         raise SpecError(f"{spec_path}: {exc}") from exc
-    return genome, fid
+    return genome, fid, req
 
 
 def check_cmd(
@@ -179,7 +187,7 @@ def check_cmd(
     from aeroforge.checks import evaluate
 
     req = _requirements(folder / REQUIREMENTS_FILE)
-    genome, fid = _check_genome(spec_path, finalist, req, b)
+    genome, fid, req = _check_genome(spec_path, finalist, req, b)
     try:
         _, report = evaluate(genome, b, req, tier, mass_basis, size_spars=True)
     except AeroError as exc:

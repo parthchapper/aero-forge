@@ -25,7 +25,7 @@ from aeroforge.internals import missing
 from aeroforge.internals_geom import internal_parts
 from aeroforge.looks_report import looks_rows
 from aeroforge.mesh import PartMesh, read_glb, tessellate, write_glb
-from aeroforge.models import Brief, Design
+from aeroforge.models import Brief, Design, Requirements
 from aeroforge.panels import write_panels
 from aeroforge.physics_cli import (
     CHECK_FILE,
@@ -37,6 +37,8 @@ from aeroforge.physics_cli import (
     write_design,
 )
 from aeroforge.reference import reference_genome, reference_names
+from aeroforge.refine_report import refine_note, refine_section
+from aeroforge.refined import finalist_inputs, read_refined
 from aeroforge.render import render_png
 from aeroforge.report import Novelty, report_md
 from aeroforge.resolve import bounds_of
@@ -106,6 +108,7 @@ def _adopt(folder: Path, fid: str, design: Design) -> None:
     shutil.copyfile(folder / FINALISTS_DIR / fid / CHECK_FILE, folder / CHECK_FILE)
     payload = _read_json(folder / FINALISTS_FILE)
     entry = next(f for f in payload["finalists"] if f["id"] == fid)
+    genes, req, status = finalist_inputs(read_refined(folder), entry, load_folder(folder)[1])
     report = _read_json(folder / CHECK_FILE)
     adjust = {
         "body_shift_m": report["body_shift_m"],
@@ -117,10 +120,13 @@ def _adopt(folder: Path, fid: str, design: Design) -> None:
         "finalist": fid,
         "seed": payload["seed"],
         "randomness": payload_randomness(payload, folder / FINALISTS_FILE),
-        "genome": entry["genome"],
+        "genome": [float(v) for v in genes],
         "adjust": adjust,
         "controls": payload.get("controls", []),
     }
+    if status is not None:  # P3: the refined finalist carries its own requirements and changes
+        row = read_refined(folder)[fid]
+        genome |= {"requirements": req.model_dump(mode="json"), "refine": refine_note(row)}
     write_json(folder / GENOME_FILE, genome)
 
 
@@ -228,10 +234,22 @@ def _history_ids(path: Path) -> list[str]:
     return [str(r.get("id")) for r in history_rows(path)]
 
 
+def adopted_requirements(folder: Path) -> Requirements:
+    """Requirements of the dir's delivered design: the refined finalist's own (genome.json,
+    P3) when it was refined, else the dir's requirements.json."""
+    own = (
+        _read_json(folder / GENOME_FILE).get("requirements")
+        if (folder / GENOME_FILE).is_file()
+        else None
+    )
+    return Requirements.model_validate(own) if own is not None else load_folder(folder)[1]
+
+
 def plain_desc(genome: np.ndarray, folder: Path) -> np.ndarray:
-    """Descriptor of the plain decoded genome under the dir's requirements, decoded inside the
-    brief's control bounds (the same space the search scored it in)."""
-    b, req = load_folder(folder)
+    """Descriptor of the plain decoded genome under the delivered design's requirements, decoded
+    inside the brief's control bounds (the same space the search scored it in)."""
+    b, _ = load_folder(folder)
+    req = adopted_requirements(folder)
     x = decoded_desc(genome, req, bounds_of(b))
     if x is None:
         raise SpecError(f"{folder / GENOME_FILE}: genome does not decode")
@@ -242,7 +260,7 @@ def design_novelty(
     genome: np.ndarray, folder: Path, history: Path, own_id: str | None = None
 ) -> Novelty:
     """Distance of the genome's desc to every reference and past design except own_id's."""
-    _, req = load_folder(folder)
+    req = adopted_requirements(folder)
     x = plain_desc(genome, folder)
     names = reference_names()
     refs = np.array([decoded_desc(reference_genome(n), req) for n in names])
@@ -289,7 +307,8 @@ def _critique_of(folder: Path) -> Critique | None:
 
 def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
     """`report`: report.md and viewer.html of a built design dir."""
-    b, req = load_folder(folder)
+    b, _ = load_folder(folder)
+    req = adopted_requirements(folder)
     design = load_design(folder / DESIGN_FILE)
     gen = _read_json(folder / GENOME_FILE)
     try:
@@ -315,6 +334,7 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
         else None,
         looks_rows(b, design, name, _critique_of(folder)),
     )
+    text += refine_section(gen.get("refine"))
     (folder / REPORT_FILE).write_text(text, encoding="utf-8", newline="\n")
     names = [m.name for m in read_glb(glb_path)]
     table = part_table(design, hardpoints(design, req.recovery), names)

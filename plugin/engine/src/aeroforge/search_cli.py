@@ -33,6 +33,7 @@ from aeroforge.descriptor import DESC_SIZE, DESC_VERSION, median_nearest, novelt
 from aeroforge.filters import References
 from aeroforge.funnel import search_funnel
 from aeroforge.genome import decode, random_genomes
+from aeroforge.mass import BASIS_BASELINE
 from aeroforge.models import Brief, Design, Requirements
 from aeroforge.physics_cli import (
     BRIEF_FILE,
@@ -44,6 +45,8 @@ from aeroforge.physics_cli import (
 )
 from aeroforge.project import project
 from aeroforge.reference import reference_genome, reference_names
+from aeroforge.refine_search import REPAIRED_STATUSES
+from aeroforge.refined import REFINED_BASIS, finalist_inputs, read_refined
 from aeroforge.resolve import ResolvedControls, controls_payload, resolve_controls
 from aeroforge.search import BatchFn, Run, Scored, SearchResult, search
 
@@ -297,10 +300,14 @@ def search_cmd(
     }
 
 
-def _verified_row(entry: dict, c: Candidate, known: np.ndarray) -> dict[str, object]:
-    """verified.json row of one finalist at tier 2."""
+def _verified_row(
+    entry: dict, c: Candidate, known: np.ndarray, refine: str | None = None
+) -> dict[str, object]:
+    """verified.json row of one finalist at tier 2 (`refine`: its P3 status, None when not
+    refined)."""
     return {
         "id": entry["id"],
+        "refine": refine,
         "passable": c.passable,
         "feasible": c.report is not None and c.report.feasible,
         "novelty": novelty(np.array(c.desc), known) if c.desc is not None else 0.0,
@@ -329,28 +336,40 @@ def accepted(rows: list[dict], max_other: int, limit: int) -> list[str]:
     return [r["id"] for r in ok][:limit]
 
 
+def _verify_one(
+    genome: np.ndarray, req: Requirements, brief: Brief, mass_basis: str
+) -> tuple[Candidate, Design | None]:
+    """verify_candidate with the requirements as the second argument (a pool task: the
+    requirements differ per refined finalist)."""
+    return verify_candidate(genome, brief, req, mass_basis)
+
+
 def run_verify(
     pool: ProcessPoolExecutor, folder: Path, history: Path
 ) -> tuple[dict[str, object], dict[str, tuple[Candidate, Design | None]]]:
-    """Tier 2 on every finalist (ordered); check.json per finalist; accepted ones kept."""
+    """Tier 2 on every finalist (ordered); check.json per finalist; accepted ones kept. With a
+    refined.json (P3) a finalist is checked at its refined genome and requirements, at its own
+    mass; without one, as in 1.0 (baseline mass)."""
     b, req = load_folder(folder)
     payload_in = json.loads((folder / FINALISTS_FILE).read_text(encoding="utf-8"))
     finalists = payload_in["finalists"]
     r = payload_randomness(payload_in, folder / FINALISTS_FILE)
-    genomes = np.array([f["genome"] for f in finalists]).reshape(len(finalists), -1)
-    fn = functools.partial(verify_candidate, brief=b, req=req)
-    checked = list(pool.map(fn, genomes, chunksize=1))
+    refined = read_refined(folder)
+    inputs = [finalist_inputs(refined, f, req) for f in finalists]
+    basis = REFINED_BASIS if refined else BASIS_BASELINE
+    fn = functools.partial(_verify_one, brief=b, mass_basis=basis)
+    checked = list(pool.map(fn, [i[0] for i in inputs], [i[1] for i in inputs], chunksize=1))
     names = reference_names()
     refs = np.array([decoded_desc(reference_genome(n), req) for n in names])
     known = np.vstack([refs, read_history(history)])
     rows, out = [], {}
-    for entry, (c, design) in zip(finalists, checked, strict=True):
+    for entry, (c, design), (_, _, status) in zip(finalists, checked, inputs, strict=True):
         target = folder / "finalists" / entry["id"] / CHECK_FILE
         target.parent.mkdir(parents=True, exist_ok=True)
         write_json(target, c.report.model_dump() if c.report is not None else {"error": c.reason})
         if design is not None:
             write_design(target.parent / DESIGN_FILE, design)
-        rows.append(_verified_row(entry, c, known))
+        rows.append(_verified_row(entry, c, known, status))
         out[entry["id"]] = (c, design)
     knobs = payload_in.get("knobs")
     max_other = knobs["accept_other_max"] if knobs else accept_other_failures_max(r)
@@ -362,9 +381,11 @@ def run_verify(
             key=lambda ec: (ec[1][0].bar_violation, ec[0]["id"]),
         )
     ]
+    order = feasible_first(order, rows, False)  # repaired finalists first (P3), else unchanged
     payload = {
+        "basis": basis,
         "finalists": rows,
-        "passing": passing,
+        "passing": feasible_first(passing, rows, False),
         "order": order,
         "preferred": feasible_first(order, rows),
         "fallback": not passing,
@@ -373,10 +394,13 @@ def run_verify(
     return payload, out
 
 
-def feasible_first(order: list[str], rows: list[dict]) -> list[str]:
-    """`order` with the finalists that pass every check first (stable): the ones to deliver."""
-    ok = {r["id"] for r in rows if r["feasible"]}
-    return [i for i in order if i in ok] + [i for i in order if i not in ok]
+def feasible_first(order: list[str], rows: list[dict], by_feasible: bool = True) -> list[str]:
+    """`order` with the repaired finalists (P3: every required check passes) first, then (when
+    by_feasible) the ones that pass every check, each stable: the ones to deliver. Without a
+    refine every finalist counts as not repaired, so only the feasible ones move up."""
+    ok = {r["id"] for r in rows if r["feasible"] and by_feasible}
+    fixed = {r["id"] for r in rows if r.get("refine") in REPAIRED_STATUSES}
+    return sorted(order, key=lambda i: (i not in fixed, i not in ok))
 
 
 def verify_cmd(folder: Path, history: Path, workers: int) -> Summary:
