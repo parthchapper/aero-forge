@@ -94,3 +94,22 @@ def test_a_candidate_is_not_dropped_because_the_machine_is_busy() -> None:
             proc.kill()
             proc.wait()
     assert slowed >= 0.4  # it did run, under load
+
+
+def test_verify_candidate_takes_its_own_limit_and_names_it_in_the_reason(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """P3: refine tries many points, so it passes a tighter limit than candidate_timeout_s."""
+    from aeroforge import candidate
+
+    monkeypatch.setattr(candidate, "number", lambda *_a: 0.2)
+    stop = threading.Event()
+    monkeypatch.setattr(candidate, "_checked", lambda *_a, **_k: stop.wait(30) or None)
+    c, design = candidate.verify_candidate(np.zeros(3), None, None, "own", limit_s=0.3)  # type: ignore[arg-type]
+    stop.set()
+    assert design is None and c.report is None and c.reason == "timed out after 0.3 s"
+    stop = threading.Event()
+    monkeypatch.setattr(candidate, "_checked", lambda *_a, **_k: stop.wait(30) or None)
+    c, _ = candidate.verify_candidate(np.zeros(3), None, None)  # type: ignore[arg-type]
+    stop.set()
+    assert c.reason == "timed out after 0.2 s"  # no limit_s: candidate_timeout_s, as before

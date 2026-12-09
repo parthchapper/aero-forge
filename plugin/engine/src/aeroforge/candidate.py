@@ -185,10 +185,10 @@ def run_limited(work: Callable[[], _T], limit_s: float, on_timeout: Callable[[],
     return value  # type: ignore[return-value]
 
 
-def _timed_out(genome: np.ndarray) -> Candidate:
-    """The candidate of a genome that took over candidate_timeout_s CPU seconds (dropped, with a
-    reason)."""
-    limit = number("candidate_timeout_s")
+def _timed_out(genome: np.ndarray, limit_s: float | None = None) -> Candidate:
+    """The candidate of a genome that took over limit_s CPU seconds (default
+    candidate_timeout_s; dropped, with a reason)."""
+    limit = number("candidate_timeout_s") if limit_s is None else limit_s
     g = tuple(float(v) for v in genome)
     sys.stderr.write(f"candidate timed out after {limit:g} s, genome {list(g)}\n")
     return Candidate(g, None, 0.0, None, None, f"timed out after {limit:g} s")
@@ -214,12 +214,18 @@ def pool_desc(
 
 
 def verify_candidate(
-    genome: np.ndarray, brief: Brief, req: Requirements, mass_basis: str = BASIS_BASELINE
+    genome: np.ndarray,
+    brief: Brief,
+    req: Requirements,
+    mass_basis: str = BASIS_BASELINE,
+    limit_s: float | None = None,
 ) -> tuple[Candidate, Design | None]:
     """Tier-2 candidate and its delivered design, spars sized to their trimmed load (P2); None
-    when evaluation failed or timed out."""
+    when evaluation failed or timed out. limit_s: CPU-time limit (default candidate_timeout_s;
+    refine, which tries many points, passes a tighter one)."""
+    limit = number("candidate_timeout_s") if limit_s is None else limit_s
     return run_limited(
         lambda: _checked(genome, brief, req, 2, mass_basis, size_spars=True),
-        number("candidate_timeout_s"),
-        lambda: (_timed_out(genome), None),
+        limit,
+        lambda: (_timed_out(genome, limit), None),
     )

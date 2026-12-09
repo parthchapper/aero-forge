@@ -130,6 +130,11 @@ def _search_parsers(sub: argparse._SubParsersAction) -> None:
     search.add_argument("--budget", type=int, default=None, help="default: the brief, else 4,000")
     search.add_argument("--history", type=Path, default=DEFAULT_HISTORY)
     search.add_argument("--workers", type=int, default=workers)
+    refine = sub.add_parser(
+        "refine", help="design dir -> refined.json (finalists repaired at their own mass)"
+    )
+    refine.add_argument("folder", type=Path)
+    refine.add_argument("--workers", type=int, default=workers)
     verify = sub.add_parser("verify", help="design dir -> check.json per finalist")
     verify.add_argument("folder", type=Path)
     verify.add_argument("--history", type=Path, default=DEFAULT_HISTORY)
@@ -158,7 +163,7 @@ def _run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
         from aeroforge.physics_cli import check_cmd
 
         return check_cmd(args.design, args.tier, args.mass_basis, args.finalist)
-    if args.cmd in ("search", "verify", "demo"):
+    if args.cmd in ("search", "refine", "verify", "demo"):
         return _search_run(args)
     if args.cmd in ("build", "render", "report"):
         return _deliver_run(args)
@@ -198,6 +203,7 @@ def _gallery_run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
 def _search_run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
     """Dispatch search, verify and demo; counts must be positive."""
     from aeroforge.demo_cli import demo_cmd
+    from aeroforge.refine_cli import refine_cmd
     from aeroforge.search_cli import search_cmd, verify_cmd
 
     budget = getattr(args, "budget", 1)
@@ -207,6 +213,8 @@ def _search_run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
         summary = search_cmd(
             args.folder, args.seed, args.budget, args.history, args.workers, args.randomness
         )
+    elif args.cmd == "refine":
+        summary = refine_cmd(args.folder, args.workers)
     elif args.cmd == "verify":
         summary = verify_cmd(args.folder, args.history, args.workers)
     else:

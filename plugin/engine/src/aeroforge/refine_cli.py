@@ -1,0 +1,216 @@
+"""`refine D` (P3): repair each finalist at its own mass, keeping its look.
+
+Per finalist, in a worker: judge it at its own component mass (tier 2, spars sized: what verify
+will do); when a required check fails, run a coordinate search over area, span, battery Wh, cruise
+speed and box layout (tier 1 of refine); a finalist still failing gets small shape changes (tier 2
+of refine) and, if those repair it, the status REPAIRED (LOOK ADJUSTED). Writes refined.json and
+refined.md; finalists.json stays untouched."""
+
+import functools
+import json
+import time
+from pathlib import Path
+
+import numpy as np
+
+from aeroforge.bounds import Bounds
+from aeroforge.candidate import Candidate, verify_candidate
+from aeroforge.constants import number
+from aeroforge.mass import BASIS_OWN
+from aeroforge.models import Brief, Design, Requirements
+from aeroforge.refine_report import check_table, describe_point, refined_md
+from aeroforge.refine_search import (
+    CANNOT_REPAIR,
+    REPAIRED_STATUSES,
+    Assessment,
+    Evaluate,
+    SearchOutcome,
+    coordinate_search,
+    required_checks,
+    status_of,
+)
+from aeroforge.refine_space import (
+    TIER1_GENES,
+    Axis,
+    build_point,
+    shape_axes,
+    start_point,
+    tier1_axes,
+)
+from aeroforge.refined import REFINED_BASIS, REFINED_FILE
+from aeroforge.resolve import bounds_of
+from aeroforge.search_cli import (
+    FINALISTS_FILE,
+    Summary,
+    load_folder,
+    worker_pool,
+    write_json,
+)
+from aeroforge.style import wing_surfaces
+
+REFINED_MD = "refined.md"
+
+
+def assess(cand: Candidate) -> Assessment:
+    """Required-check margins of an evaluated candidate (not ok when it did not evaluate)."""
+    if cand.report is None:
+        return Assessment({}, False, cand.reason)
+    need = required_checks(cand.report.bar)
+    margins = {c.id: c.margin for c in cand.report.checks if c.id in need}
+    return Assessment(margins, True, None, cand.report)
+
+
+def _evaluator(
+    brief: Brief, req: Requirements, genome: np.ndarray, axes: tuple[Axis, ...]
+) -> Evaluate:
+    """Evaluate a point of `axes` at the own-mass basis, tier 2, spars sized (what verify runs)."""
+
+    def run(x: tuple[float, ...]) -> Assessment:
+        g, r = build_point(genome, req, axes, x)
+        return assess(verify_candidate(g, brief, r, BASIS_OWN, number("refine_eval_timeout_s"))[0])
+
+    return run
+
+
+def _extend(x: tuple[float, ...], axes: tuple[Axis, ...]) -> tuple[float, ...]:
+    """x of the leading axes, with the start of each further axis appended."""
+    return (*x, *start_point(axes[len(x) :]))
+
+
+def _search(
+    brief: Brief,
+    req: Requirements,
+    genome: np.ndarray,
+    axes: tuple[Axis, ...],
+    x0: tuple[float, ...],
+    a0: Assessment,
+    budget: int,
+) -> SearchOutcome:
+    """One coordinate search over `axes` from x0."""
+    return coordinate_search(axes, x0, a0, _evaluator(brief, req, genome, axes), budget)
+
+
+def _row(
+    genome: np.ndarray,
+    req: Requirements,
+    axes: tuple[Axis, ...],
+    first: Assessment,
+    out: SearchOutcome,
+    decodes: int,
+    pinned: tuple[str, ...],
+) -> dict[str, object]:
+    """refined.json row of one finalist (without its id). A finalist that is repaired, or has
+    fewer failing checks (PARTIAL), takes the best point found; one that is CANNOT REPAIR keeps
+    its original genome and requirements (the best point tried would be no better, so it is
+    only listed under `best_tried`)."""
+    shape = any(a.shape and v != a.start for a, v in zip(axes, out.x, strict=True))
+    status = status_of(first, out.assessment, shape)
+    kept = status != CANNOT_REPAIR
+    x = out.x if kept else start_point(axes)
+    g, r = build_point(genome, req, axes, x)
+    return {
+        "status": status,
+        "blocking_check": None if status in REPAIRED_STATUSES else out.assessment.blocking,
+        "shape_changed": shape and kept,
+        "decodes": decodes,
+        "failed_evals": out.failed_evals,
+        "original_genome": [float(v) for v in genome],
+        "genome": [float(v) for v in g],
+        "requirements": r.model_dump(mode="json"),
+        "changes": describe_point(genome, req, axes, x),
+        "before": check_table(first),
+        "after": check_table(out.assessment if kept else first),
+        "best_tried": None if kept else check_table(out.assessment),
+        "notes": [f"{n}: pinned by a control, left out" for n in pinned],
+    }
+
+
+def _pinned(axes: tuple[Axis, ...], expected: tuple[str, ...]) -> tuple[str, ...]:
+    """Names of expected axes the controls left out."""
+    have = {a.name for a in axes}
+    return tuple(n for n in expected if n not in have)
+
+
+def refine_finalist(
+    genome: np.ndarray, brief: Brief, req: Requirements, bounds: Bounds | None = None
+) -> dict[str, object]:
+    """Refine one finalist (a worker task): the refined.json row, without its id."""
+    bounds = bounds if bounds is not None else bounds_of(brief)
+    axes = tier1_axes(genome, req, bounds)
+    pinned = _pinned(axes, (*TIER1_GENES, "battery_wh", "cruise_speed_ms", "box_layout"))
+    x0 = start_point(axes)
+    cand, design = verify_candidate(genome, brief, req, BASIS_OWN, number("refine_eval_timeout_s"))
+    first = assess(cand)
+    if not first.ok or not first.failed:
+        return _row(genome, req, axes, first, SearchOutcome(x0, first, 0, 0), 0, pinned)
+    out = _search(brief, req, genome, axes, x0, first, int(number("refine_max_decodes")))
+    decodes = out.decodes
+    if out.assessment.failed:
+        both = (*axes, *shape_axes(genome, bounds, _has_tail(design)))
+        more = _search(
+            brief,
+            req,
+            genome,
+            both,
+            _extend(out.x, both),
+            out.assessment,
+            int(number("refine_shape_decodes")),
+        )
+        axes, out, decodes = both, more, decodes + more.decodes
+    return _row(genome, req, axes, first, out, decodes, pinned)
+
+
+def _has_tail(design: Design | None) -> bool:
+    """True when the design has a second lifting surface (tail volume means something)."""
+    return design is not None and len(wing_surfaces(design)) >= 2
+
+
+def run_refine(folder: Path, workers: int) -> tuple[dict[str, object], float]:
+    """Refine every finalist of a design dir on the worker pool; writes refined.json and
+    refined.md; returns the payload and the wall time [s]."""
+    b, req = load_folder(folder)
+    source = json.loads((folder / FINALISTS_FILE).read_text(encoding="utf-8"))
+    finalists = source["finalists"]
+    genomes = np.array([f["genome"] for f in finalists]).reshape(len(finalists), -1)
+    start = time.perf_counter()
+    with worker_pool(workers) as pool:
+        fn = functools.partial(refine_finalist, brief=b, req=req)
+        rows = list(pool.map(fn, genomes, chunksize=1))
+    wall = time.perf_counter() - start
+    payload = refined_payload(finalists, rows, source)
+    write_json(folder / REFINED_FILE, payload)
+    (folder / REFINED_MD).write_text(refined_md(payload), encoding="utf-8", newline="\n")
+    return payload, wall
+
+
+def refined_payload(finalists: list[dict], rows: list[dict], source: dict) -> dict[str, object]:
+    """refined.json content: no wall-clock, so the same inputs give the same bytes."""
+    counts: dict[str, int] = {}
+    for r in rows:
+        counts[str(r["status"])] = counts.get(str(r["status"]), 0) + 1
+    return {
+        "basis": REFINED_BASIS,
+        "seed": source.get("seed"),
+        "counts": counts,
+        "repaired": sum(n for s, n in counts.items() if s in REPAIRED_STATUSES),
+        "finalists": [{"id": f["id"], **r} for f, r in zip(finalists, rows, strict=True)],
+    }
+
+
+def refine_cmd(folder: Path, workers: int) -> Summary:
+    """`refine`: refined.json and refined.md in the design dir; stdout carries the wall time."""
+    payload, wall = run_refine(folder, workers)
+    return {
+        "cmd": "refine",
+        "counts": payload["counts"],
+        "repaired": payload["repaired"],
+        "status": {f["id"]: f["status"] for f in payload["finalists"]},  # type: ignore[union-attr]
+        "blocking": {
+            f["id"]: f["blocking_check"]
+            for f in payload["finalists"]  # type: ignore[union-attr]
+            if f["blocking_check"]
+        },
+        "wall_time_s": round(wall, 1),
+        "workers": workers,
+        "refined_file": str(folder / REFINED_FILE),
+    }
