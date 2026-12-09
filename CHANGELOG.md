@@ -19,6 +19,9 @@ tier 1 starts tier 2, not only a CANNOT REPAIR one; (3) "spar size" is the P2 au
 cruise-speed range is 0.8-1.2 x the brief's speed, never below the P1/P2 speed floor
 (`refine_cruise_speed_frac`, assumed), battery 0.6-4.0 x (`refine_battery_frac`, assumed);
 (5) efficiency is reported but not required, because every finalist fails it before and after.
+User rulings at the gate (2026-12-09): the per-finalist time budget I first added was removed so
+the heavy finalists can use their whole decode cap, and the LOOKS-ONLY banner follows the plan
+(see Deviations).
 
 - **`refine D`** (`refine_cli.py`, `refine_search.py`, `refine_space.py`, `refine_report.py`,
   `refined.py`) writes `refined.json` and `refined.md`; `finalists.json` is never edited. A
@@ -38,28 +41,29 @@ cruise-speed range is 0.8-1.2 x the brief's speed, never below the P1/P2 speed f
 - **Assumed constants** (`constants.yaml`, all `# assumed`): `refine_max_decodes` 30,
   `refine_shape_decodes` 20, `refine_eval_timeout_s` 40 (CPU time of one evaluation),
   `refine_time_budget_s` 420 (wall time of one finalist's whole search), `refine_patience` 12,
-  step sizes, distance weight 0.25, and the lever ranges above.
+  step sizes, distance weight 0.25, and the lever ranges above. (`refine_time_budget_s` was added
+  and removed again at the gate.)
 - `verify_candidate` takes an optional `limit_s`.
 
 **Deviations (need user review).**
 - Tail incidence +-2 deg is not swept: the genome has no tail-incidence gene (trim sets it).
 - The decode cap excludes the first assessment of a finalist.
-- `refine_time_budget_s` makes a heavy finalist's result depend on machine speed (refined.json
-  is otherwise byte-deterministic). Without it the three heaviest finalists (f02, f05, f09) took
-  12 to 20 minutes each at 20 s or more per evaluation, over the 15 min gate.
-- The LOOKS-ONLY banner (U8) is per design: efficiency fails on every refined finalist, so a
-  REPAIRED pick still carries "LOOKS-ONLY - NOT FLYABLE: efficiency" in report.md and
-  viewer.html. The plan says the banner appears only when no finalist is REPAIRED. Not changed:
-  needs the user's ruling (see gate report).
+- LOOKS-ONLY banner: U8 is per design and efficiency fails on every refined finalist. By the
+  user's ruling the banner follows the plan: a delivered design that refine repaired (REPAIRED,
+  REPAIRED (LOOK ADJUSTED), ALREADY PASSES) carries none, in report.md, viewer.html and the report
+  JSON. This is decided on the delivered pick, not on "any finalist repaired": a non-repaired pick
+  still gets the banner. Efficiency still shows as FAIL in the check table.
 
-**Gate run** (p1_ref finalists, idle machine, 4 workers, 2026-12-09): refine **7 of 10 REPAIRED,
-0 LOOK ADJUSTED**, wall time 814 s (13.6 min, limit 15). CANNOT REPAIR: f02 (power; also fails
-energy and lateral at best), f05 (power), f09 (static); all three stopped at the time budget
-before tier 2 could finish, so they might repair with more time. Repairs: battery 28.9 -> 78 Wh
-on all 7; f01, f03 and f07 also cut wing area (x0.65, x0.5, x0.79) and cruise speed x0.9. verify
-afterwards: all 7 REPAIRED finalists pass every required check; only efficiency fails (as before).
-Look: f00 (the pick) is visually the same airframe; f01 and f03 keep the layout but visibly
-smaller wings. Viewer and comparison image: /mnt/project-files/p3/.
+**Gate run** (p1_ref finalists, idle machine, 4 workers, 2026-12-09, no time budget): refine
+**7 of 10 REPAIRED, 0 LOOK ADJUSTED**, 1 PARTIAL, 2 CANNOT REPAIR, wall time **1162 s (19.4 min),
+over the 15 min limit** (the 7 repairs finish in the first 4 min; the three heavy finalists use all
+50 decodes at 20 s or more each). PARTIAL: f05 (mass blocks; battery, cruise, wing area and sweep
+changed). CANNOT REPAIR: f02 (power), f09 (energy). Repairs: battery 28.9 -> 78 Wh on all 7; f01,
+f03 and f07 also cut wing area and cruise speed. An earlier run with a 420 s per-finalist budget
+took 814 s and gave the same 7 repairs. verify afterwards: all 7 pass every required check; only
+efficiency fails (as before). Pick f00: report.md and viewer.html carry no banner. Look: f00 is
+visually the same airframe; f01 and f03 keep the layout but visibly smaller wings (user accepted
+the look). Files: /mnt/project-files/p3/.
 
 ### P2: Mass model consistency (user gate passed 2026-12-08)
 
