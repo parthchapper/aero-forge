@@ -345,3 +345,18 @@ sample_leaves_max: {value: 5.0e+6, unit: count, source: "U8 ASSUMED: most sample
 looks_only_checks: {value: ["mass", "power", "efficiency"], unit: "-", source: "user, U8 gate: a delivered design that fails any of these is labelled LOOKS-ONLY - NOT FLYABLE in report.md and viewer.html"}
 prior_body_width_share: {value: 0.3, unit: "-", source: "U9 assumed: the search's random start draws body_width_ratio from the lower 30 % of its range (study: width ratio and wing area scale drive body_top_share)"}
 prior_wing_area_floor: {value: 0.6, unit: "-", source: "U9 assumed: the search's random start draws wing_area_scale from the upper 40 % of its range"}
+# --- P3 refine stage (plan2.md P3); every value here is assumed (no measurement yet) ---
+refine_max_decodes: {value: 30, unit: count, source: "plan2 P3 (assumed): most candidate evaluations (decode + own-mass tier-2 checks) tier 1 of refine spends on one finalist; the first assessment of the finalist is not counted"}
+refine_shape_decodes: {value: 20, unit: count, source: "plan2 P3 (assumed): further evaluations tier 2 of refine (small shape changes) may spend on a finalist tier 1 left unrepaired"}
+refine_eval_timeout_s: {value: 40.0, unit: s, source: "assumed (P3): process CPU-time limit of one refine evaluation (a tier-2 own-mass check takes 7-15 s; a point over the limit is dropped, counted as a failed evaluation); the 120 s candidate limit let one stuck point cost two minutes"}
+refine_patience: {value: 12, unit: count, source: "assumed (P3): a search ends after this many evaluations in a row without an improvement (a finalist that no lever helps would spend the whole cap)"}
+refine_step_frac: {value: 0.25, unit: "-", source: "assumed: first coordinate-search step as a share of an axis' window"}
+refine_step_min_frac: {value: 0.03, unit: "-", source: "assumed: the search stops when the step has shrunk below this share of an axis' window"}
+refine_step_shrink: {value: 0.5, unit: "-", source: "assumed: factor the step shrinks by after a pass with no improving move"}
+refine_distance_weight: {value: 0.25, unit: "-", source: "assumed: penalty per unit of normalised distance from the original genome (distance = root of the summed squares of each axis' move over its window)"}
+refine_cruise_speed_frac: {value: [0.8, 1.2], unit: "-", source: "assumed (P3 decision C, recommended option taken unattended): cruise speed may move within this range of the brief's value (the brief carries no range); never below the launch or loiter speed"}
+refine_battery_frac: {value: [0.6, 4.0], unit: "-", source: "assumed: battery Wh may move within this range of the finalist's own battery"}
+refine_sweep_delta_deg: {value: 5.0, unit: deg, source: "plan2 P3 tier 2 (assumed): family sweep moves at most this far either way"}
+refine_twist_delta_deg: {value: 3.0, unit: deg, source: "plan2 P3 tier 2 (assumed): washout/twist of every surface moves at most this far either way"}
+refine_tail_volume_scale: {value: [0.8, 1.3], unit: "-", source: "plan2 P3 tier 2 (assumed): the area share of the surfaces behind the first scales within this range"}
+refine_required_checks: {value: ["mass", "power", "energy", "stall", "stall_order", "static", "trim"], unit: "-", source: "plan2 P3: checks refine repairs (with the run's passable bar); efficiency stays reported, not required (P3 decision B, recommended option taken unattended: it fails on all 10 reference finalists before refine)"}
