@@ -59,16 +59,17 @@ the user saw that, restored: "do recommended" = **approved deviation: `refine_ti
   JSON. This is decided on the delivered pick, not on "any finalist repaired": a non-repaired pick
   still gets the banner. Efficiency still shows as FAIL in the check table.
 
-**Gate run** (p1_ref finalists, idle machine, 4 workers, 2026-12-09, no time budget): refine
-**7 of 10 REPAIRED, 0 LOOK ADJUSTED**, 1 PARTIAL, 2 CANNOT REPAIR, wall time **1162 s (19.4 min),
-over the 15 min limit** (the 7 repairs finish in the first 4 min; the three heavy finalists use all
-50 decodes at 20 s or more each). PARTIAL: f05 (mass blocks; battery, cruise, wing area and sweep
-changed). CANNOT REPAIR: f02 (power), f09 (energy). Repairs: battery 28.9 -> 78 Wh on all 7; f01,
-f03 and f07 also cut wing area and cruise speed. An earlier run with a 420 s per-finalist budget
-took 814 s and gave the same 7 repairs. verify afterwards: all 7 pass every required check; only
-efficiency fails (as before). Pick f00: report.md and viewer.html carry no banner. Look: f00 is
-visually the same airframe; f01 and f03 keep the layout but visibly smaller wings (user accepted
-the look). Files: /mnt/project-files/p3/.
+**Gate run** (p1_ref finalists, idle machine, 4 workers, 2026-12-09, final code with the 420 s
+budget): refine **7 of 10 REPAIRED, 0 LOOK ADJUSTED**, 1 PARTIAL, 2 CANNOT REPAIR, wall time
+**678 s (11.3 min, limit 15)**. PARTIAL: f05 (mass blocks; battery, cruise, wing area and sweep
+changed). CANNOT REPAIR: f02 (lateral), f09 (static); f02, f05 and f09 stopped at the time budget
+(`time_limited`). Repairs: battery 28.9 -> 78 Wh on all 7; f01, f03 and f07 also cut wing area and
+cruise speed. Other runs on the same finalists, for the spread of the three heavy ones: 814 s with
+the budget (f02 power, f05 power, f09 static, all CANNOT REPAIR) and 1162 s without it (f02 power,
+f05 PARTIAL mass, f09 energy); the same 7 repaired every time. verify afterwards: all 7 pass every
+required check; only efficiency fails (as before). Pick f00: report.md and viewer.html carry no
+banner. Look: f00 is visually the same airframe; f01 and f03 keep the layout but visibly smaller
+wings (user accepted the look). Files: /mnt/project-files/p3/.
 
 ### P2: Mass model consistency (user gate passed 2026-12-08)
 
