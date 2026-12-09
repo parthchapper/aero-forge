@@ -184,10 +184,12 @@ def report_md(
     controls: list[dict[str, str]] | None = None,
     funnel: dict | None = None,
     looks: list[str] | None = None,
+    repaired: bool = False,
 ) -> str:
-    """Markdown report of one delivered design."""
+    """Markdown report of one delivered design (`repaired`: refine repaired it, no LOOKS-ONLY
+    banner)."""
     lines = [
-        *_opening_rows(b, req, report, (seed, randomness, finalist), controls, funnel),
+        *_opening_rows(b, req, report, (seed, randomness, finalist), controls, funnel, repaired),
         "## Checks (brief vs achieved)",
         *_check_rows(report),
         "",
@@ -212,11 +214,12 @@ def _opening_rows(
     run: tuple[int, float, str],
     controls: list[dict[str, str]] | None,
     funnel: dict | None,
+    repaired: bool = False,
 ) -> list[str]:
     """Title, verdict line, brief, controls and search funnel; run = (seed, randomness, name)."""
     seed, randomness, finalist = run
     verdict = "feasible" if report.feasible else "NOT feasible (FAIL rows below)"
-    banner = looks_only_banner(report)
+    banner = looks_only_banner(report, repaired)
     return [
         *([banner, ""] if banner else []),
         f"# aero-forge design report — {finalist}",

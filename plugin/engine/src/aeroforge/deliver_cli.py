@@ -37,7 +37,7 @@ from aeroforge.physics_cli import (
     write_design,
 )
 from aeroforge.reference import reference_genome, reference_names
-from aeroforge.refine_report import refine_note, refine_section
+from aeroforge.refine_report import note_repaired, refine_note, refine_section
 from aeroforge.refined import finalist_inputs, read_refined
 from aeroforge.render import render_png
 from aeroforge.report import Novelty, report_md
@@ -316,6 +316,7 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
     except (OSError, ValueError) as exc:
         raise SpecError(f"{folder / CHECK_FILE}: {exc}") from exc
     glb_path = _glb_path(folder)
+    repaired = note_repaired(gen.get("refine"))
     genome = np.array(gen["genome"], dtype=float)
     novelty = design_novelty(genome, folder, history, folder.name)
     name = str(gen.get("finalist") or folder.name)
@@ -333,12 +334,13 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
         if (folder / FINALISTS_FILE).is_file()
         else None,
         looks_rows(b, design, name, _critique_of(folder)),
+        repaired,
     )
     text += refine_section(gen.get("refine"))
     (folder / REPORT_FILE).write_text(text, encoding="utf-8", newline="\n")
     names = [m.name for m in read_glb(glb_path)]
     table = part_table(design, hardpoints(design, req.recovery), names)
-    banner = looks_only_banner(report)
+    banner = looks_only_banner(report, repaired)
     page = viewer_html(f"aero-forge {folder.name} ({name})", glb_path.read_bytes(), table, banner)
     (folder / VIEWER_FILE).write_text(page, encoding="utf-8", newline="\n")
     appended = _deliver(folder, b, int(gen["seed"]), plain_desc(genome, folder), history)

@@ -118,6 +118,12 @@ def refine_note(row: dict) -> dict:
     return {k: row[k] for k in (*LEAN, *LEAN_LISTS)}
 
 
+def note_repaired(note: dict | None) -> bool:
+    """True when a delivered design's refine note says every required check passes (so it carries
+    no LOOKS-ONLY banner); False for a design that was not refined."""
+    return note is not None and note["status"] in REPAIRED_STATUSES
+
+
 def refine_section(note: dict | None) -> str:
     """The "Refine" section of report.md for a refined finalist ("" for any other design)."""
     if note is None:

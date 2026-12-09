@@ -15,15 +15,23 @@ import pytest
 import aeroforge.checks as checks_module
 import aeroforge.deliver_cli as deliver_cli
 import aeroforge.search_cli as search_cli
+from aeroforge.brief import load_brief
 from aeroforge.candidate import Candidate
 from aeroforge.checks import CheckReport, CheckResult
 from aeroforge.errors import SpecError
 from aeroforge.genome import decode
 from aeroforge.models import Brief, Design, Requirements
 from aeroforge.physics_cli import _folder_genome, check_cmd, write_design
-from aeroforge.refine_report import refine_note, refine_section
-from aeroforge.refine_search import ALREADY_PASSES, CANNOT_REPAIR, LOOK_ADJUSTED, REPAIRED
+from aeroforge.refine_report import note_repaired, refine_note, refine_section
+from aeroforge.refine_search import (
+    ALREADY_PASSES,
+    CANNOT_REPAIR,
+    LOOK_ADJUSTED,
+    PARTIAL,
+    REPAIRED,
+)
 from aeroforge.refined import REFINED_FILE
+from aeroforge.report import _opening_rows
 from aeroforge.search_cli import feasible_first, run_verify
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -364,3 +372,46 @@ def test_the_note_a_delivered_design_carries_has_no_genomes_or_requirements() ->
     note = refine_note(row)
     assert "genome" not in note and "original_genome" not in note and "requirements" not in note
     assert note["status"] == REPAIRED and note["decodes"] == 4
+
+
+# --- the LOOKS-ONLY banner (P3 gate ruling: shown only when the design was not repaired) -----
+
+
+@pytest.fixture
+def brief() -> Brief:
+    return load_brief(FIXTURES / "missions" / "p1_coastline.yaml")
+
+
+def _efficiency_fails() -> CheckReport:
+    checks = (
+        CheckResult(id="static", margin=0.3, passed=True, detail={}),
+        CheckResult(id="efficiency", margin=-0.4, passed=False, detail={}),
+    )
+    return CheckReport(tier=2, feasible=False, violation=0.0, checks=checks, passable=True, bar=BAR)
+
+
+@pytest.mark.parametrize(
+    ("status", "banner"),
+    [
+        (REPAIRED, False),
+        (LOOK_ADJUSTED, False),
+        (ALREADY_PASSES, False),
+        (PARTIAL, True),
+        (CANNOT_REPAIR, True),
+    ],
+)
+def test_the_banner_follows_the_refine_status_of_the_delivered_design(
+    status: str, banner: bool, brief: Brief, req: Requirements
+) -> None:
+    note = {"status": status}
+    assert note_repaired(note) is not banner
+    lines = _opening_rows(
+        brief, req, _efficiency_fails(), (7, 0.5, "f00"), None, None, note_repaired(note)
+    )
+    assert lines[0].startswith("LOOKS-ONLY") is banner
+
+
+def test_a_design_that_was_not_refined_keeps_the_banner(brief: Brief, req: Requirements) -> None:
+    assert note_repaired(None) is False
+    lines = _opening_rows(brief, req, _efficiency_fails(), (7, 0.5, "f00"), None, None, False)
+    assert lines[0] == "LOOKS-ONLY — NOT FLYABLE: efficiency"

@@ -9,7 +9,6 @@ refined.md; finalists.json stays untouched."""
 import functools
 import json
 import time
-from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -73,14 +72,6 @@ def _evaluator(
     return run
 
 
-_clock = time.monotonic  # wall clock of the time budget (tests replace it)
-
-
-def _after(deadline: float) -> bool:
-    """True once the wall clock has passed `deadline`."""
-    return _clock() >= deadline
-
-
 def _extend(x: tuple[float, ...], axes: tuple[Axis, ...]) -> tuple[float, ...]:
     """x of the leading axes, with the start of each further axis appended."""
     return (*x, *start_point(axes[len(x) :]))
@@ -94,10 +85,9 @@ def _search(
     x0: tuple[float, ...],
     a0: Assessment,
     budget: int,
-    stop: Callable[[], bool],
 ) -> SearchOutcome:
     """One coordinate search over `axes` from x0."""
-    return coordinate_search(axes, x0, a0, _evaluator(brief, req, genome, axes), budget, stop)
+    return coordinate_search(axes, x0, a0, _evaluator(brief, req, genome, axes), budget)
 
 
 def _row(
@@ -131,13 +121,7 @@ def _row(
         "before": check_table(first),
         "after": check_table(out.assessment if kept else first),
         "best_tried": None if kept else check_table(out.assessment),
-        "time_limited": out.out_of_time,
-        "notes": [f"{n}: pinned by a control, left out" for n in pinned]
-        + (
-            [f"search stopped at the {number('refine_time_budget_s'):.0f} s time budget"]
-            if out.out_of_time
-            else []
-        ),
+        "notes": [f"{n}: pinned by a control, left out" for n in pinned],
     }
 
 
@@ -159,11 +143,9 @@ def refine_finalist(
     first = assess(cand)
     if not first.ok or not first.failed:
         return _row(genome, req, axes, first, SearchOutcome(x0, first, 0, 0), 0, pinned)
-    deadline = _clock() + number("refine_time_budget_s")
-    stop = functools.partial(_after, deadline)
-    out = _search(brief, req, genome, axes, x0, first, int(number("refine_max_decodes")), stop)
+    out = _search(brief, req, genome, axes, x0, first, int(number("refine_max_decodes")))
     decodes = out.decodes
-    if out.assessment.failed and not out.out_of_time:
+    if out.assessment.failed:
         both = (*axes, *shape_axes(genome, bounds, _has_tail(design)))
         more = _search(
             brief,
@@ -173,7 +155,6 @@ def refine_finalist(
             _extend(out.x, both),
             out.assessment,
             int(number("refine_shape_decodes")),
-            stop,
         )
         axes, out, decodes = both, more, decodes + more.decodes
     return _row(genome, req, axes, first, out, decodes, pinned)

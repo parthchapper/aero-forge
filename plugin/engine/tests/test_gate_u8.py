@@ -103,3 +103,11 @@ def test_check_critique_rejects_a_file_that_does_not_score_the_given_ids(tmp_pat
 def test_check_critique_accepts_a_valid_file(tmp_path: Path) -> None:
     out = check_critique_cmd(_write(tmp_path, _critique(pick="f01")), ["f00", "f01"])
     assert out == {"cmd": "check-critique", "valid": True, "pick": "f01"}
+
+
+def test_a_repaired_design_carries_no_banner_even_when_efficiency_fails() -> None:
+    """P3 gate ruling: the banner shows only when the design was not repaired."""
+    failing = _report(("efficiency",))
+    assert looks_only_banner(failing) == f"{LABEL}: efficiency"
+    assert looks_only_banner(failing, repaired=True) == ""
+    assert looks_only_banner(_report(()), repaired=True) == ""
