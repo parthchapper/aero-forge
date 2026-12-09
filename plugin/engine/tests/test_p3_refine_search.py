@@ -297,3 +297,19 @@ def test_a_gain_restarts_the_patience_count() -> None:
     probe = Probe(lambda x: {"e": -1.0 + (0.3 if x[1] > 0.0 else 0.0)})
     out = coordinate_search(axes, x0, probe(x0), probe, 10_000)
     assert out.assessment.worst > -1.0 and out.decodes > number("refine_patience") * 0 + 2
+
+
+def test_a_search_stops_when_its_stop_callback_says_time_is_up() -> None:
+    axes = tuple(Axis(n, GENES, -10.0, 10.0, 0.0) for n in "ab")
+    x0 = start_point(axes)
+    probe = Probe(lambda x: {"e": -1.0 + 0.01 * x[0]})  # always a small gain: never patience-bound
+    out = coordinate_search(axes, x0, probe(x0), probe, 10_000, stop=lambda: len(probe.calls) >= 4)
+    assert out.out_of_time and len(probe.calls) == 4
+
+
+def test_a_search_that_is_never_stopped_reports_it_ran_its_course() -> None:
+    axes = (Axis("a", GENES, -10.0, 10.0, 0.0),)
+    x0 = start_point(axes)
+    probe = Probe(lambda x: {"e": -1.0})
+    out = coordinate_search(axes, x0, probe(x0), probe, 10_000, stop=lambda: False)
+    assert not out.out_of_time and 0 < out.decodes <= int(number("refine_patience"))

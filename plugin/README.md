@@ -50,11 +50,12 @@ triangulated faces of a merged sheet.
 - `report.md`: each check PASS or FAIL with margin, the controls table, the funnel (what each
   filter removed), novelty, seed, assumed constants. Designs that fail mass, power or efficiency
   carry a LOOKS-ONLY banner.
+- `refined.md`: what `refine` changed per finalist (REPAIRED, REPAIRED (LOOK ADJUSTED), PARTIAL, CANNOT REPAIR with its blocking check), before and after checks, gene changes. Repaired finalists rank first in `verify`. `finalists.json` is never edited.
 - `viewer.html`: opens from disk; click a part for its name and design fields.
 - Delivered designs are appended to `~/.aero-forge/history.jsonl`; the next design must differ.
 
 ## Run time
-A 700-candidate search took about 7.5 minutes on a laptop (10 workers); the default 4,000 should take about 40 minutes (estimated from the 700 run, not timed; it varies with the brief and CPU), mostly decoding flat-panel bodies. `search` and `verify` run in the background. Starting `validate`, `controls` and `derive` takes about 2 s.
+A 700-candidate search took about 7.5 minutes on a laptop (10 workers); the default 4,000 should take about 40 minutes (estimated from the 700 run, not timed; it varies with the brief and CPU), mostly decoding flat-panel bodies. `search`, `refine` and `verify` run in the background. `refine` timing: see the CHANGELOG (P3 gate run). Starting `validate`, `controls` and `derive` takes about 2 s.
 
 ## Errors
 Every failure prints JSON with `message` (one plain line) and `fix` (one thing to try). Exit

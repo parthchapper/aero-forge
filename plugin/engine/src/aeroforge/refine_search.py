@@ -90,24 +90,38 @@ class SearchOutcome:
     assessment: Assessment
     decodes: int
     failed_evals: int
+    out_of_time: bool = False  # the caller's stop() ended the search
 
 
 class _Search:
     """State of one coordinate search: the best point, the evaluation cache and the budget."""
 
     def __init__(
-        self, axes: tuple[Axis, ...], x0: Point, a0: Assessment, evaluate: Evaluate, budget: int
+        self,
+        axes: tuple[Axis, ...],
+        x0: Point,
+        a0: Assessment,
+        evaluate: Evaluate,
+        budget: int,
+        stop: Callable[[], bool] | None = None,
     ) -> None:
-        self.axes, self.evaluate, self.budget = axes, evaluate, budget
+        self.axes, self.evaluate, self.budget, self.stop = axes, evaluate, budget, stop
         self.cache: dict[Point, Assessment] = {x0: a0}
         self.x, self.a = x0, a0
         self.score = objective(axes, x0, a0)
         self.decodes = self.failed_evals = self.since_gain = 0
 
     def spent(self) -> bool:
-        """True when no further evaluation is allowed: the budget is used, or the last
-        refine_patience evaluations gained nothing."""
-        return self.decodes >= self.budget or self.since_gain >= number("refine_patience")
+        """True when no further evaluation is allowed: the budget is used, the last
+        refine_patience evaluations gained nothing, or the caller's stop() says time is up."""
+        return (
+            self.decodes >= self.budget
+            or self.since_gain >= number("refine_patience")
+            or self.out_of_time()
+        )
+
+    def out_of_time(self) -> bool:
+        return self.stop is not None and self.stop()
 
     def try_point(self, x: Point) -> bool | None:
         """Evaluate x (cached) and keep it when its objective beats the best: True kept, False
@@ -166,12 +180,18 @@ def _choice_pass(s: _Search) -> bool:
 
 
 def coordinate_search(
-    axes: tuple[Axis, ...], x0: Point, a0: Assessment, evaluate: Evaluate, budget: int
+    axes: tuple[Axis, ...],
+    x0: Point,
+    a0: Assessment,
+    evaluate: Evaluate,
+    budget: int,
+    stop: Callable[[], bool] | None = None,
 ) -> SearchOutcome:
     """Search from x0 (already assessed as a0) for a point where every required check passes,
     spending at most `budget` evaluations. Stops on a repair, an exhausted budget, refine_patience
-    evaluations in a row without a gain, or a step under refine_step_min_frac."""
-    s = _Search(axes, x0, a0, evaluate, budget)
+    evaluations in a row without a gain, a step under refine_step_min_frac, or stop() (checked
+    before every evaluation) returning True."""
+    s = _Search(axes, x0, a0, evaluate, budget, stop)
     step, prefer = number("refine_step_frac"), [a.prefer for a in axes]
     while not repaired(s.a) and not s.spent() and step >= number("refine_step_min_frac"):
         gained = False
@@ -181,7 +201,7 @@ def coordinate_search(
         if not gained and not repaired(s.a):
             gained = _choice_pass(s)
         step *= 1.0 if gained else number("refine_step_shrink")
-    return SearchOutcome(s.x, s.a, s.decodes, s.failed_evals)
+    return SearchOutcome(s.x, s.a, s.decodes, s.failed_evals, s.out_of_time())
 
 
 def status_of(before: Assessment, after: Assessment, shape_moved: bool) -> str:

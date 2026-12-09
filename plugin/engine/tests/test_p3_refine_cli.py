@@ -394,3 +394,58 @@ def test_a_broken_refined_json_is_a_spec_error_naming_the_file(design_dir: Path)
 
 def test_search_cli_and_refine_cli_agree_on_the_files_they_share() -> None:
     assert refine_cli.FINALISTS_FILE == search_cli.FINALISTS_FILE == "finalists.json"
+
+
+class Clock:
+    """A wall clock that advances by `tick` seconds each time it is read."""
+
+    def __init__(self, tick: float) -> None:
+        self.now, self.tick = 0.0, tick
+
+    def __call__(self) -> float:
+        self.now += self.tick
+        return self.now
+
+
+def test_a_finalist_is_stopped_at_the_time_budget_and_says_so(
+    monkeypatch: pytest.MonkeyPatch, brief: Brief, req: Requirements, finalists: list[dict]
+) -> None:
+    # A repair 2x the battery away needs several decodes; a clock that jumps a budget per read
+    # ends the search at its first stop check.
+    _use(monkeypatch, _energy_world(2.0 * req.battery_wh))
+    monkeypatch.setattr(refine_cli, "_clock", Clock(number("refine_time_budget_s")))
+    row = refine_finalist(np.array(finalists[0]["genome"]), brief, req)
+    assert row["time_limited"] is True and row["decodes"] == 0
+    assert row["status"] == CANNOT_REPAIR  # nothing was tried: the original comes back
+    assert row["genome"] == finalists[0]["genome"]
+    assert any("time budget" in n for n in row["notes"])  # type: ignore[union-attr]
+
+
+def test_a_finalist_inside_the_time_budget_is_not_marked_time_limited(
+    monkeypatch: pytest.MonkeyPatch, brief: Brief, req: Requirements, finalists: list[dict]
+) -> None:
+    _use(monkeypatch, _energy_world(2.0 * req.battery_wh))
+    monkeypatch.setattr(refine_cli, "_clock", Clock(0.001))
+    row = refine_finalist(np.array(finalists[0]["genome"]), brief, req)
+    assert row["time_limited"] is False and row["status"] == REPAIRED
+    assert not any("time budget" in n for n in row["notes"])  # type: ignore[union-attr]
+
+
+def test_a_time_limited_tier_1_does_not_start_tier_2(
+    monkeypatch: pytest.MonkeyPatch, brief: Brief, req: Requirements, finalists: list[dict]
+) -> None:
+    calls: list[int] = []
+
+    def world(genome: np.ndarray, r: Requirements) -> dict[str, float]:
+        calls.append(1)
+        return {"static": -0.2, "energy": 0.1}  # no lever helps: patience would end tier 1
+
+    _use(monkeypatch, world)
+    clock = Clock(1.0)  # each read is 1 s; the budget is 420 s
+    monkeypatch.setattr(refine_cli, "_clock", clock)
+    monkeypatch.setattr(
+        refine_cli, "number", lambda k: 3.0 if k == "refine_time_budget_s" else number(k)
+    )
+    row = refine_finalist(np.array(finalists[0]["genome"]), brief, req)
+    assert row["time_limited"] is True
+    assert len(calls) <= 1 + 4  # the first assessment plus the few evaluations before the stop
