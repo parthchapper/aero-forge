@@ -52,7 +52,7 @@ class Panels:
     q_ref_pa: float
 
 
-def _panel_counts(ap: asb.Airplane) -> list[int]:
+def panel_counts(ap: asb.Airplane) -> list[int]:
     """Panels per wing in VLM mesh order."""
     span_res, chord_res = (
         int(number("vlm_spanwise_resolution")),
@@ -61,19 +61,27 @@ def _panel_counts(ap: asb.Airplane) -> list[int]:
     return [(len(w.xsecs) - 1) * span_res * chord_res * (2 if w.symmetric else 1) for w in ap.wings]
 
 
-def _vlm(
+def new_vlm(
     ap: asb.Airplane, op: asb.OperatingPoint, ref_m: np.ndarray
-) -> tuple[VlmRun, asb.VortexLatticeMethod]:
-    """Solve one VLM and split its panel forces by wing."""
-    vlm = asb.VortexLatticeMethod(
+) -> asb.VortexLatticeMethod:
+    """The engine's VLM setup (panel resolution, moment reference) before `run`; the P4 tunnel
+    uses it too, so both solve on the same mesh."""
+    return asb.VortexLatticeMethod(
         ap,
         op,
         xyz_ref=list(map(float, ref_m)),
         spanwise_resolution=int(number("vlm_spanwise_resolution")),
         chordwise_resolution=int(number("vlm_chordwise_resolution")),
     )
+
+
+def _vlm(
+    ap: asb.Airplane, op: asb.OperatingPoint, ref_m: np.ndarray
+) -> tuple[VlmRun, asb.VortexLatticeMethod]:
+    """Solve one VLM and split its panel forces by wing."""
+    vlm = new_vlm(ap, op, ref_m)
     out = vlm.run()
-    counts = _panel_counts(ap)
+    counts = panel_counts(ap)
     if sum(counts) != len(vlm.areas):
         raise AeroError(f"VLM mesh has {len(vlm.areas)} panels, expected {sum(counts)}")
     bounds = np.cumsum([0, *counts])
@@ -149,7 +157,7 @@ def vlm_samples(
     )
     q_ref = 0.5 * float(asb.Atmosphere(altitude=req.altitude_m).density()) * cruise_ms**2
     wing_of = np.repeat(
-        np.arange(len(d.surfaces)), _panel_counts(airplane(d, req, ref_m, None, 0.0, vlm=True))
+        np.arange(len(d.surfaces)), panel_counts(airplane(d, req, ref_m, None, 0.0, vlm=True))
     )
     panels = Panels(
         np.asarray(vlm.vortex_centers), np.asarray(vlm.areas), wing_of, lo, hi, bent, q_ref

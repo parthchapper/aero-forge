@@ -80,7 +80,7 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _physics_parsers(sub: argparse._SubParsersAction) -> None:
-    """derive and check sub-commands (P1: check takes a design dir and --mass-basis)."""
+    """derive, check and tunnel sub-commands (P1: check takes a design dir and --mass-basis)."""
     derive = sub.add_parser("derive", help="brief.yaml -> requirements.json")
     derive.add_argument("brief", type=Path)
     derive.add_argument(
@@ -100,6 +100,13 @@ def _physics_parsers(sub: argparse._SubParsersAction) -> None:
     )
     check.add_argument(
         "--finalist", default=None, help="design dir: the finalist to check (default: the pick)"
+    )
+    tunnel = sub.add_parser(
+        "tunnel", help="design dir -> tunnel/<finalist>.json (virtual wind tunnel, P4)"
+    )
+    tunnel.add_argument("folder", type=Path)
+    tunnel.add_argument(
+        "--finalist", default=None, help="the finalist to put in the tunnel (default: the pick)"
     )
 
 
@@ -163,6 +170,10 @@ def _run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
         from aeroforge.physics_cli import check_cmd
 
         return check_cmd(args.design, args.tier, args.mass_basis, args.finalist)
+    if args.cmd == "tunnel":
+        from aeroforge.tunnel_cli import tunnel_cmd
+
+        return tunnel_cmd(args.folder, args.finalist)
     if args.cmd in ("search", "refine", "verify", "demo"):
         return _search_run(args)
     if args.cmd in ("build", "render", "report"):

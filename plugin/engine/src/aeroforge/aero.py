@@ -180,9 +180,7 @@ def buildup_samples(
     hi = 2 * int(np.flatnonzero(speeds_ms == cruise_ms)[0]) + 1
     pitch = pitch_surface(d, float(ref_m[0]))
     deltas = _deflection_deltas(d, req, ref_m, pitch, out, ns)
-    profile = np.broadcast_to(np.ravel(out["D_profile"]), (n,)) + facet_profile_drag_n(
-        d, np.ravel(op.velocity), float(op.atmosphere.density())
-    )
+    profile = profile_drag_n(d, out, op)
     return Samples(
         speeds_ms=speeds_ms,
         alpha_deg=np.array(numbers("aero_alpha_deg")),
@@ -203,6 +201,15 @@ def buildup_samples(
         induced_k=float(induced[hi] * q_s / lift[hi] ** 2),
         xyz_ref_m=ref_m,
         pitch_control=None if pitch is None else pitch.name,
+    )
+
+
+def profile_drag_n(d: Design, out: dict, op: asb.OperatingPoint) -> np.ndarray:
+    """Parasite (profile) drag [N] per row of an AeroBuildup run: the buildup's own plus the
+    flat-panel body's facets (the engine's parasite estimate, tiers 1 and 2 and the P4 tunnel)."""
+    speeds = np.ravel(op.velocity)
+    return np.broadcast_to(np.ravel(out["D_profile"]), speeds.shape) + facet_profile_drag_n(
+        d, speeds, float(op.atmosphere.density())
     )
 
 

@@ -106,7 +106,7 @@ def load_design(path: Path) -> Design:
         raise SpecError(f"{path}: {exc}") from exc
 
 
-def _requirements(path: Path) -> Requirements:
+def requirements(path: Path) -> Requirements:
     """Validated requirements.json."""
     try:
         return Requirements.model_validate_json(path.read_text(encoding="utf-8"))
@@ -151,7 +151,7 @@ def check_file(mass_basis: str, in_dir: bool) -> str:
     return CHECK_FILE if mass_basis == BASIS_BASELINE and not in_dir else f"check_{mass_basis}.json"
 
 
-def _check_genome(
+def check_genome(
     spec_path: Path, finalist: str | None, req: Requirements, b: Brief
 ) -> tuple[np.ndarray, str | None, Requirements]:
     """(genome, finalist id or None, requirements) that `check` judges, after a decode that
@@ -186,8 +186,8 @@ def check_cmd(
     from aeroforge.aero import AeroError
     from aeroforge.checks import evaluate
 
-    req = _requirements(folder / REQUIREMENTS_FILE)
-    genome, fid, req = _check_genome(spec_path, finalist, req, b)
+    req = requirements(folder / REQUIREMENTS_FILE)
+    genome, fid, req = check_genome(spec_path, finalist, req, b)
     try:
         _, report = evaluate(genome, b, req, tier, mass_basis, size_spars=True)
     except AeroError as exc:
