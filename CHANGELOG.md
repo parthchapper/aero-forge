@@ -56,6 +56,9 @@ and 40 of 54 test designs then failed structure (4 before P2).
   one red (their frozen designs were decoded on the old requirement); the standard tier had not been
   run after the refreeze. The decode tests now read `requirements_sample_1_0.json` (old values, new
   file); no frozen value changed.
+- **Gate re-confirmed (user, P2, 2026-12-09).** The user saw the post-audit f00 numbers (own mass
+  1,274 g, spars 12/10/6 mm, static passes) and confirmed them; the P2 gate stands on the
+  regenerated `Fix/p2_gate_f00.md`. Masses stay assumed, wiring unmodelled.
 - A2 (tests): the structure test names its 6 approved failures instead of a cap of 6; new tests for
   static on every sized reference, the sized tubes in decode and prepare, fins, and f00 through
   `verify_candidate` at tier 2.
