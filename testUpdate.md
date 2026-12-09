@@ -6649,3 +6649,17 @@ Crash-safe, append-only log written by plugin/engine/tests/progress_log.py: one 
 - 18:57:33 PASSED tests/test_gate_u8.py::test_check_critique_accepts_a_valid_file (0.0 s)
 - 18:57:33 PASSED tests/test_gate_u8.py::test_a_repaired_design_carries_no_banner_even_when_efficiency_fails (0.0 s)
 - 18:57:33 PASSED tests/test_rules.py::test_no_source_file_is_longer_than_400_lines (0.2 s)
+
+## run 2026-12-09 19:14:57: pytest tests/test_randomness.py -m slow -q -p no:cacheprovider
+- 19:32:07 PASSED tests/test_randomness.py::test_search_without_a_seed_records_it_and_replays_byte_for_byte (1014.1 s)
+- 19:40:44 PASSED tests/test_randomness.py::test_a_seed_beyond_64_bits_survives_the_run_and_the_json (516.8 s)
+
+## run 2026-12-09 19:40:47: pytest tests/test_p1_determinism.py -m slow -q -p no:cacheprovider
+- 20:11:50 PASSED tests/test_p1_determinism.py::test_same_seed_gives_the_same_finalists_idle_and_under_cpu_load (1847.7 s)
+
+## run 2026-12-09 20:11:52: pytest tests/test_search.py -m slow -q -p no:cacheprovider
+- 20:11:58 SKIPPED tests/test_search.py::test_injected_failures_never_crash_and_end_in_a_flagged_fallback[smoke] (0.0 s)
+- 20:23:53 PASSED tests/test_search.py::test_injected_failures_never_crash_and_end_in_a_flagged_fallback[full] (17.2 s)
+- 20:24:56 PASSED tests/test_search.py::test_pool_and_inline_evaluation_agree (47.6 s)
+- 20:40:17 PASSED tests/test_search.py::test_same_seed_history_and_brief_give_identical_finalists (921.0 s)
+- 21:48:02 PASSED tests/test_search.py::test_chained_runs_give_tier2_passing_winners_beyond_d_min (4064.8 s)
