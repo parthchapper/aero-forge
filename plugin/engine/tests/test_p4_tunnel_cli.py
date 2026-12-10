@@ -139,3 +139,15 @@ def test_a_refined_file_made_from_another_search_is_refused(
     (folder / "refined.json").write_text(json.dumps(refined), encoding="utf-8")
     assert main(["tunnel", str(folder), "--finalist", "f01"]) == 2
     assert "run refine again" in capsys.readouterr().out
+
+
+def test_the_markdown_carries_the_table_every_reason_and_the_limitations(folder: Path) -> None:
+    result, out = run_tunnel(folder, "f00")
+    text = out.with_suffix(".md").read_text("utf-8")
+    for row in result.comparison:
+        assert row.quantity in text
+        for why in (row.reason_tier1, row.reason_tier2):
+            assert why is None or why in text
+    for line in result.limitations:
+        assert line in text
+    assert "## Comparison with the engine" in text

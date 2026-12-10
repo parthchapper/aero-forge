@@ -1,9 +1,9 @@
 """The tunnel against the engine's tier 1 and tier 2 (P4): one row per quantity, every gap over
 tunnel_gap_flag_pct flagged, and a flagged gap carries its reason or says none was found.
 
-A reason is only written from evidence: the tunnel re-run without the body's blended chord (the gap
-that closes), or the other engine tier agreeing with the tunnel. A modelling difference that the
-numbers cannot show is marked `probable` and says it was not measured."""
+A reason is only written from evidence: the tunnel re-run without the body's blended chord, the
+engine tier re-run without its fuselage (whichever closes the gap), or the other engine tier
+agreeing with the tunnel. A difference the numbers cannot show is marked `probable`."""
 
 from __future__ import annotations
 
@@ -41,8 +41,6 @@ class Numbers:
 class Context:
     """What the tunnel did that the engine does not: for the reasons."""
 
-    blended: bool
-    body_omitted: bool
     deflection_deg: float  # control deflection the engine trims with at cruise (aft CG), tier 2
 
 
@@ -74,24 +72,41 @@ def _closes(t: float, t_alt: float, engine: float) -> float:
 
 
 def reason(
-    key: str, t: float, t_nb: float | None, engine: float, tier: int, other: float, ctx: Context
+    key: str,
+    t: float,
+    t_nb: float | None,
+    engine: tuple[float, float | None],
+    tier: int,
+    other: tuple[float, float | None],
+    ctx: Context,
 ) -> str:
-    """Why the tunnel and engine tier `tier` differ on `key`; `other` is the other tier's value."""
-    if t_nb is not None and _closes(t, t_nb, engine) >= number("tunnel_explain_share"):
+    """Why the tunnel and engine tier `tier` differ on `key`: `engine` is that tier's value and its
+    value without the fuselage, `other` the same for the other tier."""
+    e, e_nb = engine
+    share = number("tunnel_explain_share")
+    if t_nb is not None and _closes(t, t_nb, e) >= share:
         return (
             f"measured: the tunnel blends the body into the wings and tier {tier} models it as "
             f"an AeroBuildup fuselage; without the blended chord the tunnel gives {t_nb:.4g} "
-            f"({gap_pct(t_nb, engine):.0f}% from tier {tier})"
+            f"({gap_pct(t_nb, e):.0f}% from tier {tier})"
         )
-    if tier == 1 and gap_pct(t, other) <= number("tunnel_gap_flag_pct"):
+    if e_nb is not None and _closes(e, e_nb, t) >= share:
+        return (
+            f"measured: tier {tier} adds an AeroBuildup fuselage that the tunnel's thin sheet "
+            f"does not model; tier {tier} without it gives {e_nb:.4g} ({gap_pct(t, e_nb):.0f}% "
+            "from the tunnel)"
+        )
+    limit = number("tunnel_gap_flag_pct")
+    if tier == 1 and gap_pct(t, other[0]) <= limit:
         return (
             f"measured: tier 2 (VLM, as the tunnel) agrees with the tunnel within "
-            f"{gap_pct(t, other):.0f}%; tier 1 is the AeroBuildup estimate"
+            f"{gap_pct(t, other[0]):.0f}%; tier 1 is the AeroBuildup estimate"
         )
-    if ctx.body_omitted and key in ("cl_alpha", "static_margin"):
+    if tier == 1 and t_nb is not None and other[1] is not None and gap_pct(t_nb, other[1]) <= limit:
         return (
-            "probable, not measured: the tunnel omits a slender smooth body, the engine adds its "
-            "AeroBuildup fuselage lift and moment"
+            f"measured: on the wings alone the tunnel ({t_nb:.4g}) and tier 2 ({other[1]:.4g}) "
+            f"agree within {gap_pct(t_nb, other[1]):.0f}%, both being VLM; tier 1 is the "
+            "AeroBuildup estimate"
         )
     if key in ("cd_cruise", "l_over_d_cruise") and abs(ctx.deflection_deg) >= 0.5:
         return (
@@ -102,17 +117,31 @@ def reason(
 
 
 def compare(
-    t: Numbers, t_nb: Numbers | None, tier1: Numbers, tier2: Numbers, ctx: Context
+    t: Numbers,
+    t_nb: Numbers | None,
+    tier1: tuple[Numbers, Numbers | None],
+    tier2: tuple[Numbers, Numbers | None],
+    ctx: Context,
 ) -> tuple[GapRow, ...]:
-    """The comparison table: tunnel (with and without the blended body) against tiers 1 and 2."""
+    """The comparison table: the tunnel (with and without the blended body) against tiers 1 and 2
+    (each with and without its fuselage; None where the design has no body)."""
     limit = number("tunnel_gap_flag_pct")
+    (e1, e1_nb), (e2, e2_nb) = tier1, tier2
     rows = []
     for key, unit in QUANTITIES:
         v, v_nb = t.of(key), None if t_nb is None else t_nb.of(key)
-        gaps = (gap_pct(v, tier1.of(key)), gap_pct(v, tier2.of(key)))
+        gaps = (gap_pct(v, e1.of(key)), gap_pct(v, e2.of(key)))
+
+        def nb(n: Numbers | None, k: str = key) -> float | None:
+            return None if n is None else n.of(k)
+
         why = [
-            reason(key, v, v_nb, e.of(key), n, o.of(key), ctx) if g > limit else None
-            for g, e, o, n in zip(gaps, (tier1, tier2), (tier2, tier1), (1, 2), strict=True)
+            reason(key, v, v_nb, (e.of(key), nb(e_nb)), n, (o.of(key), nb(o_nb)), ctx)
+            if g > limit
+            else None
+            for g, e, e_nb, o, o_nb, n in zip(
+                gaps, (e1, e2), (e1_nb, e2_nb), (e2, e1), (e2_nb, e1_nb), (1, 2), strict=True
+            )
         ]
         rows.append(
             GapRow(
@@ -120,8 +149,10 @@ def compare(
                 unit=unit,
                 tunnel=v,
                 tunnel_without_body=v_nb,
-                tier1=tier1.of(key),
-                tier2=tier2.of(key),
+                tier1=e1.of(key),
+                tier1_without_body=nb(e1_nb),
+                tier2=e2.of(key),
+                tier2_without_body=nb(e2_nb),
                 gap_tier1_pct=gaps[0],
                 gap_tier2_pct=gaps[1],
                 flagged_tier1=gaps[0] > limit,

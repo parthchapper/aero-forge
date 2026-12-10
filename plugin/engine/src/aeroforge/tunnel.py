@@ -19,6 +19,7 @@ from aeroforge.trim import AeroResult, tier1
 from aeroforge.tunnel_body import BLENDED, OMITTED, BodyTreatment, blended_wings
 from aeroforge.tunnel_compare import (
     Context,
+    Numbers,
     compare,
     cruise_aft,
     engine_numbers,
@@ -102,6 +103,18 @@ def limitations(bodies: tuple[BodyTreatment, ...], core_m: float) -> tuple[str, 
     )
 
 
+def _without_fuselage(
+    d: Design, req: Requirements, cgs: tuple[np.ndarray, np.ndarray], weight_kg: float, tier: int
+) -> Numbers | None:
+    """The engine's numbers at `tier` with every body removed (same masses, CGs and weight): what
+    its AeroBuildup fuselage adds. None when the design has no body."""
+    if not d.bodies:
+        return None
+    bare = d.model_copy(update={"bodies": ()})
+    aero = tier1(bare, req, cgs, weight_kg) if tier == 1 else tier2(bare, req, cgs, weight_kg)
+    return engine_numbers(aero)
+
+
 def _dropped(b: BodyTreatment, why: Exception) -> BodyTreatment:
     """b as omitted after its blended sheet gave a non-physical answer."""
     if b.treatment != BLENDED:
@@ -145,13 +158,12 @@ def analyse(
         full = solve(d, req, ref_m, cruise.speed_ms, None, cruise.cl)
     blended = any(b.treatment == BLENDED for b in bodies)
     bare = solve(d, req, ref_m, cruise.speed_ms, None, cruise.cl) if blended else None
-    ctx = Context(blended, any(b.treatment == OMITTED for b in bodies), cruise.deflection_deg)
     table = compare(
         tunnel_numbers(full.derived, full.point),
         None if bare is None else tunnel_numbers(bare.derived, bare.point),
-        engine_numbers(aero1),
-        engine_numbers(aero2),
-        ctx,
+        (engine_numbers(aero1), _without_fuselage(d, req, cgs, weight_kg, 1)),
+        (engine_numbers(aero2), _without_fuselage(d, req, cgs, weight_kg, 2)),
+        Context(cruise.deflection_deg),
     )
     pn = panels(full.vlm, full.tunnel.q_pa, full.point.alpha_deg)
     field = velocity_field(

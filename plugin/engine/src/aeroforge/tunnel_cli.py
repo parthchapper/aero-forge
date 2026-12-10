@@ -2,7 +2,7 @@
 
 Reads the design dir like `check` does (the finalist asked for, else the adopted design, else the
 verified pick; a refined finalist with its refined genome and requirements), judges it at its own
-mass and writes `tunnel/<finalist>.json` in the design dir."""
+mass and writes `tunnel/<finalist>.json` (and `.md`, the same in words) in the design dir."""
 
 import time
 from pathlib import Path
@@ -14,6 +14,7 @@ from aeroforge.physics_cli import BRIEF_FILE, REQUIREMENTS_FILE, Summary, check_
 from aeroforge.search_cli import write_json
 from aeroforge.tunnel import analyse
 from aeroforge.tunnel_model import TunnelResult
+from aeroforge.tunnel_report import tunnel_md
 
 TUNNEL_DIR = "tunnel"
 
@@ -33,6 +34,7 @@ def run_tunnel(folder: Path, finalist: str | None) -> tuple[TunnelResult, Path]:
     out = tunnel_path(folder, str(fid))
     out.parent.mkdir(exist_ok=True)
     write_json(out, result.model_dump(mode="json"))
+    out.with_suffix(".md").write_text(tunnel_md(result), encoding="utf-8", newline="\n")
     return result, out
 
 

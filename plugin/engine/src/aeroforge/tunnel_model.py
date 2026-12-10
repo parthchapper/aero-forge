@@ -113,9 +113,11 @@ class GapRow(Frozen):
     quantity: str
     unit: str
     tunnel: float
-    tunnel_without_body: float | None  # the tunnel with the body plate left out, when it has one
+    tunnel_without_body: float | None  # the tunnel with the body's blended chord left out
     tier1: float
+    tier1_without_body: float | None  # tier 1 with the fuselage removed (None: no body)
     tier2: float
+    tier2_without_body: float | None
     gap_tier1_pct: float
     gap_tier2_pct: float
     flagged_tier1: bool

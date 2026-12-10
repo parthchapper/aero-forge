@@ -170,7 +170,11 @@ def _n(v: float) -> Numbers:
     return Numbers(v, v, v, v)
 
 
-CTX = Context(blended=False, body_omitted=False, deflection_deg=0.0)
+def _tier(v: float, without: float | None = None) -> tuple[Numbers, Numbers | None]:
+    return _n(v), None if without is None else _n(without)
+
+
+CTX = Context(deflection_deg=0.0)
 
 
 def test_gap_is_a_percentage_of_the_engine_value() -> None:
@@ -180,7 +184,7 @@ def test_gap_is_a_percentage_of_the_engine_value() -> None:
 
 
 def test_only_gaps_over_the_flag_limit_are_flagged_and_each_flagged_gap_has_a_reason() -> None:
-    rows = compare(_n(1.0), None, _n(1.0 + LIMIT / 100 - 0.001), _n(2.0), CTX)
+    rows = compare(_n(1.0), None, _tier(1.0 + LIMIT / 100 - 0.001), _tier(2.0), CTX)
     for r in rows:
         assert not r.flagged_tier1 and r.reason_tier1 is None
         assert r.flagged_tier2 and r.reason_tier2
@@ -193,30 +197,46 @@ def test_only_gaps_over_the_flag_limit_are_flagged_and_each_flagged_gap_has_a_re
 
 
 def test_a_gap_nothing_explains_says_no_reason_found() -> None:
-    rows = compare(_n(1.0), None, _n(3.0), _n(3.0), CTX)
+    rows = compare(_n(1.0), None, _tier(3.0), _tier(3.0), CTX)
     assert {r.reason_tier1 for r in rows} == {NO_REASON}
     assert {r.reason_tier2 for r in rows} == {NO_REASON}
 
 
 def test_the_body_is_named_as_the_reason_only_when_removing_it_closes_the_gap() -> None:
-    ctx = Context(blended=True, body_omitted=False, deflection_deg=0.0)
-    why = reason("cl_alpha", 4.0, 3.0, 3.0, 2, 3.0, ctx)  # without the body the tunnel is at 3
+    why = reason("cl_alpha", 4.0, 3.0, (3.0, None), 2, (3.0, None), CTX)  # without the body: 3.0
     assert why.startswith("measured") and "blends the body" in why
-    unrelated = reason("cl_alpha", 4.0, 3.9, 3.0, 2, 9.0, ctx)  # removing it closes 10 %
+    unrelated = reason("cl_alpha", 4.0, 3.9, (3.0, None), 2, (9.0, None), CTX)  # closes 10 %
     assert unrelated == NO_REASON
 
 
+def test_the_engine_fuselage_is_named_when_removing_it_closes_the_gap() -> None:
+    why = reason(
+        "static_margin", 0.15, None, (0.10, 0.14), 2, (0.9, None), CTX
+    )  # 0.14 is near 0.15
+    assert why.startswith("measured") and "AeroBuildup fuselage" in why and "0.14" in why
+    assert reason("static_margin", 0.15, None, (0.10, 0.11), 2, (0.9, None), CTX) == NO_REASON
+
+
 def test_tier_1_is_blamed_only_when_tier_2_agrees_with_the_tunnel() -> None:
-    assert "tier 2" in reason("cl_alpha", 4.0, None, 2.0, 1, 4.1, CTX)
-    assert reason("cl_alpha", 4.0, None, 2.0, 1, 9.0, CTX) == NO_REASON
+    assert "tier 2" in reason("cl_alpha", 4.0, None, (2.0, None), 1, (4.1, None), CTX)
+    assert reason("cl_alpha", 4.0, None, (2.0, None), 1, (9.0, None), CTX) == NO_REASON
+
+
+def test_tier_1_is_also_blamed_when_tunnel_and_tier_2_agree_on_the_wings_alone() -> None:
+    """Tier 2 with its fuselage is 33 % off the tunnel, but wings only both are VLM and agree."""
+    why = reason("static_margin", 0.15, 0.143, (0.05, None), 1, (0.11, 0.138), CTX)
+    assert why.startswith("measured: on the wings alone")
+    assert reason("static_margin", 0.15, 0.143, (0.05, None), 1, (0.11, 0.30), CTX) == NO_REASON
 
 
 def test_a_difference_the_numbers_cannot_show_is_marked_probable() -> None:
-    omitted = Context(blended=False, body_omitted=True, deflection_deg=0.0)
-    assert reason("static_margin", 0.1, None, 0.2, 2, 0.9, omitted).startswith("probable")
-    trimmed = Context(blended=False, body_omitted=False, deflection_deg=-3.0)
-    assert reason("cd_cruise", 0.1, None, 0.2, 2, 0.9, trimmed).startswith("probable")
-    assert reason("cl_alpha", 0.1, None, 0.2, 2, 0.9, trimmed) == NO_REASON  # not a drag number
+    trimmed = Context(deflection_deg=-3.0)
+    assert reason("cd_cruise", 0.1, None, (0.2, None), 2, (0.9, None), trimmed).startswith(
+        "probable"
+    )
+    assert (
+        reason("cl_alpha", 0.1, None, (0.2, None), 2, (0.9, None), trimmed) == NO_REASON
+    )  # not drag
 
 
 # --- the real design: f00 of the P1 reference ---------------------------------------------------
@@ -357,6 +377,8 @@ def test_a_bare_wing_that_is_not_physical_fails_loudly(
 
 def test_the_tunnel_with_and_without_the_body_is_in_every_row(result: TunnelResult) -> None:
     assert all(r.tunnel_without_body is not None for r in result.comparison)
+    assert all(r.tier1_without_body is not None for r in result.comparison)
+    assert all(r.tier2_without_body is not None for r in result.comparison)
     for r in result.comparison:
         assert r.flagged_tier1 == (r.gap_tier1_pct > LIMIT)
         assert (r.reason_tier1 is not None) == r.flagged_tier1
