@@ -7,6 +7,78 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
+### P4: Wind tunnel (built on p4-wip; user gate pending)
+
+**Taken unattended.** Decision A (solver) was taken as the recommended option **A1, the
+AeroSandbox vortex-lattice method (VLM), already a dependency**; the user was asleep and had
+pre-approved the run, so this needs the user's review. Everything else below is an
+interpretation chosen as the recommended reading.
+
+- **`tunnel D [--finalist F]`** (`tunnel_cli.py`, `tunnel.py`, `tunnel_solver.py`,
+  `tunnel_body.py`, `tunnel_field.py`, `tunnel_compare.py`, `tunnel_model.py`,
+  `tunnel_report.py`) sweeps alpha -4 to 14 deg in 2 deg steps at the cruise speed, at own mass
+  with sized spars, and writes `designs/<id>/tunnel/<finalist>.json` (schema
+  `aeroforge.tunnel/1`, with a `limitations` field) plus a `.md`. A refined finalist
+  (`refined.json`) is flown at its own genome and requirements, as in P3.
+- **Numbers.** CL, CD (VLM induced drag plus the engine's parasite estimate, two labelled
+  columns), Cm about the aft CG, L/D, neutral point and static margin; the cruise point is
+  solved for the weight (alpha iterated to a CL tolerance). Per-panel corners and delta Cp, and
+  a velocity grid with a finite vortex core (`# assumed`), are in the JSON.
+- **Comparison table** against tier 1 and tier 2 (lift slope, static margin, cruise CD, cruise
+  L/D), gaps over 20 % in bold with a stated reason. Each reason is a measured statement (for
+  example "tier 2 agrees with the tunnel within 11 %", or the engine tier recomputed without its
+  AeroBuildup fuselage), or the text "no reason found" when none of the rules fits.
+- **Tests:** AR 8 lift slope within 10 % of lifting-line, static-margin sign agrees with
+  `check_static` on a conventional reference, runtime under the 120 s target for 3 finalists
+  (slow), JSON schema round trip, bad inputs exit 2, panel forces about equal the weight, no
+  spikes in the velocity field, blend station independence within 5 %.
+
+**Deviations (need user review).**
+- Vortex core: AeroSandbox takes one scalar radius, not the local chord, so the core is 5 % of
+  the reference chord (`tunnel_core_chord_frac`, assumed). A non-zero core inside the solve made
+  the influence matrix blow up, so it is applied only after the solve, for the velocity field.
+  The loads use no core.
+- Bodies: a lifting (faceted or flat, width/height >= `tunnel_flat_body_ratio` 2.0, assumed)
+  body is blended into the wing chords at 3 stations, not flown as a separate plate. A separate
+  plate gave answers that varied 3x with the station count. The between-wings range is left
+  out, because it put one wing's trailing edge on another's leading edge and gave a negative lift
+  slope. Round bodies are omitted (treatment `omitted`) and listed under `bodies`.
+- A physical-answer check (`check_physical`) refuses a non-physical lattice. If the blended
+  one fails, the blend is dropped, each body's `why` says so, and the bare wings are re-solved;
+  if the bare wings also fail, the command raises a `TunnelError` (exit 1).
+- Pressure is reported as delta Cp across the sheet (lower minus upper), not Cp per side: a
+  vortex lattice has one sheet.
+- Controls are undeflected and the aircraft is untrimmed (moments about the aft CG).
+- New constants in `constants.yaml` (all `assumed (P4)` except the plan's sweep range):
+  `tunnel_alpha_deg`, `tunnel_core_chord_frac`, `tunnel_grid_cells`, `tunnel_grid_pad`,
+  `tunnel_flat_body_ratio`, `tunnel_blend_stations`, `tunnel_blend_tip_frac`,
+  `tunnel_blend_min_piece_frac`, `tunnel_gap_flag_pct`, `tunnel_explain_share`,
+  `tunnel_runtime_target_s`, `tunnel_design_cl_tol`, `tunnel_design_iterations`,
+  `tunnel_linearity_tol`.
+- Refactors for reuse, behaviour-neutral: `aero.profile_drag_n`, `tier2.new_vlm`,
+  `tier2.panel_counts` and `physics_cli.check_genome` / `requirements` are now public.
+
+**Gate numbers** (p1_ref, own mass, each about 8-10 s): f00 lift slope 3.90 per rad vs tier 1
+4.30 and tier 2 3.86; static margin tunnel 0.117, tier 1 -0.026, tier 2 0.131; cruise CD
+0.0120 vs 0.0129 and 0.0127. The only f00 gap over 20 % is the tier 1 static margin (the known
+P2 note that "P4 owns" the tier 1 neutral-point gap): tier 2, also a VLM, agrees with the
+tunnel within 11 %, and the tunnel without its body agrees with tier 2 without its fuselage,
+which is an independent check of the solver. f01 and f03 are in `designs/p1_ref/tunnel/`.
+
+**Known issues.**
+- About 6 of 58 random blended designs still give a non-physical blended lattice and fall back
+  to `omitted`; designs whose own wings-only lattice is non-physical (for example a prandtl_plane
+  with joined tips) make `tunnel` refuse with exit 1.
+- The tier 1 neutral point is the outlier on every finalist (f00 -0.026, f01 0.052). It is
+  explained, not fixed.
+- Test status on the final code: standard tier 826 passed + the 6 known bundle failures (5 in
+  `test_release_u9`, 1 in `test_descriptor_v2`). One full run showed a 7th failure
+  (`test_an_installed_archive_runs_validate_controls_and_derive`, a pip install into a temp dir)
+  that passed alone and again in a re-run of its file; it looks transient, cause not found.
+- Viewer and report display of `limitations` belong to P6 and P7; P4 only writes the JSON.
+- `test_search`, `test_randomness` and `test_p1_determinism` were not re-run in P4: the
+  refactors above are behaviour-neutral and the affected slow files passed.
+
 ### P3: Refine stage (built on p3-wip; user gate pending)
 
 **Taken unattended.** P3 lists no Decision, so these interpretations were chosen as the
