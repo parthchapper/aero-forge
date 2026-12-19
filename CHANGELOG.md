@@ -7,7 +7,41 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
-### P4: Wind tunnel (built on p4-wip; user gate pending)
+### Pre-P5 notes (2026-12-20)
+
+**P4 gate: passed (user, 2026-12-20).**
+
+**Rule slip.** P4 was merged to `main` before its gate, against plan2.md ("Don't merge or push
+until the user gate passes").
+
+**For P5 validation: which tier judges static margin.** Search: tier 1, baseline mass, spars not
+sized. Verify and refine: tier 2, spars sized (own mass after refine). Nothing changed. On the 10
+p1_ref finalists (band 0.05 to 0.20):
+
+| comparison | pass/fail flips |
+|---|---|
+| search as run vs verify as run (baseline mass) | 1: f06 fail to pass (0.205-0.222 to 0.124) |
+| tier 1 vs tier 2, baseline mass, spars unsized | 3: f02, f09 pass to fail; f06 fail to pass |
+| tier 1 vs tier 2, own mass, spars sized | 2: f06, f09 fail to pass |
+
+Caveat: the tier-2 path re-balances on its own neutral point (most margins land on 0.125), so
+these are not two tiers judging one airframe. The tunnel table does: f00 is -0.026 at tier 1 and
+0.131 at tier 2. Proposed for P5: compare tiers at a fixed CG.
+
+**For P3/P5: finalists cruise far below best-L/D lift (proposal, not implemented).** Tunnel at
+18 m/s, own mass, unrefined p1_ref: cruise CL 0.077-0.106 and L/D 4.4-6.4, against best L/D
+10.3-16.9 at CL 0.27-0.53 (sweep in 2 deg steps). 9 of 10 finalists; f09 has no tunnel result
+(refused: lift 6 % off a straight line). Likely the same problem as the failing efficiency check.
+Proposal: once a finalist passes every required check, let refine go on to raise cruise L/D,
+mainly by reducing wing area, with every required check (stall and hand launch included) as a
+limit and within the existing time budget; report cruise CL beside the best-L/D CL. Cruise speed
+is a brief value, so lowering it further is the user's choice. This would change refine results.
+
+**Test fixes.** The 5 `test_release_u9` failures were the missing manifests, now committed (25 of
+25 pass). The `test_descriptor_v2` spec test was the missing `SPEC.md`, restored from the v1.0.0
+tag (passes).
+
+### P4: Wind tunnel (built on p4-wip; user gate passed 2026-12-20)
 
 **Taken unattended.** Decision A (solver) was taken as the recommended option **A1, the
 AeroSandbox vortex-lattice method (VLM), already a dependency**; the user was asleep and had
@@ -279,13 +313,8 @@ every reference at tier 1 plus tier-2 cases from the 1.0 code (A1).
 - P1 audit A8: the CPU-time limit counts every thread of the worker; BLAS is pinned to 1 thread,
   other native pools (OpenMP) are not.
 - P1 audit A9: checks.py is at 396 of 400 lines; split it before P2 adds to it.
-- `tests/test_release_u9.py` has 5 smoke failures on this bundle (`test_all_manifests_carry_the_same_version`,
-  `test_descriptions_name_the_1_0_features`, `test_a_version_mismatch_plans_a_reinstall_without_changing_anything`,
-  `test_matching_versions_plan_no_action`, `test_check_flag_is_a_dry_run`): they read
-  `plugin/.claude-plugin/plugin.json` and the marketplace file, which the bundle does not contain.
-  Not caused by P1.
-- `tests/test_descriptor_v2.py::test_every_number_is_named_and_documented_in_the_spec` fails on this
-  bundle: it reads `SPEC.md` at the repo root, which the bundle does not contain. Not caused by P1.
+- Fixed 2026-12-20 (see Pre-P5 notes): the `test_release_u9` and `test_descriptor_v2` failures
+  caused by files missing from the bundle.
 - P1 standard tier (2026-12-08, `-m "not slow"`, 28 min): 652 passed, 6 failed (the 6 above),
   2 skipped. `test_an_installed_archive_runs_validate_controls_and_derive` first failed because the
   venv was built with uv (no pip/setuptools); it passed once those were installed.

@@ -1,0 +1,8 @@
+{
+  "name": "aero-forge",
+  "version": "1.0.0",
+  "description": "Design novel small fixed-wing UAVs from a one-sentence mission: flat-panel bodies you can cut from sheet, about 100 controls (alienness dial, payload, speed, panel count), physics-checked finalists, CAD, cut list, report and 3D viewer.",
+  "author": {
+    "name": "chapp"
+  }
+}
