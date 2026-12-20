@@ -1,0 +1,27 @@
+# Published values of the HobbyKing Bix3 (pusher trainer). kind: manufacturer, reviewer or research
+# (the last two are third-party measurements). value: null = not found; never estimated.
+name: HobbyKing Bix3
+layout: pusher trainer, conventional tail
+sources:
+  thesis: https://vtechworks.lib.vt.edu/server/api/core/bitstreams/1a859d4c-1d32-4f49-9575-038372cfa230/content
+published:
+  span_m: {value: 1.54, kind: research, source: thesis}
+  wing_area_m2: {value: 0.285, kind: research, source: thesis}
+  mac_m: {value: 0.188, kind: research, source: thesis}
+  auw_kg: {value: 1.20, kind: research, source: thesis, note: "instrumented airframe"}
+  battery_wh: {value: null}
+  motor_power_w: {value: null}
+  cruise_speed_ms: {value: 12.0, kind: research, source: thesis, note: "identification trim speed"}
+  stall_speed_ms: {value: null}
+  cruise_power_w: {value: null}
+  endurance_min: {value: null}
+  static_margin: {value: 0.045, kind: research, source: thesis, note: "-Cm_w/CZ_w = 0.240/5.32 (CZ_w from VLM); 95 % band about 0.01-0.08"}
+evaluation:
+  cruise_speed_ms: 12.0
+  launch_speed_ms: 10.0   # assumed; sets the Reynolds number of clmax only
+  cg_x_m: 0.078           # published: behind the wing root LE (thesis Table 3.5)
+  battery_wh: 24.4        # assumed (3S 2200 mAh) for the mass model only; not published
+assumed:
+  - chords 0.218 / 0.152 (taper 0.7, reproduces the published MAC), 6 deg dihedral
+  - Clark Y as NACA 3.5 % camber at 0.4c, 11.7 % thick (thesis uses Clark Y as the approximation)
+  - tail 0.50 x 0.13 m at 0.62 m, fin 0.18 m, body 0.96 m; wing +0.5 and tail -3 deg incidence are published

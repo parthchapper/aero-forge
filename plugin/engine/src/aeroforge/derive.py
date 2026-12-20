@@ -108,7 +108,7 @@ def _requirements(b: Brief, g: Guess, vs_ms: float, loiter: tuple[float, ...]) -
     )
 
 
-def _electric_w(aero: AeroResult, point: str, speed_ms: float) -> float:
+def electric_w(aero: AeroResult, point: str, speed_ms: float) -> float:
     """Worst-CG electrical power at one point and speed [W]."""
     f = aero.flight
     eta = number("prop_efficiency") * number("motor_efficiency") * number("esc_efficiency")
@@ -119,10 +119,10 @@ def _electric_w(aero: AeroResult, point: str, speed_ms: float) -> float:
 def _battery_wh(b: Brief, aero: AeroResult, loiter_ms: float) -> float:
     """Pack energy for the mission at the loiter (endurance) or cruise (range) point [Wh]."""
     if b.endurance_min is not None:
-        need_j = _electric_w(aero, LOITER_POINT, loiter_ms) * b.endurance_min * 60.0
+        need_j = electric_w(aero, LOITER_POINT, loiter_ms) * b.endurance_min * 60.0
     else:
         need_j = (
-            _electric_w(aero, "P3", b.cruise_speed_ms)
+            electric_w(aero, "P3", b.cruise_speed_ms)
             * float(b.range_km or 0.0)
             * 1000.0
             / b.cruise_speed_ms
@@ -149,7 +149,7 @@ def _iterate(b: Brief, g: Guess, vs_ms: float) -> Guess:
     items, aero = prepared_aero(
         baseline_prepared(req, b.payload_mass_kg), req, b.payload_mass_kg, 1
     )
-    loiter = min(candidates, key=lambda v: _electric_w(aero, LOITER_POINT, v))
+    loiter = min(candidates, key=lambda v: electric_w(aero, LOITER_POINT, v))
     battery = _battery_wh(b, aero, loiter)
     swap_kg = (battery - g.battery_wh) / number("battery_specific_energy_wh_per_kg")
     return Guess(
@@ -226,7 +226,7 @@ def _require_dash_power(b: Brief, req: Requirements, aero: AeroResult) -> str:
     rank designs by how little drag they have (user, novelty plan step 8). Returns the warning
     text (needed power, drive mass, fixes) when the need passes derive_power_warn_ratio, else ''."""
     dash = float(b.dash_speed_ms or 0.0)
-    need_w = _electric_w(aero, DASH_POINT, dash)
+    need_w = electric_w(aero, DASH_POINT, dash)
     installed, limit = installed_power_w(req), number("derive_power_infeasible_ratio")
     if need_w > limit * installed:
         raise InfeasibleError(

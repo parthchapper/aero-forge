@@ -1,0 +1,32 @@
+# Published values of the Skywalker X8 (flying wing). kind: manufacturer, reviewer or research
+# (the last two are third-party measurements). value: null = not found; never estimated.
+name: Skywalker X8
+layout: flying wing, pusher
+sources:
+  maker: http://skywalkermodel.com/en/76.html
+  flight: https://elib.dlr.de/212985/1/s13272-025-00816-3.pdf
+  data: https://doi.org/10.18710/U4TLYV
+  tunnel: https://torarnj.folk.ntnu.no/icuasX8.pdf
+  model: https://cse.aua.am/wp-content/uploads/2025/07/P_Mane_Durinyan_ConOps.pdf
+  manual: https://downloads.regulations.gov/FAA-2015-5222-0001/attachment_16.pdf
+published:
+  span_m: {value: 2.10, kind: research, source: flight}
+  wing_area_m2: {value: 0.75, kind: research, source: flight, note: "maker lists 0.80"}
+  mac_m: {value: 0.357, kind: research, source: tunnel}
+  auw_kg: {value: 3.364, kind: research, source: flight, note: "the flown aircraft; maker lists 2.5-3.0"}
+  battery_wh: {value: 111.0, kind: manufacturer, source: maker, note: "22.2 V x 5000 mAh (low end of 5000-6500)"}
+  motor_power_w: {value: null, note: "maker gives none; a third-party manual says 400-800 W by payload"}
+  cruise_speed_ms: {value: 18.2, kind: research, source: data, note: "mean airspeed of the 9 longitudinal manoeuvres; maker lists 65-70 km/h"}
+  stall_speed_ms: {value: null}
+  cruise_power_w: {value: 129.0, kind: research, source: data, note: "battery V x I, level flight fitted over 9 manoeuvres (rms 17 W), x8_power.py"}
+  endurance_min: {value: 25.0, kind: manufacturer, source: maker, note: "maximum; speed not stated"}
+  static_margin: {value: 0.106, kind: research, source: flight, note: "-Cm_alpha/CL_alpha of the flight identification; wind tunnel gives 0.031"}
+evaluation:
+  cruise_speed_ms: 18.2
+  launch_speed_ms: 14.0   # assumed; sets the Reynolds number of clmax only
+  cg_x_m: 0.300           # assumed: maker gives 0.43-0.44 m from the nose, the wing LE position is unpublished
+assumed:
+  - wing LE at the root 0.14 m behind the nose, so the CG station relative to the wing is assumed
+  - LE sweep 27.4 deg and taper 0.38 are a third-party measurement (source model), not the maker's
+  - airfoil symmetric 11 % (the real reflex section is unpublished and has no NACA 4-digit form)
+  - 2 deg washout, no dihedral, no winglets, body 0.20 x 0.14 m section

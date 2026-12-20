@@ -1,0 +1,227 @@
+family:
+  sweep_deg: 0.0
+  taper: 0.8914728682170543
+  dihedral_deg: 1.0
+  tip_style: square
+  camber_frac: 0.02
+  camber_loc_frac: 0.4
+  tc: 0.12
+  body_fineness: 7.5
+  body_section_exp: 2.5
+  body_nose_frac: 0.25
+  body_tail_frac: 0.45
+  body_width_ratio: 0.7857142857142857
+  body_tail_upsweep_deg: 0.0
+  body_rise_x_frac: null
+  body_panels_fixed: false
+  box_layout: inline
+  layout: conventional
+  shape:
+    style: smooth
+    sides: 8
+    stations: 3
+    chine_z_frac: 0.0
+    belly_flat_frac: 0.0
+    roof_pitch_deg: 45.0
+    side_tumblehome_deg: 0.0
+    lower_flare_deg: 0.0
+    nose: point
+    tail: point
+    tail_flatten: 0.0
+    tail_end_size_frac: 0.18
+    max_section_x_frac: 0.41
+    linear_edges: false
+    dropped: []
+    coarseness: 0.0
+  airfoil_facets: 0
+  edge_alignment: 'off'
+  edge_angles_deg: []
+  edge_body_angles_deg: []
+  facet_coarseness: 0.0
+  facet_notes: []
+lifting_area_m2: 0.38008
+surfaces:
+- name: wing
+  host: centre
+  mirrored: true
+  camber_frac: 0.02
+  camber_loc_frac: 0.4
+  tc: 0.12
+  sweep_deg: 0.0
+  cant_deg: 1.0
+  taper: 0.8914728682170543
+  aspect_ratio: 5.204918032786885
+  tip_style: square
+  joined_to: null
+  sections:
+  - le_m:
+    - 0.0
+    - 0.0
+    - 0.06
+    chord_m: 0.258
+    cant_deg: 1.0
+    twist_deg: 0.0
+  - le_m:
+    - 0.006999999999999999
+    - 0.635
+    - 0.07108396622941816
+    chord_m: 0.23
+    cant_deg: 1.0
+    twist_deg: -0.0
+  n_structural: 2
+  area_m2: 0.30988
+  projected_area_m2: 0.30988
+  control:
+    chord_frac: 0.25
+    span_start_frac: 0.45
+    span_end_frac: 0.95
+  spar:
+    od_m: 0.01
+    id_m: 0.008
+    chord_frac: 0.3
+  incidence_deg: 0.0
+  airfoil_facets: 0
+- name: htail
+  host: centre
+  mirrored: true
+  camber_frac: 0.0
+  camber_loc_frac: 0.4
+  tc: 0.08
+  sweep_deg: 0.0
+  cant_deg: 0.0
+  taper: 0.8
+  aspect_ratio: 3.8518518518518516
+  tip_style: square
+  joined_to: null
+  sections:
+  - le_m:
+    - 0.66
+    - 0.0
+    - 0.0
+    chord_m: 0.15
+    cant_deg: 0.0
+    twist_deg: 0.0
+  - le_m:
+    - 0.6675
+    - 0.26
+    - 0.0
+    chord_m: 0.12
+    cant_deg: 0.0
+    twist_deg: -0.0
+  n_structural: 2
+  area_m2: 0.07020000000000001
+  projected_area_m2: 0.07020000000000001
+  control:
+    chord_frac: 0.35
+    span_start_frac: 0.05
+    span_end_frac: 0.95
+  spar:
+    od_m: 0.006
+    id_m: 0.004
+    chord_frac: 0.3
+  incidence_deg: 0.0
+  airfoil_facets: 0
+- name: fin
+  host: centre
+  mirrored: false
+  camber_frac: 0.0
+  camber_loc_frac: 0.4
+  tc: 0.08
+  sweep_deg: 0.0
+  cant_deg: 90.0
+  taper: 0.6
+  aspect_ratio: 1.3970588235294117
+  tip_style: square
+  joined_to: null
+  sections:
+  - le_m:
+    - 0.64
+    - 0.0
+    - 0.02
+    chord_m: 0.17
+    cant_deg: 90.0
+    twist_deg: 0.0
+  - le_m:
+    - 0.6995
+    - 0.0
+    - 0.21
+    chord_m: 0.10200000000000001
+    cant_deg: 90.0
+    twist_deg: -0.0
+  n_structural: 2
+  area_m2: 0.025840000000000002
+  projected_area_m2: 0.0
+  control:
+    chord_frac: 0.35
+    span_start_frac: 0.05
+    span_end_frac: 0.95
+  spar:
+    od_m: 0.006
+    id_m: 0.004
+    chord_frac: 0.3
+  incidence_deg: 0.0
+  airfoil_facets: 0
+bodies:
+- name: body0
+  mirrored: false
+  nose_m:
+  - -0.24
+  - 0.0
+  - 0.0
+  length_m: 1.05
+  half_width_m: 0.055
+  half_height_m: 0.07
+  section_exp: 2.5
+  nose_frac: 0.25
+  tail_frac: 0.45
+  tail_radius_frac: 0.2
+  tail_upsweep_deg: 0.0
+  rise_x_frac: null
+  facets: null
+propulsors:
+- name: prop0
+  host: body0
+  mirrored: false
+  hub_m:
+  - -0.25
+  - 0.0
+  - 0.0
+  attach_m:
+  - -0.25
+  - 0.0
+  - 0.0
+  diameter_m: 0.305
+  pusher: false
+boxes:
+- name: battery
+  host: body0
+  centre_m:
+  - -0.02999999999999997
+  - 0.0
+  - 0.0
+  size_m:
+  - 0.1
+  - 0.05
+  - 0.03
+- name: avionics
+  host: body0
+  centre_m:
+  - 0.18000000000000005
+  - 0.0
+  - 0.0
+  size_m:
+  - 0.1
+  - 0.05
+  - 0.03
+- name: payload
+  host: body0
+  centre_m:
+  - 0.1275
+  - 0.0
+  - 0.0
+  size_m:
+  - 0.1
+  - 0.05
+  - 0.03
+notes:
+- benchmark geometry, not a decoded genome

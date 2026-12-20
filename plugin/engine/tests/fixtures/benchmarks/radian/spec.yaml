@@ -1,0 +1,26 @@
+# Published values of the ParkZone Radian PKZ4700 (2 m powered glider). kind: manufacturer, reviewer
+# or research (the last two are third-party measurements). value: null = not found; never estimated.
+name: ParkZone Radian
+layout: powered glider, conventional tail
+sources:
+  manual: https://www.horizonhobby.com/on/demandware.static/Sites-horizon-us-Site/Sites-horizon-master/default/Manuals/PKZ4700-Radian-Manual.pdf
+  review: https://www.rcgroups.com/forums/showthread.php?969682-ParkZone-s-Radian-2-4-GHz-RTF-Powered-Sailplane-Review
+published:
+  span_m: {value: 2.0, kind: manufacturer, source: manual}
+  wing_area_m2: {value: 0.392, kind: reviewer, source: review}
+  mac_m: {value: null}
+  auw_kg: {value: 0.83, kind: reviewer, source: review, note: "maker: 30 oz"}
+  battery_wh: {value: 14.4, kind: manufacturer, source: manual, note: "3S 1300 mAh"}
+  motor_power_w: {value: null}
+  cruise_speed_ms: {value: null}
+  stall_speed_ms: {value: null}
+  cruise_power_w: {value: null}
+  endurance_min: {value: null, note: "'30 minute flights' are motor bursts plus soaring, not comparable"}
+  static_margin: {value: null}
+evaluation:
+  cruise_speed_ms: 8.0    # assumed: no published cruise speed
+  launch_speed_ms: 7.0    # assumed; sets the Reynolds number of clmax only
+  cg_x_m: 0.063           # manufacturer: behind the wing LE at the fuselage
+assumed:
+  - chords 0.245 / 0.147, 7 deg dihedral (the real wing is polyhedral), NACA 3 % camber 9 % thick
+  - tail 0.50 x 0.11 m at 0.70 m, fin 0.22 m, body 1.14 m

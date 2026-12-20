@@ -1,0 +1,224 @@
+family:
+  sweep_deg: 0.0
+  taper: 0.6
+  dihedral_deg: 7.0
+  tip_style: square
+  camber_frac: 0.03
+  camber_loc_frac: 0.4
+  tc: 0.09
+  body_fineness: 9.475
+  body_section_exp: 2.5
+  body_nose_frac: 0.25
+  body_tail_frac: 0.45
+  body_width_ratio: 0.75
+  body_tail_upsweep_deg: 0.0
+  body_rise_x_frac: null
+  body_panels_fixed: false
+  box_layout: inline
+  layout: conventional
+  shape:
+    style: smooth
+    sides: 8
+    stations: 3
+    chine_z_frac: 0.0
+    belly_flat_frac: 0.0
+    roof_pitch_deg: 45.0
+    side_tumblehome_deg: 0.0
+    lower_flare_deg: 0.0
+    nose: point
+    tail: point
+    tail_flatten: 0.0
+    tail_end_size_frac: 0.18
+    max_section_x_frac: 0.41
+    linear_edges: false
+    dropped: []
+    coarseness: 0.0
+  airfoil_facets: 0
+  edge_alignment: 'off'
+  edge_angles_deg: []
+  edge_body_angles_deg: []
+  facet_coarseness: 0.0
+  facet_notes: []
+lifting_area_m2: 0.4415
+surfaces:
+- name: wing
+  host: centre
+  mirrored: true
+  camber_frac: 0.03
+  camber_loc_frac: 0.4
+  tc: 0.09
+  sweep_deg: 0.0
+  cant_deg: 7.0
+  taper: 0.6
+  aspect_ratio: 10.204081632653061
+  tip_style: square
+  joined_to: null
+  sections:
+  - le_m:
+    - 0.0
+    - 0.0
+    - 0.05
+    chord_m: 0.245
+    cant_deg: 7.0
+    twist_deg: 0.0
+  - le_m:
+    - 0.0245
+    - 1.0
+    - 0.17278456090290462
+    chord_m: 0.147
+    cant_deg: 7.0
+    twist_deg: -0.0
+  n_structural: 2
+  area_m2: 0.392
+  projected_area_m2: 0.392
+  control: null
+  spar:
+    od_m: 0.008
+    id_m: 0.006
+    chord_frac: 0.3
+  incidence_deg: 1.0
+  airfoil_facets: 0
+- name: htail
+  host: centre
+  mirrored: true
+  camber_frac: 0.0
+  camber_loc_frac: 0.4
+  tc: 0.08
+  sweep_deg: 0.0
+  cant_deg: 0.0
+  taper: 0.8
+  aspect_ratio: 5.05050505050505
+  tip_style: square
+  joined_to: null
+  sections:
+  - le_m:
+    - 0.7
+    - 0.0
+    - 0.0
+    chord_m: 0.11
+    cant_deg: 0.0
+    twist_deg: 0.0
+  - le_m:
+    - 0.7054999999999999
+    - 0.25
+    - 0.0
+    chord_m: 0.08800000000000001
+    cant_deg: 0.0
+    twist_deg: -0.0
+  n_structural: 2
+  area_m2: 0.0495
+  projected_area_m2: 0.0495
+  control:
+    chord_frac: 0.35
+    span_start_frac: 0.05
+    span_end_frac: 0.95
+  spar:
+    od_m: 0.006
+    id_m: 0.004
+    chord_frac: 0.3
+  incidence_deg: 0.0
+  airfoil_facets: 0
+- name: fin
+  host: centre
+  mirrored: false
+  camber_frac: 0.0
+  camber_loc_frac: 0.4
+  tc: 0.08
+  sweep_deg: 0.0
+  cant_deg: 90.0
+  taper: 0.6
+  aspect_ratio: 1.964285714285714
+  tip_style: square
+  joined_to: null
+  sections:
+  - le_m:
+    - 0.68
+    - 0.0
+    - 0.02
+    chord_m: 0.14
+    cant_deg: 90.0
+    twist_deg: 0.0
+  - le_m:
+    - 0.7290000000000001
+    - 0.0
+    - 0.24
+    chord_m: 0.084
+    cant_deg: 90.0
+    twist_deg: -0.0
+  n_structural: 2
+  area_m2: 0.024640000000000002
+  projected_area_m2: 0.0
+  control:
+    chord_frac: 0.35
+    span_start_frac: 0.05
+    span_end_frac: 0.95
+  spar:
+    od_m: 0.006
+    id_m: 0.004
+    chord_frac: 0.3
+  incidence_deg: 0.0
+  airfoil_facets: 0
+bodies:
+- name: body0
+  mirrored: false
+  nose_m:
+  - -0.27
+  - 0.0
+  - 0.0
+  length_m: 1.137
+  half_width_m: 0.045
+  half_height_m: 0.06
+  section_exp: 2.5
+  nose_frac: 0.25
+  tail_frac: 0.45
+  tail_radius_frac: 0.2
+  tail_upsweep_deg: 0.0
+  rise_x_frac: null
+  facets: null
+propulsors:
+- name: prop0
+  host: body0
+  mirrored: false
+  hub_m:
+  - -0.28
+  - 0.0
+  - 0.0
+  attach_m:
+  - -0.28
+  - 0.0
+  - 0.0
+  diameter_m: 0.248
+  pusher: false
+boxes:
+- name: battery
+  host: body0
+  centre_m:
+  - -0.0426
+  - 0.0
+  - 0.0
+  size_m:
+  - 0.1
+  - 0.05
+  - 0.03
+- name: avionics
+  host: body0
+  centre_m:
+  - 0.18480000000000002
+  - 0.0
+  - 0.0
+  size_m:
+  - 0.1
+  - 0.05
+  - 0.03
+- name: payload
+  host: body0
+  centre_m:
+  - 0.12794999999999995
+  - 0.0
+  - 0.0
+  size_m:
+  - 0.1
+  - 0.05
+  - 0.03
+notes:
+- benchmark geometry, not a decoded genome

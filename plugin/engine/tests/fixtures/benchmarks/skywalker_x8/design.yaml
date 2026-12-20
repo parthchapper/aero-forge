@@ -1,0 +1,147 @@
+family:
+  sweep_deg: 0.0
+  taper: 0.38060278207109743
+  dihedral_deg: 0.0
+  tip_style: square
+  camber_frac: 0.0
+  camber_loc_frac: 0.4
+  tc: 0.11
+  body_fineness: 3.95
+  body_section_exp: 2.5
+  body_nose_frac: 0.25
+  body_tail_frac: 0.45
+  body_width_ratio: 1.4285714285714286
+  body_tail_upsweep_deg: 0.0
+  body_rise_x_frac: null
+  body_panels_fixed: false
+  box_layout: inline
+  layout: flying_wing
+  shape:
+    style: smooth
+    sides: 8
+    stations: 3
+    chine_z_frac: 0.0
+    belly_flat_frac: 0.0
+    roof_pitch_deg: 45.0
+    side_tumblehome_deg: 0.0
+    lower_flare_deg: 0.0
+    nose: point
+    tail: point
+    tail_flatten: 0.0
+    tail_end_size_frac: 0.18
+    max_section_x_frac: 0.41
+    linear_edges: false
+    dropped: []
+    coarseness: 0.0
+  airfoil_facets: 0
+  edge_alignment: 'off'
+  edge_angles_deg: []
+  edge_body_angles_deg: []
+  facet_coarseness: 0.0
+  facet_notes: []
+lifting_area_m2: 0.7503299999999999
+surfaces:
+- name: wing
+  host: centre
+  mirrored: true
+  camber_frac: 0.0
+  camber_loc_frac: 0.4
+  tc: 0.11
+  sweep_deg: 0.0
+  cant_deg: 0.0
+  taper: 0.38060278207109743
+  aspect_ratio: 5.877413937867339
+  tip_style: square
+  joined_to: null
+  sections:
+  - le_m:
+    - 0.0
+    - 0.0
+    - 0.0
+    chord_m: 0.5176
+    cant_deg: 0.0
+    twist_deg: 0.0
+  - le_m:
+    - 0.5438
+    - 1.05
+    - 0.0
+    chord_m: 0.197
+    cant_deg: 0.0
+    twist_deg: -2.0
+  n_structural: 2
+  area_m2: 0.7503299999999999
+  projected_area_m2: 0.7503299999999999
+  control:
+    chord_frac: 0.22
+    span_start_frac: 0.3
+    span_end_frac: 0.95
+  spar:
+    od_m: 0.012
+    id_m: 0.01
+    chord_frac: 0.3
+  incidence_deg: 0.0
+  airfoil_facets: 0
+bodies:
+- name: body0
+  mirrored: false
+  nose_m:
+  - -0.14
+  - 0.0
+  - 0.0
+  length_m: 0.79
+  half_width_m: 0.1
+  half_height_m: 0.07
+  section_exp: 2.5
+  nose_frac: 0.25
+  tail_frac: 0.45
+  tail_radius_frac: 0.2
+  tail_upsweep_deg: 0.0
+  rise_x_frac: null
+  facets: null
+propulsors:
+- name: prop0
+  host: body0
+  mirrored: false
+  hub_m:
+  - 0.66
+  - 0.0
+  - 0.0
+  attach_m:
+  - 0.66
+  - 0.0
+  - 0.0
+  diameter_m: 0.356
+  pusher: true
+boxes:
+- name: battery
+  host: body0
+  centre_m:
+  - 0.018000000000000016
+  - 0.0
+  - 0.0
+  size_m:
+  - 0.1
+  - 0.05
+  - 0.03
+- name: avionics
+  host: body0
+  centre_m:
+  - 0.17600000000000005
+  - 0.0
+  - 0.0
+  size_m:
+  - 0.1
+  - 0.05
+  - 0.03
+- name: payload
+  host: body0
+  centre_m:
+  - 0.13649999999999995
+  - 0.0
+  - 0.0
+  size_m:
+  - 0.1
+  - 0.05
+  - 0.03
+notes:
+- benchmark geometry, not a decoded genome

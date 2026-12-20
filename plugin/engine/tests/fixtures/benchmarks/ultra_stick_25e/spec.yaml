@@ -1,0 +1,28 @@
+# Published values of the E-flite Ultra Stick 25e (sport, mid wing). kind: manufacturer, reviewer or
+# research (the last two are third-party measurements). value: null = not found; never estimated.
+name: E-flite Ultra Stick 25e
+layout: sport tractor, conventional tail
+sources:
+  manual: https://www.horizonhobby.com/on/demandware.static/Sites-horizon-us-Site/Sites-horizon-master/default/Manuals/Ultra_Stick_25e_Manual.pdf
+  sysid: https://dept.aem.umn.edu/~mettler/Courses/AEM%205333%20(spring%202013)/AEM5333%20CourseDropbox/Week%207%20Identification/Ultrastick%20Identification/2012_AIAA_JA_SYSID.pdf
+  thesis: https://dept.aem.umn.edu/~./SeilerControl/Thesis/2013/Dorobantu_13PhD_TestPlatformsForModelBasedFlightResearch.pdf
+  stall: https://www.e3s-conferences.org/articles/e3sconf/pdf/2019/30/e3sconf_eeests-2019_02001.pdf
+published:
+  span_m: {value: 1.27, kind: manufacturer, source: manual}
+  wing_area_m2: {value: 0.31, kind: manufacturer, source: manual}
+  mac_m: {value: 0.25, kind: research, source: sysid}
+  auw_kg: {value: 1.959, kind: research, source: sysid, note: "instrumented; maker lists 1.5"}
+  battery_wh: {value: 33.3, kind: research, source: thesis, note: "3S 3000 mAh"}
+  motor_power_w: {value: null}
+  cruise_speed_ms: {value: 17.0, kind: research, source: thesis}
+  stall_speed_ms: {value: 10.0, kind: research, source: stall, note: "a secondary table; method not stated"}
+  cruise_power_w: {value: null}
+  endurance_min: {value: 17.5, kind: research, source: thesis, note: "15-20 min"}
+  static_margin: {value: 0.149, kind: research, source: sysid, note: "from identified M_w, Z_w, m, Iy, c (M_w bound 21 %)"}
+evaluation:
+  cruise_speed_ms: 17.0
+  launch_speed_ms: 12.0   # assumed; sets the Reynolds number of clmax only
+  cg_x_m: 0.0635          # manufacturer: behind the wing LE at the fuselage
+assumed:
+  - chords 0.258 / 0.230, 1 deg dihedral, NACA 2 % camber 12 % thick, no incidence
+  - tail 0.52 x 0.15 m at 0.66 m, fin 0.19 m, body 1.05 m

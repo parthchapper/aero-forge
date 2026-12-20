@@ -1,0 +1,26 @@
+# Published values of the E-flite Apprentice S 15e (high-wing trainer). kind: manufacturer, reviewer
+# or research (the last two are third-party measurements). value: null = not found; never estimated.
+name: E-flite Apprentice S 15e
+layout: high-wing tractor trainer
+sources:
+  manual: https://www.horizonhobby.com/on/demandware.static/Sites-horizon-us-Site/Sites-horizon-master/default/Manuals/EFL3100-Manual_EN.pdf
+  review: https://www.modelaviation.com/apprentices
+published:
+  span_m: {value: 1.50, kind: manufacturer, source: manual}
+  wing_area_m2: {value: 0.332, kind: manufacturer, source: manual}
+  mac_m: {value: null}
+  auw_kg: {value: 1.39, kind: manufacturer, source: manual}
+  battery_wh: {value: 35.5, kind: manufacturer, source: manual, note: "3S 3200 mAh"}
+  motor_power_w: {value: null}
+  cruise_speed_ms: {value: null}
+  stall_speed_ms: {value: null}
+  cruise_power_w: {value: null}
+  endurance_min: {value: 13.5, kind: reviewer, source: review, note: "12-15 min of mixed throttle; maker: about 10"}
+  static_margin: {value: null}
+evaluation:
+  cruise_speed_ms: 13.0   # assumed: no published cruise speed
+  launch_speed_ms: 10.0   # assumed; sets the Reynolds number of clmax only
+  cg_x_m: 0.079           # manufacturer: behind the wing LE at the fuselage
+assumed:
+  - chords 0.235 / 0.208, 4 deg dihedral, 2 deg incidence, flat-bottom section as NACA 3.5 % camber 12 %
+  - tail 0.55 x 0.15 m at 0.65 m, fin 0.20 m, body 1.08 m
