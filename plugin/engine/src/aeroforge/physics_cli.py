@@ -23,8 +23,21 @@ DESIGN_FILE = "design.yaml"
 Summary = dict[str, object]
 
 
+def _validate_benchmarks(folder: Path) -> tuple[Summary, int]:
+    """Predicted vs published for every benchmark under folder (P5). Errors are measured, not
+    judged: the exit code is 0 whenever every benchmark runs."""
+    from aeroforge.benchmarks import BenchmarkError, run  # heavy: not for a brief
+
+    try:
+        return {"cmd": "validate", "benchmarks_dir": str(folder), **run(folder)}, EXIT_OK
+    except BenchmarkError as exc:
+        raise SpecError(str(exc)) from exc
+
+
 def validate_cmd(brief_path: Path) -> tuple[Summary, int]:
-    """Exit 0 when the brief validates (BriefError otherwise)."""
+    """Exit 0 when the brief validates (BriefError otherwise). A directory is a benchmark set."""
+    if brief_path.is_dir():
+        return _validate_benchmarks(brief_path)
     b = load_brief(brief_path)
     try:
         rc = resolve_controls(b)

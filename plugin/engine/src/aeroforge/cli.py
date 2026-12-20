@@ -69,7 +69,9 @@ def _parser() -> argparse.ArgumentParser:
         help="brief(s) for files that carry none (repeatable); a file's own brief wins",
     )
     tune.add_argument("--out", type=Path, default=None, help="style.yaml path (default: packaged)")
-    validate = sub.add_parser("validate", help="brief.yaml -> exit code")
+    validate = sub.add_parser(
+        "validate", help="brief.yaml -> exit code; a benchmark dir -> predicted vs published"
+    )
     validate.add_argument("brief", type=Path)
     add_controls_parser(sub)
     add_plan_parser(sub)
