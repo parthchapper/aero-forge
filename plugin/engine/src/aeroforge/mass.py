@@ -5,6 +5,7 @@ from itertools import pairwise
 import numpy as np
 
 from aeroforge.constants import constant, number, numbers
+from aeroforge.corrections import mass_factor
 from aeroforge.facet_query import area_centroid_m, surface_area_m2
 from aeroforge.models import Body, Design, Frozen, Requirements, Surface, Vec3
 from aeroforge.shapes import body_rings, body_stations
@@ -181,8 +182,10 @@ def require_mass_basis(mass_basis: str) -> str:
 
 def own_weight_kg(items: tuple[MassItem, ...], mass_basis: str) -> float | None:
     """Flight weight [kg] of a mass basis: None for the baseline (the derived MTOW), the component
-    sum for own (P1)."""
-    return total_mass_kg(items) if require_mass_basis(mass_basis) == BASIS_OWN else None
+    sum times the validation's mass correction for own (P1, P5)."""
+    if require_mass_basis(mass_basis) != BASIS_OWN:
+        return None
+    return total_mass_kg(items) * mass_factor()
 
 
 def centre_of_gravity(items: tuple[MassItem, ...]) -> np.ndarray:

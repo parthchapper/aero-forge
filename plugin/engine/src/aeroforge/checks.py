@@ -7,6 +7,7 @@ import numpy as np
 from aeroforge.aero import Trim
 from aeroforge.brief import launch_speed_ms, launch_value, resolve
 from aeroforge.constants import constant, number, numbers
+from aeroforge.corrections import cruise_power_factor, mass_factor, stall_speed_factor
 from aeroforge.fitcheck import fit_margins, shaft_margin
 from aeroforge.mass import (
     BASIS_BASELINE,
@@ -96,14 +97,16 @@ def _result(cid: str, margins: dict[str, float], detail: dict[str, float | str])
 
 
 def _power_w(x: Inputs, cd: float, speed_ms: float) -> float:
-    """Drag power D V [W]."""
+    """Drag power D V [W]; on the own basis times the validation's cruise power correction."""
     f = x.aero.flight
-    return cd * 0.5 * f.rho_kg_m3 * speed_ms**3 * f.s_ref_m2
+    factor = cruise_power_factor() if x.own else 1.0
+    return factor * cd * 0.5 * f.rho_kg_m3 * speed_ms**3 * f.s_ref_m2
 
 
 def check_stall(x: Inputs) -> CheckResult:
     """Vs <= stall_max and launch speed >= 1.2 Vs."""
-    vs, launch = x.aero.stall_speed_ms, launch_speed_ms(x.brief)
+    factor = stall_speed_factor() if x.own else 1.0
+    vs, launch = factor * x.aero.stall_speed_ms, launch_speed_ms(x.brief)
     ratio = number("launch_speed_stall_ratio", "checks")
     stall_max = float(x.brief.stall_max_ms or 0.0)
     margins = {
@@ -177,6 +180,7 @@ def check_stall_order(x: Inputs) -> CheckResult:
 def check_mass(x: Inputs) -> CheckResult:
     """Sum of component masses <= MTOW <= mass_max."""
     total, mtow = total_mass_kg(x.items), x.req.mtow_kg
+    total *= mass_factor() if x.own else 1.0
     margins = {"closure": (mtow - total) / mtow}
     if x.brief.mass_max_kg is not None:
         margins["mass_max"] = (x.brief.mass_max_kg - mtow) / x.brief.mass_max_kg
