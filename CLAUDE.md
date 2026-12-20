@@ -79,7 +79,7 @@ after each write, and `scripts/` holds setup and cache refresh.
 
 ## Status
 
-P5 gate passed; P3b built on p3b-wip (5/10 repaired, target 6, not merged); P6 next (2026-12-20). `Fix/validation.md` lists the known biases against real
+P5 gate passed, P3b done, P6 next (2026-12-21). `Fix/validation.md` lists the known biases against real
 aircraft. `missing_mass.py` adds itemized masses on the own-mass basis only.
 
 ## Project rules

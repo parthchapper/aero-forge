@@ -24,34 +24,51 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 - **Reproducible:** refine on p1_ref (10 workers) idle and with 22 busy processes (22 cores) gave
   byte-identical `refined.json`; no search hit the CPU-time safety net. Wall time 883 s idle,
   5287 s loaded.
-- **Where the unrepaired searches stopped** (tier 1 cap 30, tier 2 cap 20): f02 used both caps
+- **Where the unrepaired searches stopped before the seeds** (tier 1 cap 30, tier 2 cap 20): f02 used both caps
   (30 + 20); f05 (28 + 20) and f09 (18 + 20) used the tier 2 cap; f01 and f03 (25 + 12) stopped
   below both caps. Caps unchanged; whether higher ones repair more is untested.
-- **Repairs: 5 of 10, short of the 6 of 10 target.** REPAIRED f00, f04, f06, f07, f08; PARTIAL f02
-  (power), f03 (power), f05 (mass); CANNOT REPAIR f01 (power), f09 (energy). Removing the time limit
-  did not change the count. No check was loosened.
-- **Wing shrink reached the 0.85 target on 1 of the 5 repaired** (f00):
+- **Shrink and speed moves inside the repair search (user request after the first P3b result).** A
+  finalist that fails power, mass or energy now tries two seed points first (the wing smaller and
+  the cruise slower, all the way and half the way toward the target cruise CL, never under the stall
+  floor); they count against the same caps (30 + 20) and no check was loosened. Area and speed were
+  already axes of the search; putting them ahead of battery in the axis order was tried and
+  repaired 4 of 10 (f07 and f01 lost), seeds alone repaired 5 of 10, so the order is unchanged.
+  The variant was picked on p1_ref, the set it is scored on.
+- **Repairs: 5 of 10 (target was 6; the user accepted 5).** REPAIRED f00, f04, f06, f08;
+  REPAIRED (LOOK ADJUSTED) f07 (sweep or twist moved); PARTIAL f02 (mass), f03 (power); CANNOT
+  REPAIR f01 (power), f05 (mass), f09 (energy). Before the seeds: 5 of 10 (f00, f04, f06, f07, f08) with
+  f02, f03 (power) and f05 (mass) PARTIAL; with the seeds f07 needs a look change (LOOK ADJUSTED)
+  to repair, f05 falls from PARTIAL to CANNOT REPAIR and f02's blocker moves from power to mass. The idle-vs-loaded proof was not repeated (this step changed no
+  time limit).
 
 | finalist | wing area m2 | cruise CL / best (share) | L/D | mass kg | status |
 |---|---|---|---|---|---|
-| f00 | 0.813 > 0.355 | 0.267 / 0.314 (0.85) | 7.9 > 11.8 | 1.71 > 1.55 | REPAIRED |
+| f00 | 0.813 > 0.304 | 0.296 / 0.356 (0.83) | 7.9 > 12.3 | 1.71 > 1.17 | REPAIRED |
 | f01 | 0.877 > 0.877 | 0.119 / 0.301 (0.39) | 7.5 > 7.5 | 2.11 > 2.11 | CANNOT REPAIR |
-| f02 | 0.849 > 0.545 | 0.219 / 0.489 (0.45) | 5.8 > 8.6 | 2.20 > 1.96 | PARTIAL |
-| f03 | 0.911 > 0.456 | 0.240 / 0.376 (0.64) | 7.8 > 9.6 | 2.15 > 1.79 | PARTIAL |
+| f02 | 0.849 > 0.784 | 0.174 / 0.431 (0.40) | 5.8 > 8.4 | 2.20 > 2.52 | PARTIAL |
+| f03 | 0.911 > 0.475 | 0.241 / 0.376 (0.64) | 7.8 > 9.7 | 2.15 > 1.81 | PARTIAL |
 | f04 | 0.585 > 0.304 | 0.399 / 0.683 (0.58) | 7.1 > 10.0 | 1.61 > 1.57 | REPAIRED |
-| f05 | 0.911 > 0.759 | 0.223 / 0.392 (0.57) | 7.0 > 10.9 | 2.27 > 2.19 | PARTIAL |
-| f06 | 0.582 > 0.430 | 0.292 / 0.490 (0.60) | 8.0 > 11.6 | 1.69 > 1.63 | REPAIRED |
-| f07 | 0.723 > 0.571 | 0.177 / 0.361 (0.49) | 7.2 > 9.5 | 1.55 > 1.65 | REPAIRED |
-| f08 | 0.774 > 0.312 | 0.350 / 0.485 (0.72) | 6.5 > 10.7 | 1.79 > 1.41 | REPAIRED |
+| f05 | 0.911 > 0.911 | 0.123 / 0.502 (0.25) | 7.0 > 7.0 | 2.27 > 2.27 | CANNOT REPAIR |
+| f06 | 0.582 > 0.431 | 0.292 / 0.490 (0.59) | 8.0 > 11.6 | 1.69 > 1.63 | REPAIRED |
+| f07 | 0.723 > 0.498 | 0.232 / 0.368 (0.63) | 7.2 > 10.2 | 1.55 > 1.50 | REPAIRED (LOOK ADJUSTED) |
+| f08 | 0.774 > 0.321 | 0.375 / 0.496 (0.76) | 6.5 > 11.5 | 1.79 > 1.56 | REPAIRED |
 | f09 | 0.865 > 0.865 | 0.127 / 0.355 (0.36) | 5.6 > 5.6 | 2.22 > 2.22 | CANNOT REPAIR |
 
-  Before > after covers the whole refine run (repair moves and shrink).
-- **What stopped the shrink:** f00 reached the target; f04 hit the minimum lifting area (0.304 m2)
-  and the -20 % speed edge; f06 is at the speed edge and a smaller wing fails lateral; f08 is at the
-  speed edge and a smaller wing fails power; all 5 moves of f07 failed power (most also lateral), so
-  its changes, the mass rise included, come from the repair moves.
-- Tests: standard tier 840 passed, 2 skipped, 0 failed; affected slow tests 17 passed, 1 skipped,
-  1 xfailed. Frozen fixtures unchanged. No version bump (as P3-P5). Not merged: below the target.
+  Before > after covers the whole refine run. No finalist reaches the 0.85 target now (f00 0.83;
+  in the first run f00 met it). Stops: f09 used the tier 2 cap (20 + 20); f01 (30 + 12),
+  f05 (30 + 12) and f07 (30 + 16) used the tier 1 cap; f02 (24 + 12) and f03 (17 + 12) stopped
+  below both caps.
+- Tests: standard tier 843 passed, 2 skipped, 1 intermittent failure (passed 3 of 3 alone):
+  `test_candidate_timeout::test_a_timed_out_busy_thread_is_stopped_and_stops_burning_cpu` (wall-time
+  sleeps; failed once right after a 6-group run, not touched by P3b). Affected slow tests as in
+  the first P3b run, except `test_p1_determinism` (search path unchanged this step, not rerun).
+  Frozen fixtures unchanged. No version bump (as P3-P5).
+- **Test changed on purpose:** `test_p3_refine_engine::test_a_refined_finalist_assessed_again...`
+  said a refined finalist assessed again changes nothing. Since the wing shrink runs on every
+  passing finalist, a second refine moves cruise speed and wing area further (14.4 to 14.25 m/s in
+  the fixture). The test now asserts: ALREADY PASSES, 0 repair evaluations, only cruise speed and
+  wing area change, no other gene, and the cruise share does not fall. Refine is therefore not
+  idempotent on a finalist whose shrink has not finished.
 
 ### P5: Validation against real aircraft (built on p5-wip; user gate passed 2026-12-20)
 
@@ -376,6 +393,9 @@ an own check of a design.yaml no longer overwrites check.json (A4), baseline gua
 every reference at tier 1 plus tier-2 cases from the 1.0 code (A1).
 
 ## Known issues (found in P1 setup)
+- P3b: `test_candidate_timeout::test_a_timed_out_busy_thread_is_stopped_and_stops_burning_cpu`
+  failed once (right after a 6-group parallel test run) and passed 3 of 3 alone: it measures
+  process CPU time over 0.5 s of sleep, so a leftover busy thread or a loaded machine can trip it.
 - P3b: the busy-machine timeout test now runs with refine's wall safety (x9), so the search's x3
   is no longer tested under load. The old test showed x3 can drop a 0.4 CPU s task at 2 busy
   processes per core.

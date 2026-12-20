@@ -115,6 +115,23 @@ def _move(
     return tuple(out)
 
 
+def shrink_seeds(
+    axes: tuple[Axis, ...],
+    x0: Point,
+    c0: Cruise,
+    brief: Brief,
+    req: Requirements,
+    scale_of: Callable[[Point], float],
+) -> tuple[Point, ...]:
+    """Points a repair search tries first for a finalist failing power, mass or energy: x0 moved
+    all the way, then half the way, to the smaller wing and slower cruise that aim at the target
+    CL (the area never under the stall floor). Empty without a best-L/D CL."""
+    if not c0.cl_best:
+        return ()
+    moves = (_move(axes, x0, c0, brief, req, scale_of(x0), s, True) for s in (1.0, 0.5))
+    return tuple(dict.fromkeys(m for m in moves if m != x0))
+
+
 def cruise_search(
     axes: tuple[Axis, ...],
     x0: Point,

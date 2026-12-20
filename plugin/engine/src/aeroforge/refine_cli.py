@@ -27,6 +27,7 @@ from aeroforge.refine_cruise import (
     cruise_numbers,
     cruise_record,
     cruise_search,
+    shrink_seeds,
 )
 from aeroforge.refine_report import check_table, describe_point, refined_md
 from aeroforge.refine_search import (
@@ -60,6 +61,11 @@ from aeroforge.search_cli import (
 from aeroforge.style import wing_surfaces
 
 REFINED_MD = "refined.md"
+SHRINK_FIRST = (
+    "power",
+    "mass",
+    "energy",
+)  # failures the shrink and speed moves are tried for first
 
 
 def assess(cand: Candidate) -> Assessment:
@@ -106,9 +112,11 @@ def _search(
     a0: Assessment,
     budget: int,
     stop: Callable[[], bool],
+    seeds: tuple[tuple[float, ...], ...] = (),
 ) -> SearchOutcome:
-    """One coordinate search over `axes` from x0."""
-    return coordinate_search(axes, x0, a0, _evaluator(brief, req, genome, axes), budget, stop)
+    """One coordinate search over `axes` from x0, trying `seeds` first."""
+    evaluate = _evaluator(brief, req, genome, axes)
+    return coordinate_search(axes, x0, a0, evaluate, budget, stop, seeds)
 
 
 def _row(
@@ -174,7 +182,10 @@ def refine_finalist(
         return _finish(genome, brief, req, axes, first, out, 0, pinned, before)
     deadline = _clock() + number("refine_time_budget_s")
     stop = functools.partial(_after, deadline)
-    out = _search(brief, req, genome, axes, x0, first, int(number("refine_max_decodes")), stop)
+    seeds = _seeds(genome, brief, req, axes, x0, first, before)
+    out = _search(
+        brief, req, genome, axes, x0, first, int(number("refine_max_decodes")), stop, seeds
+    )
     decodes = out.decodes
     if out.assessment.failed and not out.out_of_time:
         both = (*axes, *shape_axes(genome, bounds, _has_tail(design)))
@@ -190,6 +201,21 @@ def refine_finalist(
         )
         axes, out, decodes = both, more, decodes + more.decodes
     return _finish(genome, brief, req, axes, first, out, decodes, pinned, before)
+
+
+def _seeds(
+    genome: np.ndarray,
+    brief: Brief,
+    req: Requirements,
+    axes: tuple[Axis, ...],
+    x0: tuple[float, ...],
+    first: Assessment,
+    before: Cruise | None,
+) -> tuple[tuple[float, ...], ...]:
+    """The shrink moves a finalist failing power, mass or energy tries first (P3b)."""
+    if before is None or not set(first.failed) & set(SHRINK_FIRST):
+        return ()
+    return shrink_seeds(axes, x0, before, brief, req, _ref_area(genome, req, axes))
 
 
 def _measure(

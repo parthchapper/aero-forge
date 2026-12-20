@@ -81,7 +81,7 @@ def _by_name(axes: tuple[Axis, ...]) -> dict[str, Axis]:
     return {a.name: a for a in axes}
 
 
-def test_tier_one_axes_are_area_span_battery_cruise_and_box_layout(
+def test_tier_one_axes_are_battery_cruise_area_span_and_box_layout(
     genomes: list[np.ndarray], req: Requirements, bounds: Bounds | None
 ) -> None:
     names = [a.name for a in tier1_axes(genomes[0], req, bounds)]

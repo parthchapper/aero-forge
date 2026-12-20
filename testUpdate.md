@@ -9367,3 +9367,8 @@ Standard tier: 840 passed, 2 skipped, 0 failed. Slow: test_p3_refine_engine 4, t
 (71 min), test_p1_own_mass 4, test_p2_mass 1, test_p4_tunnel_cli 1, test_checks 4 (1 skipped,
 1 xfailed), test_physics_cli 2. refine on p1_ref idle and under 22 busy processes: identical
 refined.json, 5/10 repaired (target 6).
+
+P3b seeds (2026-12-21): standard tier 843 passed, 2 skipped, 1 intermittent failure in
+test_candidate_timeout (passed 3 of 3 alone); slow: test_p3_refine_engine 4, test_p1_own_mass 4,
+test_p2_mass 1, test_p4_tunnel_cli 1, test_checks 4 (1 skipped, 1 xfailed), test_physics_cli 2.
+refine on p1_ref: 5/10 repaired.

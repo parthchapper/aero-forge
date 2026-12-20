@@ -313,3 +313,15 @@ def test_a_search_that_is_never_stopped_reports_it_ran_its_course() -> None:
     probe = Probe(lambda x: {"e": -1.0})
     out = coordinate_search(axes, x0, probe(x0), probe, 10_000, stop=lambda: False)
     assert not out.out_of_time and 0 < out.decodes <= int(number("refine_patience"))
+
+
+def test_seeds_are_tried_first_and_count_against_the_budget() -> None:
+    axes = _axes("a", "b")
+    seen: list[tuple[float, ...]] = []
+
+    def evaluate(x: tuple[float, ...]) -> Assessment:
+        seen.append(x)
+        return Assessment({"power": x[0] - 5.0})
+
+    out = coordinate_search(axes, (0.0, 0.0), evaluate((0.0, 0.0)), evaluate, 3, None, [(6.0, 0.0)])
+    assert seen[1] == (6.0, 0.0) and out.x == (6.0, 0.0) and out.decodes == 1

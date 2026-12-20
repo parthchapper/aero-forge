@@ -6,7 +6,7 @@ import pytest
 
 from aeroforge.constants import number
 from aeroforge.models import Brief
-from aeroforge.refine_cruise import AREA_AXIS, Cruise, cruise_search
+from aeroforge.refine_cruise import AREA_AXIS, Cruise, cruise_search, shrink_seeds
 from aeroforge.refine_search import Assessment
 from aeroforge.refine_space import CRUISE, GENES, Axis
 
@@ -72,3 +72,16 @@ def test_a_refused_tunnel_moves_nothing(sample_brief: Brief) -> None:
 
     x, _, c, used = _search(sample_brief, measure)
     assert x == (1.0, 0.0) and used == 0 and c.share == pytest.approx(0.0)
+
+
+def test_the_repair_search_gets_two_shrink_seeds_aimed_at_the_target(sample_brief: Brief) -> None:
+    c0 = _cruise((1.0, 0.0))
+    seeds = shrink_seeds(AXES, (1.0, 0.0), c0, sample_brief, REQ, lambda x: SCALE + x[1])
+    assert len(seeds) == 2 and all(s[0] <= 1.0 and s[1] < 0.0 for s in seeds)
+    assert seeds[0][1] < seeds[1][1]  # the full move goes further than the half move
+
+
+def test_no_seeds_without_a_best_cl(sample_brief: Brief) -> None:
+    c = _cruise((1.0, 0.0))
+    none = Cruise(c.area_m2, c.speed_ms, c.mass_kg, c.l_over_d, c.cl, None, c.stall_ms)
+    assert shrink_seeds(AXES, (1.0, 0.0), none, sample_brief, REQ, lambda x: SCALE + x[1]) == ()

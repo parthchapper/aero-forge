@@ -131,10 +131,13 @@ def tier1_axes(
     """Axes that keep the look, in the order a search tries them: battery and cruise speed (they
     leave the airframe alone), area, span (continuous), then the box layout (a choice, a last
     resort). Each starts in the direction that usually helps: more battery, slower cruise, less
-    area, more aspect ratio. Axes a control pins are left out."""
+    area, more aspect ratio. Axes a control pins are left out. (Trying speed and area before
+    battery was tried in P3b and repaired fewer finalists; the shrink moves go in as seeds.)"""
     lo, hi = numbers("refine_battery_frac")
-    found = [_scale_axis("battery_wh", BATTERY, lo, hi), _cruise_axis(req, speed_tol)]
-    found += [_gene_axis(g, genome, bounds, p) for g, p in zip(TIER1_GENES, (-1, 1), strict=True)]
+    area, span = (
+        _gene_axis(g, genome, bounds, p) for g, p in zip(TIER1_GENES, (-1, 1), strict=True)
+    )
+    found = [_scale_axis("battery_wh", BATTERY, lo, hi), _cruise_axis(req, speed_tol), area, span]
     found.append(box_axis(genome, bounds))
     return tuple(a for a in found if a is not None)
 

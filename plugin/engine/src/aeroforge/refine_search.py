@@ -186,12 +186,17 @@ def coordinate_search(
     evaluate: Evaluate,
     budget: int,
     stop: Callable[[], bool] | None = None,
+    seeds: Iterable[Point] = (),
 ) -> SearchOutcome:
     """Search from x0 (already assessed as a0) for a point where every required check passes,
-    spending at most `budget` evaluations. Stops on a repair, an exhausted budget, refine_patience
-    evaluations in a row without a gain, a step under refine_step_min_frac, or stop() (checked
-    before every evaluation) returning True."""
+    spending at most `budget` evaluations. `seeds` are points tried first (they count against the
+    budget). Stops on a repair, an exhausted budget, refine_patience evaluations in a row without
+    a gain, a step under refine_step_min_frac, or stop() (checked before every evaluation)
+    returning True."""
     s = _Search(axes, x0, a0, evaluate, budget, stop)
+    for seed in seeds:
+        if not repaired(s.a):
+            s.try_point(seed)
     step, prefer = number("refine_step_frac"), [a.prefer for a in axes]
     while not repaired(s.a) and not s.spent() and step >= number("refine_step_min_frac"):
         gained = False
