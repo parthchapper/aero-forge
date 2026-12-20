@@ -12,7 +12,7 @@ import numpy as np
 from aeroforge.bounds import Bounds
 from aeroforge.constants import number, numbers
 from aeroforge.genetable import gene_table
-from aeroforge.models import Requirements
+from aeroforge.models import Brief, Requirements
 
 GENES, WEIGHTS, BATTERY, CRUISE, CHOICE = "genes", "weights", "battery", "cruise", "choice"
 CRUISE_POINTS = ("P3", "P6")  # flight points flown at the brief's cruise speed
@@ -113,22 +113,27 @@ def _scale_axis(name: str, kind: str, lo: float, hi: float, prefer: int = 1) -> 
     return Axis(name, kind, lo, hi, 1.0, prefer=prefer)
 
 
-def _cruise_axis(req: Requirements) -> Axis | None:
-    """Cruise speed as a factor of the brief's value, never under the launch or loiter speed."""
+def _cruise_axis(req: Requirements, tol: float) -> Axis | None:
+    """Cruise speed as a factor of the brief's value within its cruise_speed_tolerance, never under
+    the launch or loiter speed."""
     speed = next(p.speed_ms for p in req.points if p.id == CRUISE_POINTS[0])
     floor = max(p.speed_ms for p in req.points if p.id in LOW_SPEED_POINTS)
-    lo, hi = numbers("refine_cruise_speed_frac")
-    lo = max(lo, floor / speed)
+    lo, hi = max(1.0 - tol, floor / speed), 1.0 + tol
     return _scale_axis("cruise_speed_ms", CRUISE, lo, hi, -1) if lo < hi else None
 
 
-def tier1_axes(genome: np.ndarray, req: Requirements, bounds: Bounds | None) -> tuple[Axis, ...]:
+def tier1_axes(
+    genome: np.ndarray,
+    req: Requirements,
+    bounds: Bounds | None,
+    speed_tol: float = Brief.model_fields["cruise_speed_tolerance"].default,
+) -> tuple[Axis, ...]:
     """Axes that keep the look, in the order a search tries them: battery and cruise speed (they
     leave the airframe alone), area, span (continuous), then the box layout (a choice, a last
     resort). Each starts in the direction that usually helps: more battery, slower cruise, less
     area, more aspect ratio. Axes a control pins are left out."""
     lo, hi = numbers("refine_battery_frac")
-    found = [_scale_axis("battery_wh", BATTERY, lo, hi), _cruise_axis(req)]
+    found = [_scale_axis("battery_wh", BATTERY, lo, hi), _cruise_axis(req, speed_tol)]
     found += [_gene_axis(g, genome, bounds, p) for g, p in zip(TIER1_GENES, (-1, 1), strict=True)]
     found.append(box_axis(genome, bounds))
     return tuple(a for a in found if a is not None)

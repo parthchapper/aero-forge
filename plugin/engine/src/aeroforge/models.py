@@ -45,6 +45,8 @@ class Brief(Frozen):
     payload_box_m: tuple[PositiveFloat, PositiveFloat, PositiveFloat]
     span_max_m: PositiveFloat
     cruise_speed_ms: PositiveFloat
+    # how far refine may move the cruise speed, as a share of cruise_speed_ms  # assumed
+    cruise_speed_tolerance: float = Field(default=0.2, ge=0.0, lt=1.0)
     endurance_min: PositiveFloat | None = None
     range_km: PositiveFloat | None = None
     launch: Launch

@@ -63,6 +63,7 @@ Frame: x aft from nose-most point, y right, z up. SI units. Angles in degrees. F
 | launch: hand\|catapult\|runway | yes | |
 | recovery: belly\|skid\|wheels\|net | | belly |
 | stall_max_ms | | from launch (checks.yaml) |
+| cruise_speed_tolerance | | 0.2 (assumed): how far `refine` may move the cruise speed |
 | dash_speed_ms | | 1.3 × cruise |
 | n_limit, gust_ms, altitude_m | | 4, 5, 0 |
 | mass_max_kg | | none |

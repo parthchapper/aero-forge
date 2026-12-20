@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 from aeroforge.candidate import run_limited
+from aeroforge.constants import number
 
 
 def test_a_finished_task_gives_its_value() -> None:
@@ -78,16 +79,21 @@ def test_waiting_without_cpu_is_not_a_timeout_until_the_wall_safety_limit() -> N
 
 def test_a_candidate_is_not_dropped_because_the_machine_is_busy() -> None:
     """The old wall-clock limit dropped a task that needs 0.4 CPU s with a 1.0 s limit once the
-    machine ran 2 busy processes per core; the CPU-time limit keeps it."""
-    hog = "import time\nt=time.time()\nwhile time.time()-t<6: pass\n"
+    machine ran 2 busy processes per core; the CPU-time limit keeps it. The wall safety is refine's
+    wider one, and the clock starts only once every busy process is burning: starting them all is a
+    burst of its own."""
+    hog = "import time\nprint(flush=True)\nt=time.time()\nwhile time.time()-t<60: pass\n"
     procs = [
-        subprocess.Popen([sys.executable, "-I", "-c", hog])
+        subprocess.Popen([sys.executable, "-I", "-c", hog], stdout=subprocess.PIPE)
         for _ in range(2 * (os.cpu_count() or 2))
     ]
     try:
-        time.sleep(0.3)
+        for proc in procs:
+            assert proc.stdout is not None
+            proc.stdout.readline()
         t0 = time.monotonic()
-        assert run_limited(lambda: _burn(0.4) and 9, 1.0, lambda: -1) == 9
+        factor = number("refine_wall_factor")
+        assert run_limited(lambda: _burn(0.4) and 9, 1.0, lambda: -1, factor) == 9
         slowed = time.monotonic() - t0
     finally:
         for proc in procs:

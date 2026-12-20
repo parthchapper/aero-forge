@@ -8,7 +8,7 @@ PY and the engine-call rules are in SKILL.md. Read this file once per run.
    - **At most 15** controls in total (each line of `controls:` plus each optional brief field you set), unless the user named more themselves. If more match, keep the lowest ranks (biggest effect) and say what you dropped.
    - **Ranges by default** (`[lo, hi]` inside the control's range); an exact value only when the user stated a number.
    - **Tag every line** `# from: "<the user's words>"`.
-   - **Brief fields** (`alienness`, `randomness`, `seed`, `launch`, `recovery`, `dash_speed_ms`, `stall_max_ms`, `n_limit`, `gust_ms`, `altitude_m`, `mass_max_kg`, `efficiency_floor`) go at the top level of the brief. Every other control goes under `controls:`.
+   - **Brief fields** (`alienness`, `randomness`, `seed`, `launch`, `recovery`, `dash_speed_ms`, `stall_max_ms`, `cruise_speed_tolerance`, `n_limit`, `gust_ms`, `altitude_m`, `mass_max_kg`, `efficiency_floor`) go at the top level of the brief. Every other control goes under `controls:`.
    - Quote `"on"` / `"off"` values. Never invent a `seed`.
 3. **Alienness.** "alien", "weird", "never seen", "unlike anything" with no number: ask once for `alienness` (0.5 bold, 0.8 strange, 1.0 alien). With a number or a clear degree ("strangest thing that flies" = 1.0), set it without asking. Limit to tell the user if they want the opposite: the dial pulls float genes only, so `alienness: 0` is *less far from* a conventional aircraft, not a conventional one. For that, set `layout: conventional` and `body_style: smooth`.
 4. Need a control that is not in the cue table? `PY -m aeroforge controls --group <mission|search|body|wing|layout|pods>` lists the group with `meaning`, `effect` and `cues`; `PY -m aeroforge controls` lists all.

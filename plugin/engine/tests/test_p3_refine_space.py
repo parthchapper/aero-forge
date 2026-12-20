@@ -13,7 +13,7 @@ from aeroforge.bounds import Bounds
 from aeroforge.brief import load_brief
 from aeroforge.constants import number, numbers
 from aeroforge.genetable import gene_table
-from aeroforge.models import Requirements
+from aeroforge.models import Brief, Requirements
 from aeroforge.refine_space import (
     BATTERY,
     CHOICE,
@@ -217,7 +217,8 @@ def test_cruise_window_stays_in_the_range_and_over_the_launch_and_loiter_speeds(
     genomes: list[np.ndarray], req: Requirements, bounds: Bounds | None
 ) -> None:
     cruise = _by_name(tier1_axes(genomes[0], req, bounds))["cruise_speed_ms"]
-    lo, hi = numbers("refine_cruise_speed_frac")
+    tol = Brief.model_fields["cruise_speed_tolerance"].default
+    lo, hi = 1.0 - tol, 1.0 + tol
     speeds = {p.id: p.speed_ms for p in req.points}
     assert hi == cruise.hi and cruise.lo >= lo
     assert cruise.lo * speeds["P3"] >= max(speeds["P1"], speeds["P2"]) - 1e-9

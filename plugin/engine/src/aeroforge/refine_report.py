@@ -83,6 +83,7 @@ def _finalist_md(f: dict) -> list[str]:
         worst = sorted(f["best_tried"], key=lambda r: r["margin"])
         fails = ", ".join(f"{r['id']} {r['margin']:+.3f}" for r in worst if not r["passed"])
         lines += ["", f"Best point tried (not kept: no fewer failures): {fails}."]
+    lines += _cruise_lines(f.get("cruise"))
     after = {r["id"]: r for r in f["after"]}
     lines += ["", "| check | before | after | required |", "|---|---|---|---|"]
     for r in f["before"]:
@@ -91,6 +92,28 @@ def _finalist_md(f: dict) -> list[str]:
             f" {'yes' if r['required'] else 'no'} |"
         )
     return [*lines, ""]
+
+
+def _cruise_lines(c: dict | None) -> list[str]:
+    """Wing area, cruise lift against best-L/D lift, L/D and mass before and after (P3b)."""
+    if not c or not c["before"] or not c["after"]:
+        return []
+    rows = (
+        ("wing area m2", "area_m2"),
+        ("cruise speed m/s", "speed_ms"),
+        ("cruise CL", "cl"),
+        ("best-L/D CL", "cl_best"),
+        ("cruise CL / best", "share"),
+        ("cruise L/D", "l_over_d"),
+        ("mass kg", "mass_kg"),
+    )
+    out = ["", "| cruise | before | after |", "|---|---|---|"]
+    for name, key in rows:
+        pair = (c["before"][key], c["after"][key])
+        cells = ("-" if v is None else f"{v:.3g}" for v in pair)
+        out.append(f"| {name} | " + " | ".join(cells) + " |")
+    verdict = "met" if c["met"] else "not met"
+    return [*out, "", f"Target cruise CL / best >= {c['target_share']:g}: {verdict}.", ""]
 
 
 def refined_md(payload: dict) -> str:
@@ -115,7 +138,7 @@ LEAN_LISTS = ("changes", "before", "after", "best_tried")
 def refine_note(row: dict) -> dict:
     """The part of a refined.json row a delivered design carries (genome.json `refine`): no
     genomes, no requirements."""
-    return {k: row[k] for k in (*LEAN, *LEAN_LISTS)}
+    return {**{k: row[k] for k in (*LEAN, *LEAN_LISTS)}, "cruise": row.get("cruise")}
 
 
 def note_repaired(note: dict | None) -> bool:

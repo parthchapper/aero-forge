@@ -150,10 +150,16 @@ def _abort(thread: threading.Thread) -> None:
 POLL_S = 0.25  # how often a waiting worker looks at the CPU clock (a finished task returns at once)
 
 
-def run_limited(work: Callable[[], _T], limit_s: float, on_timeout: Callable[[], _T]) -> _T:
+def run_limited(
+    work: Callable[[], _T],
+    limit_s: float,
+    on_timeout: Callable[[], _T],
+    wall_factor: float | None = None,
+) -> _T:
     """work() in a daemon thread; on_timeout() when it has used more than limit_s seconds of
     process CPU time (P1: CPU time, not wall-clock, so a machine under load drops the same
-    candidates as an idle one) or, as a safety net, candidate_wall_factor x limit_s of wall time.
+    candidates as an idle one) or, as a safety net, wall_factor x limit_s of wall time
+    (default candidate_wall_factor).
     A spawned worker runs one candidate at a time, so its process CPU time is the candidate's.
     The stuck thread cannot be killed, but it is asked to stop (`_abort`): left burning CPU it
     would count against the worker's next candidates; its stack goes to stderr."""
@@ -165,7 +171,7 @@ def run_limited(work: Callable[[], _T], limit_s: float, on_timeout: Callable[[],
         except BaseException as exc:  # handed to the caller's thread
             box.append((False, exc))
 
-    wall_limit_s = limit_s * number("candidate_wall_factor")
+    wall_limit_s = limit_s * (wall_factor or number("candidate_wall_factor"))
     cpu0, wall0 = time.process_time(), time.monotonic()
     thread = threading.Thread(target=target, daemon=True)
     thread.start()
@@ -228,4 +234,5 @@ def verify_candidate(
         lambda: _checked(genome, brief, req, 2, mass_basis, size_spars=True),
         limit,
         lambda: (_timed_out(genome, limit), None),
+        None if limit_s is None else number("refine_wall_factor"),
     )

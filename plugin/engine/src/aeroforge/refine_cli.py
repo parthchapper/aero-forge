@@ -10,6 +10,7 @@ import functools
 import json
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -19,6 +20,14 @@ from aeroforge.candidate import Candidate, verify_candidate
 from aeroforge.constants import number
 from aeroforge.mass import BASIS_OWN
 from aeroforge.models import Brief, Design, Requirements
+from aeroforge.refine_cruise import (
+    AREA_AXIS,
+    Cruise,
+    Measure,
+    cruise_numbers,
+    cruise_record,
+    cruise_search,
+)
 from aeroforge.refine_report import check_table, describe_point, refined_md
 from aeroforge.refine_search import (
     CANNOT_REPAIR,
@@ -27,6 +36,7 @@ from aeroforge.refine_search import (
     Evaluate,
     SearchOutcome,
     coordinate_search,
+    repaired,
     required_checks,
     status_of,
 )
@@ -73,11 +83,12 @@ def _evaluator(
     return run
 
 
-_clock = time.monotonic  # wall clock of the time budget (tests replace it)
+# CPU time of the safety-net budget, so a busy machine searches the same points (tests replace it)
+_clock = time.process_time
 
 
 def _after(deadline: float) -> bool:
-    """True once the wall clock has passed `deadline`."""
+    """True once the budget's clock has passed `deadline`."""
     return _clock() >= deadline
 
 
@@ -152,13 +163,15 @@ def refine_finalist(
 ) -> dict[str, object]:
     """Refine one finalist (a worker task): the refined.json row, without its id."""
     bounds = bounds if bounds is not None else bounds_of(brief)
-    axes = tier1_axes(genome, req, bounds)
+    axes = tier1_axes(genome, req, bounds, speed_tol=brief.cruise_speed_tolerance)
     pinned = _pinned(axes, (*TIER1_GENES, "battery_wh", "cruise_speed_ms", "box_layout"))
     x0 = start_point(axes)
     cand, design = verify_candidate(genome, brief, req, BASIS_OWN, number("refine_eval_timeout_s"))
     first = assess(cand)
+    before = None if design is None else cruise_numbers(design, first, brief, req)
     if not first.ok or not first.failed:
-        return _row(genome, req, axes, first, SearchOutcome(x0, first, 0, 0), 0, pinned)
+        out = SearchOutcome(x0, first, 0, 0)
+        return _finish(genome, brief, req, axes, first, out, 0, pinned, before)
     deadline = _clock() + number("refine_time_budget_s")
     stop = functools.partial(_after, deadline)
     out = _search(brief, req, genome, axes, x0, first, int(number("refine_max_decodes")), stop)
@@ -176,7 +189,63 @@ def refine_finalist(
             stop,
         )
         axes, out, decodes = both, more, decodes + more.decodes
-    return _row(genome, req, axes, first, out, decodes, pinned)
+    return _finish(genome, brief, req, axes, first, out, decodes, pinned, before)
+
+
+def _measure(
+    brief: Brief, req: Requirements, genome: np.ndarray, axes: tuple[Axis, ...]
+) -> Measure:
+    """Evaluate a point and read its cruise numbers."""
+
+    def run(x: tuple[float, ...]) -> tuple[Assessment, Cruise | None]:
+        g, r = build_point(genome, req, axes, x)
+        cand, design = verify_candidate(g, brief, r, BASIS_OWN, number("refine_eval_timeout_s"))
+        a = assess(cand)
+        return a, None if design is None else cruise_numbers(design, a, brief, r)
+
+    return run
+
+
+def _finish(
+    genome: np.ndarray,
+    brief: Brief,
+    req: Requirements,
+    axes: tuple[Axis, ...],
+    first: Assessment,
+    out: SearchOutcome,
+    decodes: int,
+    pinned: tuple[str, ...],
+    before: Cruise | None,
+) -> dict[str, object]:
+    """The row of a finished search: a passing finalist first moves toward its best-L/D cruise
+    (P3b); every row records the cruise numbers before and after."""
+    used, after = 0, before
+    if before is not None and (repaired(out.assessment) or out.x != start_point(axes)):
+        after = _measure(brief, req, genome, axes)(out.x)[1]
+    if after is not None and repaired(out.assessment):
+        area = _ref_area(genome, req, axes)
+        x, a, after, used = cruise_search(
+            axes, out.x, out.assessment, after, _measure(brief, req, genome, axes), brief, req, area
+        )
+        out = replace(out, x=x, assessment=a)
+    row = _row(genome, req, axes, first, out, decodes, pinned)
+    kept = after if row["status"] != CANNOT_REPAIR else before
+    return {**row, "cruise": cruise_record(before, kept, used)}
+
+
+def _ref_area(
+    genome: np.ndarray, req: Requirements, axes: tuple[Axis, ...]
+) -> Callable[[tuple[float, ...]], float]:
+    """wing_area_scale of a point (the gene's start plus the axis' move; 1.0 when pinned)."""
+    for k, axis in enumerate(axes):
+        if axis.name == AREA_AXIS:
+            start = axis.genes[0].start
+            return functools.partial(_scale_at, k, start)
+    return lambda _x: 1.0
+
+
+def _scale_at(k: int, start: float, x: tuple[float, ...]) -> float:
+    return start + x[k]
 
 
 def _has_tail(design: Design | None) -> bool:
