@@ -12,8 +12,9 @@ Sources, and which values are published or assumed, are in each
   Radian. **Not met: X8 (-42 %) and Ultra Stick (-34 %; -14 % against the maker's 1.5 kg).**
 - `refine` on the ten `p1_ref` finalists with the new mass model: **5 of 10 repaired**, against 7 of 10
   before the new lines (4 workers, idle machine). f01, f02 and f03 are blocked by power, f05 by mass,
-  f09 by energy. `refine` has a 40 s wall-clock limit per candidate, so a busy machine repairs fewer:
-  one run beside other work repaired 0.
+  f09 by energy. That count depended on machine load through the 420 s
+  wall-clock budget per finalist (corrected: the 40 s per-candidate limit was already CPU time).
+  P3b removed the dependence; see the CHANGELOG.
 - The new lines are assumed values **calibrated** to five aircraft, not validated.
 - The engine is still **optimistic** on mass, cruise power, endurance and static margin.
 

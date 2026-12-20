@@ -7,6 +7,44 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
+### P3b: refine repeatable under load, wing shrink (built on p3b-wip, 2026-12-20)
+
+- **Load dependence.** The per-candidate limit was already process CPU time. What made repairs
+  depend on load was the 420 s **wall-clock** budget per finalist: in the last idle run every
+  unrepaired finalist had hit it. Evaluation counts now end a search; the budget is a CPU-time
+  safety net (3600 s), one evaluation may use 120 CPU s, and refine's wall safety is 9 x that
+  (`refine_wall_factor`, 3 x the search's, which is unchanged).
+- The busy-machine timeout test uses refine's wall factor and starts its clock once every busy
+  process runs.
+- **Wing shrink** (`refine_cruise.py`): a passing finalist moves toward cruise CL >= 0.85 of
+  best-L/D CL (wind tunnel) by shrinking `wing_area_scale` toward the stall / hand-launch minimum
+  and changing cruise speed; every required check stays a hard limit.
+- New brief field `cruise_speed_tolerance` (default 0.2, assumed); it replaces
+  `refine_cruise_speed_frac`.
+- **Reproducible:** refine on p1_ref (10 workers) idle and with 22 busy processes (22 cores) gave
+  byte-identical `refined.json`; no search hit its budget. Wall time 883 s idle, 5287 s loaded.
+- **Repairs: 5 of 10, short of the 6 of 10 target.** REPAIRED f00, f04, f06, f07, f08; PARTIAL f02
+  (power), f03 (power), f05 (mass); CANNOT REPAIR f01 (power), f09 (energy). Removing the time limit
+  did not change the count. No check was loosened.
+- **Wing shrink reached the 0.85 target on 1 of the 5 repaired** (f00):
+
+| finalist | wing area m2 | cruise CL / best (share) | L/D | mass kg | status |
+|---|---|---|---|---|---|
+| f00 | 0.813 > 0.355 | 0.267 / 0.314 (0.85) | 7.9 > 11.8 | 1.71 > 1.55 | REPAIRED |
+| f01 | 0.877 > 0.877 | 0.119 / 0.301 (0.39) | 7.5 > 7.5 | 2.11 > 2.11 | CANNOT REPAIR |
+| f02 | 0.849 > 0.545 | 0.219 / 0.489 (0.45) | 5.8 > 8.6 | 2.20 > 1.96 | PARTIAL |
+| f03 | 0.911 > 0.456 | 0.240 / 0.376 (0.64) | 7.8 > 9.6 | 2.15 > 1.79 | PARTIAL |
+| f04 | 0.585 > 0.304 | 0.399 / 0.683 (0.58) | 7.1 > 10.0 | 1.61 > 1.57 | REPAIRED |
+| f05 | 0.911 > 0.759 | 0.223 / 0.392 (0.57) | 7.0 > 10.9 | 2.27 > 2.19 | PARTIAL |
+| f06 | 0.582 > 0.430 | 0.292 / 0.490 (0.60) | 8.0 > 11.6 | 1.69 > 1.63 | REPAIRED |
+| f07 | 0.723 > 0.571 | 0.177 / 0.361 (0.49) | 7.2 > 9.5 | 1.55 > 1.65 | REPAIRED |
+| f08 | 0.774 > 0.312 | 0.350 / 0.485 (0.72) | 6.5 > 10.7 | 1.79 > 1.41 | REPAIRED |
+| f09 | 0.865 > 0.865 | 0.127 / 0.355 (0.36) | 5.6 > 5.6 | 2.22 > 2.22 | CANNOT REPAIR |
+
+  Before > after covers the whole refine run (repair moves and shrink).
+- Tests: standard tier 840 passed, 2 skipped, 0 failed; affected slow tests 17 passed, 1 skipped,
+  1 xfailed. Frozen fixtures unchanged. No version bump (as P3-P5). Not merged: below the target.
+
 ### P5: Validation against real aircraft (built on p5-wip; user gate passed 2026-12-20)
 
 **Gate:** error table accepted. No blanket correction factors: mass, stall speed and cruise power
@@ -30,10 +68,11 @@ landing gear is keyed on wheels, not on the layout name; no version bump, as at 
 - `Fix/validation.md`: errors, causes, biases, the two P4 carry-overs (neither tier is shown better
   on static margin; the finalists' L/D gap is design sizing, not engine bias).
 - `refine` on p1_ref (4 workers): 5/10 repaired, against 7/10 before the new lines (f01-f03 power, f05 mass,
-  f09 energy). The count drops on a busy machine (40 s wall limit per candidate).
+  f09 energy). The count dropped on a busy machine through the 420 s wall-clock budget per finalist
+  (corrected in P3b: the 40 s per-candidate limit was already CPU time).
 - Known test failure, also on `main`, not from P5:
-  `test_candidate_timeout::test_a_candidate_is_not_dropped_because_the_machine_is_busy` failed every
-  run late in the day on an idle machine, after passing earlier the same day.
+  `test_candidate_timeout::test_a_candidate_is_not_dropped_because_the_machine_is_busy` failed
+  several runs in a row and later passed again (intermittent, load and power state; fixed in P3b).
 
 **To do (user build): calibrate with one weighed foam-board airframe + measured cruise power.**
 
@@ -329,6 +368,10 @@ an own check of a design.yaml no longer overwrites check.json (A4), baseline gua
 every reference at tier 1 plus tier-2 cases from the 1.0 code (A1).
 
 ## Known issues (found in P1 setup)
+- P5 (assumption): the itemised masses (glue, wiring, linkages, gear; `missing_mass.py`) are placed
+  at the aft CG of the component list, so they add weight without moving the CG that the balance
+  sets and the static check reads. Their real position, and so their effect on balance, is unknown.
+  Not weighed.
 - P2: with sized spars, 6 of 44 references fail structure where no catalogue tube under decode's
   ceiling passes (bwb, delta, flying_wing, flying_wing_fin, flying_wing_winglets, sailplane);
   bwb, flying_wing, flying_wing_winglets and sailplane already failed in 1.0. Refine (P3) owns it.

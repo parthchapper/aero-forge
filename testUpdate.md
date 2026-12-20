@@ -9360,3 +9360,10 @@ Crash-safe, append-only log written by plugin/engine/tests/progress_log.py: one 
 
 - Standard tier on the final code, eight parallel groups without the progress log: 827 passed, 2 skipped, 0 failed; test_candidate_timeout.py alone: 8 passed, 1 failed (test_a_candidate_is_not_dropped_because_the_machine_is_busy, fails the same way on main).
 - Affected slow files one at a time (p1_own_mass, p2_mass, p3_refine_engine, p4_tunnel_cli, checks, physics_cli): 16 passed, 1 skipped, 1 xfailed.
+
+## P3b (2026-12-20, p3b-wip)
+
+Standard tier: 840 passed, 2 skipped, 0 failed. Slow: test_p3_refine_engine 4, test_p1_determinism 1
+(71 min), test_p1_own_mass 4, test_p2_mass 1, test_p4_tunnel_cli 1, test_checks 4 (1 skipped,
+1 xfailed), test_physics_cli 2. refine on p1_ref idle and under 22 busy processes: identical
+refined.json, 5/10 repaired (target 6).
