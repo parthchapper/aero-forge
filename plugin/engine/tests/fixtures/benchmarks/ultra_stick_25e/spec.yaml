@@ -1,5 +1,6 @@
 # Published values of the E-flite Ultra Stick 25e (sport, mid wing). kind: manufacturer, reviewer or
-# research (the last two are third-party measurements). value: null = not found; never estimated.
+# research (the last two are third-party measurements); derived = ours,
+# computed from research data. value: null = not found; never estimated.
 name: E-flite Ultra Stick 25e
 layout: sport tractor, conventional tail
 sources:
@@ -18,7 +19,7 @@ published:
   stall_speed_ms: {value: 10.0, kind: research, source: stall, note: "a secondary table; method not stated"}
   cruise_power_w: {value: null}
   endurance_min: {value: 17.5, kind: research, source: thesis, note: "15-20 min"}
-  static_margin: {value: 0.149, kind: research, source: sysid, note: "from identified M_w, Z_w, m, Iy, c (M_w bound 21 %)"}
+  static_margin: {value: 0.149, kind: derived, source: sysid, note: "from identified M_w, Z_w, m, Iy, c (M_w bound 21 %)"}
 evaluation:
   cruise_speed_ms: 17.0
   launch_speed_ms: 12.0   # assumed; sets the Reynolds number of clmax only

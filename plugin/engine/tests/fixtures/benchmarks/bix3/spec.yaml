@@ -1,5 +1,6 @@
 # Published values of the HobbyKing Bix3 (pusher trainer). kind: manufacturer, reviewer or research
-# (the last two are third-party measurements). value: null = not found; never estimated.
+# (the last two are third-party measurements); derived = ours,
+# computed from research data. value: null = not found; never estimated.
 name: HobbyKing Bix3
 layout: pusher trainer, conventional tail
 sources:
@@ -15,7 +16,7 @@ published:
   stall_speed_ms: {value: null}
   cruise_power_w: {value: null}
   endurance_min: {value: null}
-  static_margin: {value: 0.045, kind: research, source: thesis, note: "-Cm_w/CZ_w = 0.240/5.32 (CZ_w from VLM); 95 % band about 0.01-0.08"}
+  static_margin: {value: 0.045, kind: derived, source: thesis, note: "-Cm_w/CZ_w = 0.240/5.32 (CZ_w from VLM); 95 % band about 0.01-0.08"}
 evaluation:
   cruise_speed_ms: 12.0
   launch_speed_ms: 10.0   # assumed; sets the Reynolds number of clmax only

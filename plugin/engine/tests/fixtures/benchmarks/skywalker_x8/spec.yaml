@@ -1,5 +1,6 @@
 # Published values of the Skywalker X8 (flying wing). kind: manufacturer, reviewer or research
-# (the last two are third-party measurements). value: null = not found; never estimated.
+# (the last two are third-party measurements); derived = ours,
+# computed from research data. value: null = not found; never estimated.
 name: Skywalker X8
 layout: flying wing, pusher
 sources:
@@ -16,11 +17,11 @@ published:
   auw_kg: {value: 3.364, kind: research, source: flight, note: "the flown aircraft; maker lists 2.5-3.0"}
   battery_wh: {value: 111.0, kind: manufacturer, source: maker, note: "22.2 V x 5000 mAh (low end of 5000-6500)"}
   motor_power_w: {value: null, note: "maker gives none; a third-party manual says 400-800 W by payload"}
-  cruise_speed_ms: {value: 18.2, kind: research, source: data, note: "mean airspeed of the 9 longitudinal manoeuvres; maker lists 65-70 km/h"}
+  cruise_speed_ms: {value: 18.2, kind: derived, source: data, note: "mean airspeed of the 9 longitudinal manoeuvres; maker lists 65-70 km/h"}
   stall_speed_ms: {value: null}
-  cruise_power_w: {value: 129.0, kind: research, source: data, note: "battery V x I, level flight fitted over 9 manoeuvres (rms 17 W), x8_power.py"}
+  cruise_power_w: {value: 129.0, kind: derived, source: data, note: "battery V x I, level flight fitted over 9 manoeuvres (rms 17 W), x8_power.py"}
   endurance_min: {value: 25.0, kind: manufacturer, source: maker, note: "maximum; speed not stated"}
-  static_margin: {value: 0.106, kind: research, source: flight, note: "-Cm_alpha/CL_alpha of the flight identification; wind tunnel gives 0.031"}
+  static_margin: {value: 0.106, kind: derived, source: flight, note: "-Cm_alpha/CL_alpha of the flight identification; wind tunnel gives 0.031"}
 evaluation:
   cruise_speed_ms: 18.2
   launch_speed_ms: 14.0   # assumed; sets the Reynolds number of clmax only

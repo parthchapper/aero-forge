@@ -13,7 +13,7 @@ from aeroforge.mass import BASIS_BASELINE, BASIS_OWN, PAYLOAD, MassItem, own_wei
 from aeroforge.models import Brief
 
 ROOT = Path(__file__).parent / "fixtures" / "benchmarks"
-KINDS = {"manufacturer", "reviewer", "research"}
+KINDS = {"manufacturer", "reviewer", "research", "derived"}
 
 
 def test_every_published_value_names_its_source_and_kind() -> None:
