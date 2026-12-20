@@ -21,6 +21,7 @@ published:
   endurance_min: {value: 17.5, kind: research, source: thesis, note: "15-20 min"}
   static_margin: {value: 0.149, kind: derived, source: sysid, note: "from identified M_w, Z_w, m, Iy, c (M_w bound 21 %)"}
 evaluation:
+  recovery: wheels      # the manual shows wheeled landing gear
   cruise_speed_ms: 17.0
   launch_speed_ms: 12.0   # assumed; sets the Reynolds number of clmax only
   cg_x_m: 0.0635          # manufacturer: behind the wing LE at the fuselage

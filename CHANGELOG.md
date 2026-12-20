@@ -7,23 +7,42 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
-### P5: Validation against real aircraft (built on p5-wip; user gate pending)
+### P5: Validation against real aircraft (built on p5-wip; user gate passed 2026-12-20)
 
-No Decision was asked. Deviations from the plan's text: the Bix3 stands in for the Bixler 2 (which
-has almost no published data) and the Ultra Stick 25e is added; `validate` takes a benchmark
-directory, since `validate <brief.yaml>` already existed; endurance gets no factor of its own.
+**Gate:** error table accepted. No blanket correction factors: mass, stall speed and cruise power
+ratios are reported only. Missing mass is modelled as itemized lines.
+
+Deviations: the Bix3 stands in for the Bixler 2 (almost no published data) and the Ultra Stick 25e
+is added; `validate` takes a benchmark directory, since `validate <brief.yaml>` already existed;
+landing gear is keyed on wheels, not on the layout name; no version bump, as at P3 and P4.
 
 - `tests/fixtures/benchmarks/`: five aircraft, `spec.yaml` (value, source URL, kind; blank when
   not found) and `design.yaml` (assumed geometry listed in the spec), `make_designs.py`,
   `x8_power.py` (129 W level flight from the public X8 flight data).
 - `aeroforge validate <dir>`: both tiers, tunnel and engine checks at the published weight and CG.
-- `checks.yaml` correction factors, own basis only: mass 1.78 (n=5), stall speed 1.16 (n=1),
-  cruise power 1.79 (n=1). The payload is not scaled. Search and derive unchanged; no frozen file
-  changed. The P4 tunnel uses the own basis, so new tunnel runs fly the corrected weight.
-- Effect on the p1_ref finalists: `refine` (4 workers) repairs 7/10 without the factors and 0/10
-  with them; `check --mass-basis own` goes from 7/10 passable to 6/10.
-- `Fix/validation.md`: errors, causes, known biases and the two P4 carry-overs (neither tier is
-  shown better on static margin; the finalists' L/D gap is design sizing, not engine bias).
+- `missing_mass.py`: glue/reinforcement, wiring, linkages and landing gear, all assumed
+  (`constants.yaml`), own-mass basis only, placed at the aft CG (assumed) so balance holds.
+  Search, derive, balance and frozen files unchanged.
+  Within 15 % of published mass: 3 of 5. X8 -42 % and Ultra Stick -34 % are not met (instrumented
+  research aircraft).
+- Spar sizing on the own basis includes the new lines; baseline verify is unchanged.
+- The P4 tunnel and the report's mass table use the own basis, so both now weigh more.
+- `Fix/validation.md`: errors, causes, biases, the two P4 carry-overs (neither tier is shown better
+  on static margin; the finalists' L/D gap is design sizing, not engine bias).
+- `refine` on p1_ref (4 workers): 5/10 repaired, against 7/10 before the new lines (f01-f03 power, f05 mass,
+  f09 energy). The count drops on a busy machine (40 s wall limit per candidate).
+- Known test failure, also on `main`, not from P5:
+  `test_candidate_timeout::test_a_candidate_is_not_dropped_because_the_machine_is_busy` failed every
+  run late in the day on an idle machine, after passing earlier the same day.
+
+**To do (user build): calibrate with one weighed foam-board airframe + measured cruise power.**
+
+**P3 follow-up (proposal, not implemented): refine should target cruise CL near best-L/D CL** (wing
+area / cruise speed). Benchmarks cruise at 88-93 % of best L/D, finalists at 33-48 %. After the
+required checks pass, shrink the wing: on the nine finalists with a tunnel file, stall and hand
+launch allow 43-55 % less area, raising cruise CL from 0.12-0.15 to 0.22-0.32, which is 58-85 % of
+best-L/D CL. Reaching 90 % would also need cruise at 14.4-17.5 m/s instead of 18 (a brief value, the
+user's choice). Table in `Fix/validation.md`.
 
 ### Pre-P5 notes (2026-12-20)
 

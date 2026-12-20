@@ -16,8 +16,9 @@ from aeroforge.candidate import verify_candidate
 from aeroforge.checks import CheckReport, CheckResult, evaluate
 from aeroforge.constants import constant, number
 from aeroforge.genome import decode
-from aeroforge.mass import MassItem, mass_items, spar_length_m, total_mass_kg
+from aeroforge.mass import MassItem, spar_length_m, total_mass_kg
 from aeroforge.mass_report import KINDS, mass_breakdown_rows, part_masses_kg
+from aeroforge.missing_mass import flown_items
 from aeroforge.models import Adjust, Brief, Design, Requirements, SparTube
 from aeroforge.prepare import prepare
 from aeroforge.reference import reference_genome, reference_names
@@ -309,7 +310,7 @@ def test_the_breakdown_adds_up_to_the_own_mass(sample: tuple[Brief, Requirements
         d, _ = evaluate(reference_genome(name), b, req, 1, size_spars=True)
         parts = part_masses_kg(d, req, b.payload_mass_kg)
         assert tuple(parts) == KINDS
-        own = total_mass_kg(mass_items(d, req, b.payload_mass_kg))
+        own = total_mass_kg(flown_items(d, req, b.payload_mass_kg))
         assert sum(parts.values()) == pytest.approx(own, rel=1e-12)
         assert parts["payload"] == b.payload_mass_kg
         assert all(v >= 0 for v in parts.values()) and parts["skins"] > 0 and parts["spars"] > 0
@@ -320,9 +321,9 @@ def test_an_unknown_mass_item_is_refused_not_dropped(
 ) -> None:
     b, req = sample
     d, _ = evaluate(reference_genome("conventional"), b, req, 1)
-    real = mr.mass_items
+    real = mr.flown_items
     extra = MassItem(name="ballast", mass_kg=0.1, xyz_m=(0.0, 0.0, 0.0))
-    monkeypatch.setattr(mr, "mass_items", lambda *a: (*real(*a), extra))
+    monkeypatch.setattr(mr, "flown_items", lambda *a: (*real(*a), extra))
     with pytest.raises(ValueError, match="ballast"):
         part_masses_kg(d, req, b.payload_mass_kg)
 
@@ -335,7 +336,7 @@ def test_the_table_names_the_material_the_tubes_and_wiring(
     text = "\n".join(mass_breakdown_rows(d, req, b.payload_mass_kg))
     assert "5 mm foam board, 0.18 kg/m2" in text
     assert all(f"{s.name} {s.spar.od_m * 1000:.0f} mm" in text for s in d.surfaces)
-    assert "| wiring | - | - | not in the mass model" in text
+    assert "assumed share of electrical mass" in text
     assert "Baseline MTOW (search)" in text
 
 

@@ -15,7 +15,8 @@ import numpy as np
 
 from aeroforge.bounds import Bounds
 from aeroforge.constants import constant, number
-from aeroforge.mass import cg_range, mass_items, spar_length_m, total_mass_kg
+from aeroforge.mass import BASIS_BASELINE, cg_range, spar_length_m, total_mass_kg
+from aeroforge.missing_mass import flown_items
 from aeroforge.models import Design, Requirements, Spar, SparTube, Surface
 from aeroforge.prepare import Prepared, prepare, prepare_tier2
 from aeroforge.prepared_aero import aero_at
@@ -120,16 +121,27 @@ def resized(
     return d.model_copy(update={"surfaces": tuple(surfaces)}), tuple(notes)
 
 
-def _sizing_aero(p: Prepared, req: Requirements, payload_mass_kg: float, tier: int) -> AeroResult:
+def _sizing_aero(
+    p: Prepared,
+    req: Requirements,
+    payload_mass_kg: float,
+    tier: int,
+    mass_basis: str = BASIS_BASELINE,
+) -> AeroResult:
     """Aero of p at the larger of the baseline MTOW and its own mass, so one sized design passes
-    structure under both mass bases."""
-    items = mass_items(p.design, req, payload_mass_kg)
+    structure under both mass bases; on the own basis its mass includes the missing lines."""
+    items = flown_items(p.design, req, payload_mass_kg, mass_basis)
     weight = max(req.mtow_kg, total_mass_kg(items))
     return aero_at(p, req, cg_range(items), tier, weight)
 
 
 def sized_spars(
-    genome: np.ndarray, req: Requirements, payload_mass_kg: float, bounds: Bounds | None, tier: int
+    genome: np.ndarray,
+    req: Requirements,
+    payload_mass_kg: float,
+    bounds: Bounds | None,
+    tier: int,
+    mass_basis: str = BASIS_BASELINE,
 ) -> tuple[tuple[SparTube, ...], tuple[str, ...]]:
     """(tubes, notes): the spar tubes sized to the trimmed P5/P6 lift of the genome's design, and
     which surfaces kept decode's tube and why. Every pass balances the design with the tubes it is
@@ -143,7 +155,7 @@ def sized_spars(
     p = prep(genome, req, payload_mass_kg, bounds)
     ceilings = {s.name: s.spar for s in p.design.surfaces}
     for _ in range(passes):
-        loads = side_loads_n(p.design, _sizing_aero(p, req, payload_mass_kg, tier))
+        loads = side_loads_n(p.design, _sizing_aero(p, req, payload_mass_kg, tier, mass_basis))
         new, notes = resized(p.design, loads, ceilings)
         tubes = spar_tubes_of(new)
         if tubes == spar_tubes_of(p.design):

@@ -9325,3 +9325,38 @@ Crash-safe, append-only log written by plugin/engine/tests/progress_log.py: one 
 
 - Standard tier in four parallel groups (no progress log): 826 passed, 2 skipped, 2 failed. Both failures were the equal-mass tests in test_p1_own_mass.py; they now set the corrections to 1 and pass.
 - After the payload fix: own-basis, tunnel, refine and P5 test files, 103 passed (not slow). Slow tier not run.
+
+## run 2026-12-20 16:28:46: pytest tests/test_p1_own_mass.py -m slow -q -p no:cacheprovider
+- 16:29:04 PASSED tests/test_p1_own_mass.py::test_baseline_values_equal_what_the_1_0_code_gave_at_tier_2 (18.1 s)
+- 16:29:04 PASSED tests/test_p1_own_mass.py::test_energy_at_cruise_is_at_least_energy_at_loiter_on_the_test_brief (0.1 s)
+- 16:29:12 PASSED tests/test_p1_own_mass.py::test_own_margins_are_lower_than_baseline_when_own_mass_exceeds_the_baseline_mass (8.1 s)
+- 16:29:19 PASSED tests/test_p1_own_mass.py::test_check_on_a_design_dir_writes_check_own_json_and_leaves_check_json (6.1 s)
+
+## run 2026-12-20 16:29:21: pytest tests/test_p2_mass.py -m slow -q -p no:cacheprovider
+- 16:29:29 PASSED tests/test_p2_mass.py::test_verify_sizes_and_rebalances_the_pick_at_tier_2 (7.9 s)
+
+## run 2026-12-20 16:29:30: pytest tests/test_p3_refine_engine.py -m slow -q -p no:cacheprovider
+- 16:32:27 PASSED tests/test_p3_refine_engine.py::test_refine_never_edits_finalists_json (0.0 s)
+- 16:32:27 PASSED tests/test_p3_refine_engine.py::test_both_finalists_are_repaired_within_the_decode_cap (0.0 s)
+- 16:32:27 PASSED tests/test_p3_refine_engine.py::test_a_repair_keeps_the_look_genes (0.0 s)
+- 16:32:35 PASSED tests/test_p3_refine_engine.py::test_a_refined_finalist_assessed_again_is_already_passing_and_unchanged (7.6 s)
+
+## run 2026-12-20 16:32:37: pytest tests/test_p4_tunnel_cli.py -m slow -q -p no:cacheprovider
+- 16:33:53 PASSED tests/test_p4_tunnel_cli.py::test_three_finalists_each_run_under_the_runtime_target (70.9 s)
+
+## run 2026-12-20 16:33:56: pytest tests/test_checks.py -m slow -q -p no:cacheprovider
+- 16:34:21 PASSED tests/test_checks.py::test_conventional_reference_passes_every_check_at_tier_2 (0.0 s)
+- 16:34:23 PASSED tests/test_checks.py::test_battery_moved_aft_fails_static_and_leaves_other_checks_unchanged (1.3 s)
+- 16:34:31 PASSED tests/test_checks.py::test_tier1_and_tier2_neutral_points_agree_within_5_percent_mac (8.5 s)
+- 16:34:37 SKIPPED tests/test_checks.py::test_tier1_and_tier2_neutral_points_agree_on_the_current_derive (5.4 s)
+- 16:34:37 SKIPPED tests/test_checks.py::test_tier1_time_per_candidate_is_measured[smoke] (0.0 s)
+- 16:34:45 PASSED tests/test_checks.py::test_tier1_time_per_candidate_is_measured[full] (7.7 s)
+
+## run 2026-12-20 16:34:47: pytest tests/test_physics_cli.py -m slow -q -p no:cacheprovider
+- 16:35:24 PASSED tests/test_physics_cli.py::test_check_writes_check_json_and_passes_the_conventional_at_tier_2 (11.3 s)
+- 16:35:24 PASSED tests/test_physics_cli.py::test_derive_writes_requirements_json (0.3 s)
+
+## P5 final (2026-12-20, logged by hand)
+
+- Standard tier on the final code, eight parallel groups without the progress log: 827 passed, 2 skipped, 0 failed; test_candidate_timeout.py alone: 8 passed, 1 failed (test_a_candidate_is_not_dropped_because_the_machine_is_busy, fails the same way on main).
+- Affected slow files one at a time (p1_own_mass, p2_mass, p3_refine_engine, p4_tunnel_cli, checks, physics_cli): 16 passed, 1 skipped, 1 xfailed.

@@ -2,7 +2,8 @@
 
 import numpy as np
 
-from aeroforge.mass import BASIS_BASELINE, MassItem, cg_range, mass_items, own_weight_kg
+from aeroforge.mass import BASIS_BASELINE, MassItem, cg_range, own_weight_kg
+from aeroforge.missing_mass import flown_items
 from aeroforge.models import Requirements
 from aeroforge.prepare import Prepared
 from aeroforge.tier2 import tier2
@@ -19,7 +20,7 @@ def prepared_aero(
     """Masses and aero of a prepared design (tier 1 re-uses its samples). mass_basis "baseline"
     flies it at the derived MTOW (search, derive); "own" at its component mass sum (P1). The
     balance in `prepare` stays on the baseline: the design is the same under both bases."""
-    items = mass_items(p.design, req, payload_mass_kg)
+    items = flown_items(p.design, req, payload_mass_kg, mass_basis)
     cgs = cg_range(items)
     return items, aero_at(p, req, cgs, tier, own_weight_kg(items, mass_basis))
 

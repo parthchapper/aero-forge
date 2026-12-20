@@ -1,16 +1,13 @@
 """P5: validation against real aircraft. Errors are recorded, never held to a threshold."""
 
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
 from aeroforge import benchmarks as bm
-from aeroforge.brief import resolve
-from aeroforge.checks import Inputs, check_stall
-from aeroforge.corrections import cruise_power_factor, mass_factor, stall_speed_factor
-from aeroforge.mass import BASIS_BASELINE, BASIS_OWN, PAYLOAD, MassItem, own_weight_kg
-from aeroforge.models import Brief
+from aeroforge.constants import number
+from aeroforge.mass import BASIS_BASELINE, BASIS_OWN, mass_items
+from aeroforge.missing_mass import GEAR, GLUE, LINKAGES, WIRING, flown_items
 
 ROOT = Path(__file__).parent / "fixtures" / "benchmarks"
 KINDS = {"manufacturer", "reviewer", "research", "derived"}
@@ -30,23 +27,19 @@ def test_every_published_value_names_its_source_and_kind() -> None:
             )
 
 
-def test_the_stall_correction_applies_on_the_own_basis_only(sample_brief: Brief) -> None:
-    aero = SimpleNamespace(stall_speed_ms=7.0, clmax=1.2)
-
-    def vs(basis: str) -> float:
-        x = Inputs(None, resolve(sample_brief), None, (), aero, mass_basis=basis)
-        return float(check_stall(x).detail["stall_speed_ms"])
-
-    assert vs(BASIS_BASELINE) == 7.0
-    assert vs(BASIS_OWN) == pytest.approx(7.0 * stall_speed_factor())
-
-
-def test_the_mass_correction_applies_on_the_own_basis_only() -> None:
-    items = (MassItem(name="x", mass_kg=2.0, xyz_m=(0.0, 0.0, 0.0)),)
-    assert own_weight_kg(items, BASIS_BASELINE) is None
-    assert own_weight_kg(items, BASIS_OWN) == pytest.approx(2.0 * mass_factor())
-    carried = (*items, MassItem(name=PAYLOAD, mass_kg=0.5, xyz_m=(0.0, 0.0, 0.0)))
-    assert own_weight_kg(carried, BASIS_OWN) == pytest.approx(2.0 * mass_factor() + 0.5)
+def test_the_missing_masses_are_itemized_on_the_own_basis_only() -> None:
+    b = next(b for b in bm.load_all(ROOT) if b.key == "apprentice_15e")
+    req = bm.requirements(b)
+    spec = flown_items(b.design, req, 0.0, BASIS_BASELINE)
+    own = flown_items(b.design, req, 0.0, BASIS_OWN)
+    assert spec == mass_items(b.design, req, 0.0)
+    added = {i.name: i.mass_kg for i in own[len(spec) :]}
+    assert set(added) == {GLUE, WIRING, LINKAGES, GEAR}
+    servos = sum(i.mass_kg for i in spec if i.name.endswith("_servo"))
+    count = round(servos / number("servo_mass_kg"))
+    assert added[LINKAGES] == pytest.approx(count * number("linkage_mass_per_servo_kg"))
+    belly = flown_items(b.design, req.model_copy(update={"recovery": "belly"}), 0.0, BASIS_OWN)
+    assert GEAR not in {i.name for i in belly}
 
 
 def test_every_benchmark_decodes_runs_and_records_its_errors() -> None:
@@ -57,8 +50,5 @@ def test_every_benchmark_decodes_runs_and_records_its_errors() -> None:
         for q in bm.QUANTITIES:
             assert (r["error_pct"][q] is None) == (r["published"][q] is None), (r["benchmark"], q)
         assert r["predicted"]["tier2"]["static_margin"] is not None
-    # the factors in checks.yaml are the ones this benchmark set gives
-    fitted = {q: f["value"] for q, f in result["factors"].items()}
-    assert mass_factor() == pytest.approx(fitted["mass_kg"], abs=0.005)
-    assert stall_speed_factor() == pytest.approx(fitted["stall_speed_ms"], abs=0.005)
-    assert cruise_power_factor() == pytest.approx(fitted["cruise_power_w"], abs=0.005)
+    # the factors are reported, not applied
+    assert set(result["factors"]) >= {"mass_kg", "stall_speed_ms", "cruise_power_w"}

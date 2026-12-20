@@ -13,7 +13,6 @@ import pytest
 
 from aeroforge.brief import load_brief
 from aeroforge.checks import CheckReport, CheckResult, evaluate, run_checks
-from aeroforge.constants import load_table
 from aeroforge.derive import derive
 from aeroforge.errors import SpecError
 from aeroforge.mass import MASS_BASES, installed_power_w, own_weight_kg, total_mass_kg
@@ -166,14 +165,6 @@ def _margins(report: CheckReport) -> dict[str, float]:
     return {c.id: c.margin for c in report.checks}
 
 
-@pytest.fixture
-def no_corrections(monkeypatch: pytest.MonkeyPatch) -> None:
-    """P5's validation corrections set to 1: these tests check that nothing else differs."""
-    for key in ("correction_mass", "correction_stall_speed", "correction_cruise_power"):
-        monkeypatch.setitem(load_table("checks")[key], "value", 1.0)
-
-
-@pytest.mark.usefixtures("no_corrections")
 def test_a_design_whose_mass_equals_the_baseline_gives_the_same_margins_in_both_bases(
     sample_brief: Brief,
 ) -> None:
@@ -183,7 +174,6 @@ def test_a_design_whose_mass_equals_the_baseline_gives_the_same_margins_in_both_
     assert _margins(own) == pytest.approx(_margins(base), rel=1e-12, abs=1e-12)
 
 
-@pytest.mark.usefixtures("no_corrections")
 def test_with_equal_mass_an_endurance_mission_differs_only_in_the_energy_point(
     sample_brief: Brief,
 ) -> None:

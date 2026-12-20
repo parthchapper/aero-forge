@@ -146,6 +146,11 @@ battery_usable_frac: {value: 0.8, unit: "-", source: "assumed usable share of pa
 battery_x_tol_m: {value: 0.02, unit: m, source: "assumed battery position tolerance (SPEC §8 CG range)"}
 avionics_mass_kg: {value: 0.15, unit: kg, source: "assumed FC + GPS + radio stack (avionics_box_m)"}
 servo_mass_kg: {value: 0.02, unit: kg, source: "9 g servo + linkage per control instance"}
+# --- masses a built airframe has beyond the SPEC list (P5): own-mass basis only ---
+glue_reinforcement_frac: {value: 0.5, unit: "-", source: "assumed: glue, tape, hatches, reinforcement as a share of skin + spar + body mass; calibrated at the top of its plausible range (Fix/validation.md)"}
+wiring_frac_of_electrical: {value: 0.2, unit: "-", source: "assumed: leads, connectors and switches as a share of motor, ESC, battery, avionics and servo mass; calibrated as above"}
+linkage_mass_per_servo_kg: {value: 0.015, unit: kg, source: "assumed: pushrod, horn, hinges per servo, on top of servo_mass_kg; calibrated as above"}
+landing_gear_frac: {value: 0.13, unit: "-", source: "assumed: wheels and legs as a share of the other component masses without payload, recovery wheels only; calibrated as above"}
 mass_growth_frac: {value: 0.05, unit: "-", source: "assumed design growth margin on sum of component masses"}
 # --- propulsion performance ---
 prop_efficiency: {value: 0.65, unit: "-", source: "small fixed-pitch prop in cruise"}

@@ -12,7 +12,8 @@ import numpy as np
 
 from aeroforge.constants import number, numbers
 from aeroforge.lazy import LazyModule
-from aeroforge.mass import BASIS_OWN, cg_range, mass_items, own_weight_kg
+from aeroforge.mass import BASIS_OWN, cg_range, own_weight_kg
+from aeroforge.missing_mass import flown_items
 from aeroforge.models import Design, Requirements
 from aeroforge.tier2 import tier2
 from aeroforge.trim import AeroResult, tier1
@@ -142,7 +143,7 @@ def analyse(
     d: Design, req: Requirements, payload_mass_kg: float, design: str, finalist: str
 ) -> TunnelResult:
     """The tunnel file of design d (own mass, aft CG, cruise speed)."""
-    items = mass_items(d, req, payload_mass_kg)
+    items = flown_items(d, req, payload_mass_kg)
     cgs = cg_range(items)
     weight_kg = own_weight_kg(items, BASIS_OWN)
     aero1, aero2 = tier1(d, req, cgs, weight_kg), tier2(d, req, cgs, weight_kg)

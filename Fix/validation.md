@@ -6,16 +6,16 @@ Sources, and which values are published or assumed, are in each
 
 ## Read this first
 
-- **Accepting these factors undoes the P3 result on the own-mass basis.** `refine` on the ten
-  `p1_ref` finalists (4 workers) repairs **7 of 10 without factors and 0 of 10 with them** (3
-  partial). What blocks them is power (6) or energy (4). Before refine, `check --mass-basis own`
-  goes from 7/10 passable to 6/10 (f01 now fails structure); mass and power failures, which are not
-  in the passable bar, go from 4 to 8 of 10; energy fails 10/10 either way.
-- The engine is **optimistic**: aircraft come out too light, with too little drag, too much
-  endurance and (where it can be checked) more stable than they really are.
-- Only the mass factor rests on five aircraft. **Stall and power factors rest on one aircraft each.**
-- The factors come from moulded-foam RC aircraft. aero-forge designs are foam board, so the mass
-  factor in particular may not transfer. No aero-forge design has been built and weighed.
+- **P5 gate passed (user, 2026-12-20):** the error table is accepted. No blanket correction factor is
+  applied; all three are reported only. Missing mass is modelled as itemized lines instead.
+- **The mass target is only partly met.** Within 15 % of the published mass: Apprentice, Bix3 and
+  Radian. **Not met: X8 (-42 %) and Ultra Stick (-34 %; -14 % against the maker's 1.5 kg).**
+- `refine` on the ten `p1_ref` finalists with the new mass model: **5 of 10 repaired**, against 7 of 10
+  before the new lines (4 workers, idle machine). f01, f02 and f03 are blocked by power, f05 by mass,
+  f09 by energy. `refine` has a 40 s wall-clock limit per candidate, so a busy machine repairs fewer:
+  one run beside other work repaired 0.
+- The new lines are assumed values **calibrated** to five aircraft, not validated.
+- The engine is still **optimistic** on mass, cruise power, endurance and static margin.
 
 ## Benchmark set
 
@@ -31,7 +31,7 @@ No maker publishes tail or chord dimensions for these, so each `design.yaml` hol
 geometry (listed in its spec). The aero is flown at the published weight and CG; mass is compared
 separately, so a mass error does not leak into the aero numbers.
 
-## Predicted vs published (uncorrected)
+## Predicted vs published (mass model before P5)
 
 | aircraft | mass kg | stall m/s | cruise power W | endurance min |
 |---|---|---|---|---|
@@ -51,33 +51,71 @@ secondary table with no stated method.
 No motor-power figure was usable (X8: only a third-party "400-800 W by payload"). The engine sizes
 installed power itself (150 W/kg), so motor power is not validated.
 
-## Correction factors (`data/checks.yaml`, own-mass basis only)
+## Missing masses: itemized lines (`missing_mass.py`, own-mass basis only)
 
-| quantity | factor (real / predicted) | n | applied to | after correction |
-|---|---|---|---|---|
-| mass | **1.78** | 5 | all mass but the payload | X8 -21 %, Ultra Stick -23 %, Bix3 +8 %, Apprentice +9 %, Radian +42 % |
-| stall speed | **1.16** | 1 (Ultra Stick) | stall check | 0 % (fitted to the one point) |
-| cruise power | **1.79** | 1 (X8) | power and energy checks | 0 % (fitted to the one point) |
-| endurance | none | - | follows from power | X8 +66 %, Ultra Stick +6 %, Apprentice +166 % |
+| line | value (`constants.yaml`, all assumed) |
+|---|---|
+| glue, tape, hatches, reinforcement | 50 % of skin + spar + body mass |
+| wiring, connectors, switches | 20 % of motor, ESC, battery, avionics and servo mass |
+| control linkages and hinges | 15 g per servo |
+| landing gear | 13 % of the other masses (without payload), wheeled designs only |
 
-A separate endurance factor (the fit would be 0.33) would count the power error twice, and the
-published endurances are not level-cruise figures. The search and `derive` use the baseline basis
-and are unchanged.
+The first three sit at the top of what seemed plausible, because every prediction was low. Gear is
+keyed on wheels (`recovery`), not on the layout name: the engine calls all four tailed benchmarks
+`conventional` and only two have wheels. No `p1_ref` finalist has wheels.
+
+| aircraft | published kg | before kg (error) | glue | wiring | linkages | gear | after kg (error) |
+|---|---|---|---|---|---|---|---|
+| Apprentice | 1.39 | 0.85 (-39 %) | 0.15 | 0.11 | 0.08 | 0.11 | **1.29 (-7 %)** |
+| Bix3 | 1.20 | 0.72 (-40 %) | 0.13 | 0.09 | 0.08 | - | **1.02 (-15 %)** |
+| Radian | 0.83 | 0.66 (-20 %) | 0.16 | 0.07 | 0.05 | - | **0.93 (+12 %)** |
+| X8 | 3.36 (maker 2.5-3.0) | 1.49 (-56 %) | 0.23 | 0.20 | 0.03 | - | 1.95 (**-42 %**) |
+| Ultra Stick | 1.96 (maker 1.5) | 0.85 (-57 %) | 0.14 | 0.11 | 0.08 | 0.11 | 1.28 (**-34 %**) |
+
+**Why two miss.** Both published masses are instrumented research aircraft. The X8 would need 1.4 kg
+more from 0.46 kg of structure and 2 servos; no plausible share reaches that without pushing the
+Radian far outside 15 %. No sourced instrumentation mass was available to enter as payload.
+
+The search, `derive`, balance and the baseline basis do not carry these lines, so derived MTOW,
+decoded designs and frozen files are unchanged.
+
+**Where the added mass sits (assumed):** at the aft CG of the component list, so the aft CG that the
+balance sets and the static check reads does not move, and the CG range only narrows. Placing it
+there was necessary: at the full-load CG it pulled the aft CG forward and put six reference designs
+above the static band. A real airframe's glue and gear may sit elsewhere.
+
+The lines apply to `check`/`refine` on the own
+basis, the wind tunnel, the report's mass table and `validate`.
+
+## Correction factors (report only, not applied)
+
+| quantity | real / predicted | n |
+|---|---|---|
+| mass, before the itemized lines | 1.78 | 5 |
+| mass, left over after them | 1.24 | 5 |
+| stall speed | 1.16 | 1 (Ultra Stick) |
+| cruise power | 1.79 | 1 (X8) |
+
+`validate` recomputes these. An endurance factor (0.33) would count the power error twice, and the
+published endurances are not level-cruise figures.
+
+**To calibrate (user build):** weigh one foam-board airframe and log its cruise power (battery
+voltage x current in level flight, with airspeed).
 
 ## Errors over 50 %: causes
 
-**Mass (X8 -56 %, Ultra Stick -57 %).** The airframe model is too light. It counts skin at
-0.18 kg/m2 (5 mm foam board), spar tubes and a thin body shell: 0.46 kg for the X8, whose empty
-airframe is listed at 0.88 kg in a third-party assembly manual. It has no landing gear, wiring,
-linkages, hatches, reinforcement or glue. The pack is at 180 Wh/kg, which is high for a LiPo. Part
-of the Ultra Stick gap is research avionics: against the maker's 1.5 kg the error is -44 %.
+**Mass (before: X8 -56 %, Ultra Stick -57 %).** The component list had no landing gear, wiring,
+linkages, hatches, reinforcement or glue (now added, above). What remains on those two is research
+instrumentation and airframe mass the model does not reach: the X8's empty airframe is listed at
+0.88 kg in a third-party assembly manual, against 0.46 kg of skin, spar and body. The pack is at
+180 Wh/kg, which is high for a LiPo.
 
-**Endurance (+91 to +376 %).** Two causes. (1) Power is under-predicted (next item); with the power
-factor the Ultra Stick error falls to +6 %. (2) The published figures are not level cruise: even the
+**Endurance (+91 to +376 %).** Two causes. (1) Power is under-predicted (next item); at the X8's power
+ratio the Ultra Stick error would fall to +6 %. (2) The published figures are not level cruise: even the
 X8's *measured* 129 W gives 41 min from the maker's pack against the 25 min claimed, and the
 Apprentice figure is a trainer flown with mixed, mostly high, throttle at a speed nobody publishes.
 
-**Cruise power (X8 -44 %, under 50 % but the basis of the factor).** Either drag or propulsive
+**Cruise power (X8 -44 %, under 50 % but the basis of the reported ratio).** Either drag or propulsive
 efficiency is optimistic. With the engine's efficiency chain (0.52) the measured 129 W implies
 CD about 0.024; the engine predicts 0.014. One data point cannot separate the two.
 
@@ -100,7 +138,7 @@ Static margin at the published CG and cruise speed, every method at the same CG:
 **not independent of a VLM**. The X8 and Ultra Stick ratios are ours, from published coefficients.
 
 `p1_ref` finalists (nine with a tunnel file), same CG for all three; band 0.05 to 0.20. These tunnel
-files were made **before** the correction factors (they do not change static margin at a given CG):
+files predate the new mass lines (static margin at a given CG does not depend on mass):
 
 | | f00 | f01 | f02 | f03 | f04 | f05 | f06 | f07 | f08 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -129,27 +167,48 @@ CG, or raise `static_margin_target` (a frozen-value change, so not made).
 | `p1_ref` finalists (tunnel) | 0.08-0.11 | 0.27-0.53 | **0.33-0.48** |
 
 **Answer: design sizing, not engine bias.** The same engine puts real aircraft near their best L/D
-and the finalists far below it: the finalists carry much more wing than their 18 m/s cruise needs
-(area set by the stall and hand-launch limits, light predicted weight). The X8, Bix3 and Ultra
-Stick rows use published speeds; Radian and Apprentice speeds are assumed. Two notes: the mass
-factor raises finalists' cruise CL by up to 1.78 times (payload is not scaled), which closes part
-but not all of the gap; and there is a
-separate engine bias in the *level* of L/D (X8: about 9 implied by flight power against 16-17
-predicted).
+and the finalists far below it: the finalists carry much more wing than their 18 m/s cruise needs.
+The X8, Bix3 and Ultra Stick rows use published speeds; Radian and Apprentice speeds are assumed.
+There is also a separate engine bias in the *level* of L/D (X8: about 9 implied by flight power
+against 16-17 predicted).
 
-## What else the factors change
+## P3 follow-up proposal (not implemented): cruise near best-L/D lift
 
-- **The P4 wind tunnel now flies the corrected weight** (it uses the own-mass basis). New tunnel
-  runs have a higher cruise CL, so different cruise L/D and comparison rows from the ones accepted at
-  the P4 gate. Carry-over 2 above uses the earlier files.
+Once a finalist passes every required check, let `refine` shrink the wing (limits: every required
+check, the present time budget) and raise cruise CL toward the best-L/D CL. With the new mass model
+at 18 m/s; "floor" is the smallest area that still meets stall and hand launch:
+
+| finalist | area now m2 | floor m2 | CL now | CL at floor | best-L/D CL | share of best | speed for 0.9 x best m/s |
+|---|---|---|---|---|---|---|---|
+| f00 | 0.81 | 0.41 | 0.12 | 0.25 | 0.37 | 66 % | 15.5 |
+| f01 | 0.88 | 0.48 | 0.12 | 0.22 | 0.30 | 75 % | 16.4 |
+| f02 | 0.85 | 0.44 | 0.14 | 0.27 | 0.37 | 72 % | 16.1 |
+| f03 | 0.91 | 0.52 | 0.13 | 0.23 | 0.27 | 85 % | 17.5 |
+| f04 | 0.59 | 0.27 | 0.15 | 0.32 | 0.53 | 60 % | 14.7 |
+| f05 | 0.91 | 0.41 | 0.13 | 0.29 | 0.50 | 58 % | 14.4 |
+| f06 | 0.58 | 0.29 | 0.15 | 0.31 | 0.49 | 63 % | 15.0 |
+| f07 | 0.72 | 0.33 | 0.12 | 0.25 | 0.40 | 64 % | 15.1 |
+| f08 | 0.77 | 0.36 | 0.13 | 0.27 | 0.44 | 62 % | 14.9 |
+
+Stall and hand launch bind on all nine: **area can drop 43-55 %, which about doubles cruise CL, but
+reaches only 58-85 % of best-L/D CL.** The rest needs a lower cruise speed (your brief value) or more
+CLmax. Weight, CLmax and best CL are held fixed here (a smaller wing weighs a little less). f09 has
+no tunnel result.
+
+## What else the model change affects
+
+- The wind tunnel flies at the own mass, so new runs are heavier than those accepted at the P4 gate.
+- `report.md`'s mass table shows the new lines, and its own mass is higher.
 
 ## Remaining known biases
 
-1. Mass after correction still spreads from -23 % to +42 %: one factor cannot fit airframes built
-   differently. Foam-board designs are untested.
-2. Stall and power factors are single points, and each is applied to every layout.
-3. `derive`, the search and the baseline basis carry no correction, so batteries and wings are still
-   sized with the optimistic numbers. Own-basis energy therefore fails widely.
+1. Mass still reads low on the two instrumented aircraft, and the new shares are calibrated on five
+   moulded-foam or balsa airframes. Foam-board designs are untested.
+2. Cruise power, stall speed and endurance are uncorrected: power about 44 % low on the X8, stall
+   14 % low on the Ultra Stick.
+3. `derive`, the search and balance do not carry the new lines, so batteries and wings are sized for
+   a lighter aircraft than `check --mass-basis own` then judges. The added mass has an assumed
+   position (above), so its effect on balance is not modelled.
 4. Power, energy and mass are not in the passable bar; a "passable" design can still miss endurance.
 5. Static margin reads high against flight on two of two checkable aircraft.
 6. Stall counts the tail in the lifting area and uses clmax of NACA 4-digit sections with a fixed
@@ -159,8 +218,3 @@ predicted).
    fly. Spar sizes and tails are assumed, and the structure check gives foam skin no load path.
 8. Avionics are a fixed 0.15 kg, several times a hobby receiver's mass.
 9. Propulsive efficiency (0.65 x 0.85 x 0.95) is assumed and unvalidated.
-10. Spars are still sized at the uncorrected mass but the own-basis structure check loads them at the
-    corrected one, so some structure failures come from that mismatch. Spar sizing was left alone: it
-    also drives the baseline verify and the frozen `p1_ref/verified.json`.
-11. The power factor was fitted at level cruise but multiplies the drag power at every flown point of
-    the power check.

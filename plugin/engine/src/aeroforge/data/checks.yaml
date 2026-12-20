@@ -23,8 +23,3 @@ stall_order_span_frac_max: {value: 0.7, unit: "-", source: "SPEC §8 stall order
 power_available_frac: {value: 0.8, unit: "-", source: "SPEC §8 power: P_required <= 0.8 P_available"}
 structure_safety_factor: {value: 1.5, unit: "-", source: "SPEC §8 structure"}
 tip_deflection_max_frac: {value: 0.10, unit: "-", source: "SPEC §8 structure: tip deflection <= 10 % semi-span"}
-# --- correction factors (P5), applied at mass_basis "own" only; endurance has no factor of its
-# own: it follows from the power factor, and published endurances are not level-cruise figures ---
-correction_mass: {value: 1.78, unit: "-", source: "# from validation: geometric mean real/predicted, n=5: apprentice_15e, bix3, radian, skywalker_x8, ultra_stick_25e (Fix/validation.md)"}
-correction_stall_speed: {value: 1.16, unit: "-", source: "# from validation: real/predicted, n=1: ultra_stick_25e (Fix/validation.md)"}
-correction_cruise_power: {value: 1.79, unit: "-", source: "# from validation: real/predicted, n=1: skywalker_x8 flight data (Fix/validation.md)"}

@@ -7,14 +7,12 @@ import numpy as np
 from aeroforge.aero import Trim
 from aeroforge.brief import launch_speed_ms, launch_value, resolve
 from aeroforge.constants import constant, number, numbers
-from aeroforge.corrections import cruise_power_factor, stall_speed_factor
 from aeroforge.fitcheck import fit_margins, shaft_margin
 from aeroforge.mass import (
     BASIS_BASELINE,
     BASIS_OWN,
     MassItem,
     cg_range,
-    corrected_mass_kg,
     installed_power_w,
     own_weight_kg,
     require_mass_basis,
@@ -98,16 +96,14 @@ def _result(cid: str, margins: dict[str, float], detail: dict[str, float | str])
 
 
 def _power_w(x: Inputs, cd: float, speed_ms: float) -> float:
-    """Drag power D V [W]; on the own basis times the validation's cruise power correction."""
+    """Drag power D V [W]."""
     f = x.aero.flight
-    factor = cruise_power_factor() if x.own else 1.0
-    return factor * cd * 0.5 * f.rho_kg_m3 * speed_ms**3 * f.s_ref_m2
+    return cd * 0.5 * f.rho_kg_m3 * speed_ms**3 * f.s_ref_m2
 
 
 def check_stall(x: Inputs) -> CheckResult:
     """Vs <= stall_max and launch speed >= 1.2 Vs."""
-    factor = stall_speed_factor() if x.own else 1.0
-    vs, launch = factor * x.aero.stall_speed_ms, launch_speed_ms(x.brief)
+    vs, launch = x.aero.stall_speed_ms, launch_speed_ms(x.brief)
     ratio = number("launch_speed_stall_ratio", "checks")
     stall_max = float(x.brief.stall_max_ms or 0.0)
     margins = {
@@ -180,8 +176,7 @@ def check_stall_order(x: Inputs) -> CheckResult:
 
 def check_mass(x: Inputs) -> CheckResult:
     """Sum of component masses <= MTOW <= mass_max."""
-    total = corrected_mass_kg(x.items) if x.own else total_mass_kg(x.items)
-    mtow = x.req.mtow_kg
+    total, mtow = total_mass_kg(x.items), x.req.mtow_kg
     margins = {"closure": (mtow - total) / mtow}
     if x.brief.mass_max_kg is not None:
         margins["mass_max"] = (x.brief.mass_max_kg - mtow) / x.brief.mass_max_kg
@@ -374,7 +369,8 @@ def evaluate(
     balances the design with those spars."""
     require_mass_basis(mass_basis)  # ValueError before any work
     payload, bounds = brief.payload_mass_kg, bounds_of(brief)
-    tubes, spar_notes = sized_spars(genome, req, payload, bounds, tier) if size_spars else ((), ())
+    sizing = (genome, req, payload, bounds, tier, mass_basis)
+    tubes, spar_notes = sized_spars(*sizing) if size_spars else ((), ())
     p = prepare(genome, req, payload, bounds, tubes)
     first = p.adjust.body_shift_m
     if tier == 2:

@@ -27,7 +27,8 @@ from aeroforge.checks import (
 )
 from aeroforge.constants import number
 from aeroforge.derive import electric_w
-from aeroforge.mass import mass_items, total_mass_kg
+from aeroforge.mass import total_mass_kg
+from aeroforge.missing_mass import flown_items
 from aeroforge.models import Brief, Design, FlightPoint, Requirements
 from aeroforge.tier2 import tier2
 from aeroforge.trim import AeroResult, tier1
@@ -102,6 +103,7 @@ def requirements(b: Benchmark) -> Requirements:
         ref_length_m=number("ref_length_per_sqrt_area") * float(np.sqrt(area)),
         battery_wh=float(battery),
         payload_box_m=(0.1, 0.05, 0.03),
+        recovery=b.spec["evaluation"].get("recovery", "belly"),
         points=(
             FlightPoint(id=STALL_POINT, speed_ms=launch, load_factor=1.0),
             FlightPoint(id=LOITER_ID, speed_ms=cruise, load_factor=1.0),
@@ -114,7 +116,7 @@ def requirements(b: Benchmark) -> Requirements:
 
 def cg_m(b: Benchmark, req: Requirements) -> np.ndarray:
     """The evaluation CG: the spec's station, at the height of the engine's mass model."""
-    items = mass_items(b.design, req, 0.0)
+    items = flown_items(b.design, req, 0.0)
     z = sum(i.mass_kg * i.xyz_m[2] for i in items) / total_mass_kg(items)
     return np.array([float(b.spec["evaluation"]["cg_x_m"]), 0.0, z])
 
@@ -171,7 +173,7 @@ def _brief(b: Benchmark, req: Requirements) -> Brief:
 
 def engine_check_margins(b: Benchmark, req: Requirements, aero: AeroResult) -> dict[str, float]:
     """Margin of each engine check on the aircraft as published (>= 0 passes)."""
-    x = Inputs(b.design, resolve(_brief(b, req)), req, mass_items(b.design, req, 0.0), aero)
+    x = Inputs(b.design, resolve(_brief(b, req)), req, flown_items(b.design, req, 0.0), aero)
     return {r.id: r.margin for r in (check(x) for check in CHECKS)}
 
 
@@ -185,7 +187,7 @@ def predict(b: Benchmark) -> dict[str, object]:
     power = electric_w(a1, CRUISE_POINT, speed)  # tier 1: the tier the search and energy use
     usable_j = req.battery_wh * number("battery_usable_frac") * 3600.0
     return {
-        "mass_kg": total_mass_kg(mass_items(b.design, req, 0.0)),
+        "mass_kg": total_mass_kg(flown_items(b.design, req, 0.0)),
         "stall_speed_ms": a1.stall_speed_ms,
         "cruise_power_w": power,
         "endurance_min": usable_j / power / 60.0,

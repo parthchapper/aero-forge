@@ -18,6 +18,7 @@ published:
   endurance_min: {value: 13.5, kind: reviewer, source: review, note: "12-15 min of mixed throttle; maker: about 10"}
   static_margin: {value: null}
 evaluation:
+  recovery: wheels      # the manual shows wheeled landing gear
   cruise_speed_ms: 13.0   # assumed: no published cruise speed
   launch_speed_ms: 10.0   # assumed; sets the Reynolds number of clmax only
   cg_x_m: 0.079           # manufacturer: behind the wing LE at the fuselage
