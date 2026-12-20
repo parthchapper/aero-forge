@@ -173,6 +173,13 @@ def total_mass_kg(items: tuple[MassItem, ...]) -> float:
     return float(sum(it.mass_kg for it in items))
 
 
+def corrected_mass_kg(items: tuple[MassItem, ...]) -> float:
+    """Component sum with the validation's mass correction (P5) on everything but the payload:
+    the payload's mass is the brief's own, and the benchmarks carried none."""
+    payload = sum(it.mass_kg for it in items if it.name == PAYLOAD)
+    return float((total_mass_kg(items) - payload) * mass_factor() + payload)
+
+
 def require_mass_basis(mass_basis: str) -> str:
     """mass_basis itself when it is one of MASS_BASES, else ValueError (the one validator)."""
     if mass_basis not in MASS_BASES:
@@ -181,11 +188,9 @@ def require_mass_basis(mass_basis: str) -> str:
 
 
 def own_weight_kg(items: tuple[MassItem, ...], mass_basis: str) -> float | None:
-    """Flight weight [kg] of a mass basis: None for the baseline (the derived MTOW), the component
-    sum times the validation's mass correction for own (P1, P5)."""
-    if require_mass_basis(mass_basis) != BASIS_OWN:
-        return None
-    return total_mass_kg(items) * mass_factor()
+    """Flight weight [kg] of a mass basis: None for the baseline (the derived MTOW), the corrected
+    component sum for own (P1, P5)."""
+    return corrected_mass_kg(items) if require_mass_basis(mass_basis) == BASIS_OWN else None
 
 
 def centre_of_gravity(items: tuple[MassItem, ...]) -> np.ndarray:

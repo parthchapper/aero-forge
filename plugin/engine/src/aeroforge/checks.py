@@ -7,13 +7,14 @@ import numpy as np
 from aeroforge.aero import Trim
 from aeroforge.brief import launch_speed_ms, launch_value, resolve
 from aeroforge.constants import constant, number, numbers
-from aeroforge.corrections import cruise_power_factor, mass_factor, stall_speed_factor
+from aeroforge.corrections import cruise_power_factor, stall_speed_factor
 from aeroforge.fitcheck import fit_margins, shaft_margin
 from aeroforge.mass import (
     BASIS_BASELINE,
     BASIS_OWN,
     MassItem,
     cg_range,
+    corrected_mass_kg,
     installed_power_w,
     own_weight_kg,
     require_mass_basis,
@@ -179,8 +180,8 @@ def check_stall_order(x: Inputs) -> CheckResult:
 
 def check_mass(x: Inputs) -> CheckResult:
     """Sum of component masses <= MTOW <= mass_max."""
-    total, mtow = total_mass_kg(x.items), x.req.mtow_kg
-    total *= mass_factor() if x.own else 1.0
+    total = corrected_mass_kg(x.items) if x.own else total_mass_kg(x.items)
+    mtow = x.req.mtow_kg
     margins = {"closure": (mtow - total) / mtow}
     if x.brief.mass_max_kg is not None:
         margins["mass_max"] = (x.brief.mass_max_kg - mtow) / x.brief.mass_max_kg

@@ -9,7 +9,7 @@ from aeroforge import benchmarks as bm
 from aeroforge.brief import resolve
 from aeroforge.checks import Inputs, check_stall
 from aeroforge.corrections import cruise_power_factor, mass_factor, stall_speed_factor
-from aeroforge.mass import BASIS_BASELINE, BASIS_OWN, MassItem, own_weight_kg
+from aeroforge.mass import BASIS_BASELINE, BASIS_OWN, PAYLOAD, MassItem, own_weight_kg
 from aeroforge.models import Brief
 
 ROOT = Path(__file__).parent / "fixtures" / "benchmarks"
@@ -45,6 +45,8 @@ def test_the_mass_correction_applies_on_the_own_basis_only() -> None:
     items = (MassItem(name="x", mass_kg=2.0, xyz_m=(0.0, 0.0, 0.0)),)
     assert own_weight_kg(items, BASIS_BASELINE) is None
     assert own_weight_kg(items, BASIS_OWN) == pytest.approx(2.0 * mass_factor())
+    carried = (*items, MassItem(name=PAYLOAD, mass_kg=0.5, xyz_m=(0.0, 0.0, 0.0)))
+    assert own_weight_kg(carried, BASIS_OWN) == pytest.approx(2.0 * mass_factor() + 0.5)
 
 
 def test_every_benchmark_decodes_runs_and_records_its_errors() -> None:
