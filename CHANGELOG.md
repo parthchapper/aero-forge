@@ -7,6 +7,24 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
+### P5: Validation against real aircraft (built on p5-wip; user gate pending)
+
+No Decision was asked. Deviations from the plan's text: the Bix3 stands in for the Bixler 2 (which
+has almost no published data) and the Ultra Stick 25e is added; `validate` takes a benchmark
+directory, since `validate <brief.yaml>` already existed; endurance gets no factor of its own.
+
+- `tests/fixtures/benchmarks/`: five aircraft, `spec.yaml` (value, source URL, kind; blank when
+  not found) and `design.yaml` (assumed geometry listed in the spec), `make_designs.py`,
+  `x8_power.py` (129 W level flight from the public X8 flight data).
+- `aeroforge validate <dir>`: both tiers, tunnel and engine checks at the published weight and CG.
+- `checks.yaml` correction factors, own basis only: mass 1.78 (n=5), stall speed 1.16 (n=1),
+  cruise power 1.79 (n=1). The payload is not scaled. Search and derive unchanged; no frozen file
+  changed. The P4 tunnel uses the own basis, so new tunnel runs fly the corrected weight.
+- Effect on the p1_ref finalists: `refine` (4 workers) repairs 7/10 without the factors and 0/10
+  with them; `check --mass-basis own` goes from 7/10 passable to 6/10.
+- `Fix/validation.md`: errors, causes, known biases and the two P4 carry-overs (neither tier is
+  shown better on static margin; the finalists' L/D gap is design sizing, not engine bias).
+
 ### Pre-P5 notes (2026-12-20)
 
 **P4 gate: passed (user, 2026-12-20).**
