@@ -113,7 +113,9 @@ which is an independent check of the solver. f01 and f03 are in `designs/p1_ref/
 - `test_search`, `test_randomness` and `test_p1_determinism` were not re-run in P4: the
   refactors above are behaviour-neutral and the affected slow files passed.
 
-### P3: Refine stage (built on p3-wip; user gate pending)
+### P3: Refine stage (built on p3-wip; user gate passed 2026-12-20)
+
+user, P3: gate passed, **7 of 10 REPAIRED accepted** (the gate run below).
 
 **Taken unattended.** P3 lists no Decision, so these interpretations were chosen as the
 recommended reading and each needs the user's review: (1) the objective ranks any passing point
