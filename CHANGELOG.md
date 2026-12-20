@@ -22,7 +22,11 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 - New brief field `cruise_speed_tolerance` (default 0.2, assumed); it replaces
   `refine_cruise_speed_frac`.
 - **Reproducible:** refine on p1_ref (10 workers) idle and with 22 busy processes (22 cores) gave
-  byte-identical `refined.json`; no search hit its budget. Wall time 883 s idle, 5287 s loaded.
+  byte-identical `refined.json`; no search hit the CPU-time safety net. Wall time 883 s idle,
+  5287 s loaded.
+- **Where the unrepaired searches stopped** (tier 1 cap 30, tier 2 cap 20): f02 used both caps
+  (30 + 20); f05 (28 + 20) and f09 (18 + 20) used the tier 2 cap; f01 and f03 (25 + 12) stopped
+  below both caps. Caps unchanged; whether higher ones repair more is untested.
 - **Repairs: 5 of 10, short of the 6 of 10 target.** REPAIRED f00, f04, f06, f07, f08; PARTIAL f02
   (power), f03 (power), f05 (mass); CANNOT REPAIR f01 (power), f09 (energy). Removing the time limit
   did not change the count. No check was loosened.
@@ -42,6 +46,10 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 | f09 | 0.865 > 0.865 | 0.127 / 0.355 (0.36) | 5.6 > 5.6 | 2.22 > 2.22 | CANNOT REPAIR |
 
   Before > after covers the whole refine run (repair moves and shrink).
+- **What stopped the shrink:** f00 reached the target; f04 hit the minimum lifting area (0.304 m2)
+  and the -20 % speed edge; f06 is at the speed edge and a smaller wing fails lateral; f08 is at the
+  speed edge and a smaller wing fails power; all 5 moves of f07 failed power (most also lateral), so
+  its changes, the mass rise included, come from the repair moves.
 - Tests: standard tier 840 passed, 2 skipped, 0 failed; affected slow tests 17 passed, 1 skipped,
   1 xfailed. Frozen fixtures unchanged. No version bump (as P3-P5). Not merged: below the target.
 
@@ -368,6 +376,9 @@ an own check of a design.yaml no longer overwrites check.json (A4), baseline gua
 every reference at tier 1 plus tier-2 cases from the 1.0 code (A1).
 
 ## Known issues (found in P1 setup)
+- P3b: the busy-machine timeout test now runs with refine's wall safety (x9), so the search's x3
+  is no longer tested under load. The old test showed x3 can drop a 0.4 CPU s task at 2 busy
+  processes per core.
 - P5 (assumption): the itemised masses (glue, wiring, linkages, gear; `missing_mass.py`) are placed
   at the aft CG of the component list, so they add weight without moving the CG that the balance
   sets and the static check reads. Their real position, and so their effect on balance, is unknown.
