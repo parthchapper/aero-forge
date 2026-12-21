@@ -25,7 +25,7 @@ from aeroforge.internals import missing
 from aeroforge.internals_geom import internal_parts
 from aeroforge.looks_report import looks_rows
 from aeroforge.mesh import PartMesh, read_glb, tessellate, write_glb
-from aeroforge.models import Brief, Design, Requirements
+from aeroforge.models import Brief, Design, Recovery, Requirements
 from aeroforge.panels import write_panels
 from aeroforge.physics_cli import (
     CHECK_FILE,
@@ -312,6 +312,23 @@ def _critique_of(folder: Path) -> Critique | None:
         raise SpecError(str(exc)) from exc
 
 
+def _write_viewer(
+    folder: Path, name: str, design: Design, recovery: Recovery, glb_path: Path, banner: str
+) -> None:
+    """viewer.html of the pick: model, part table, banner, and the Wind tunnel tab when
+    `tunnel/<pick>.json` exists."""
+    names = [m.name for m in read_glb(glb_path)]
+    table = part_table(design, hardpoints(design, recovery), names)
+    page = viewer_html(
+        f"aero-forge {folder.name} ({name})",
+        glb_path.read_bytes(),
+        table,
+        banner,
+        _tunnel_of(folder, name),
+    )
+    (folder / VIEWER_FILE).write_text(page, encoding="utf-8", newline="\n")
+
+
 def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
     """`report`: report.md and viewer.html of a built design dir."""
     b, _ = load_folder(folder)
@@ -345,17 +362,8 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
     )
     text += refine_section(gen.get("refine"))
     (folder / REPORT_FILE).write_text(text, encoding="utf-8", newline="\n")
-    names = [m.name for m in read_glb(glb_path)]
-    table = part_table(design, hardpoints(design, req.recovery), names)
     banner = looks_only_banner(report, repaired)
-    page = viewer_html(
-        f"aero-forge {folder.name} ({name})",
-        glb_path.read_bytes(),
-        table,
-        banner,
-        _tunnel_of(folder, name),
-    )
-    (folder / VIEWER_FILE).write_text(page, encoding="utf-8", newline="\n")
+    _write_viewer(folder, name, design, req.recovery, glb_path, banner)
     appended = _deliver(folder, b, int(gen["seed"]), plain_desc(genome, folder), history)
     return {
         "cmd": "report",

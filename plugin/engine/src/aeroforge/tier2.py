@@ -61,9 +61,7 @@ def panel_counts(ap: asb.Airplane) -> list[int]:
     return [(len(w.xsecs) - 1) * span_res * chord_res * (2 if w.symmetric else 1) for w in ap.wings]
 
 
-def new_vlm(
-    ap: asb.Airplane, op: asb.OperatingPoint, ref_m: np.ndarray
-) -> asb.VortexLatticeMethod:
+def new_vlm(ap: asb.Airplane, op: asb.OperatingPoint, ref_m: np.ndarray) -> asb.VortexLatticeMethod:
     """The engine's VLM setup (panel resolution, moment reference) before `run`; the P4 tunnel
     uses it too, so both solve on the same mesh."""
     return asb.VortexLatticeMethod(
