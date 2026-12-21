@@ -12,6 +12,7 @@ from aeroforge.constants import constant
 from aeroforge.internals import Internal
 from aeroforge.mesh import part_kind
 from aeroforge.models import Design
+from aeroforge.viewer_tunnel import CSS, guard_size, tunnel_pieces
 
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -28,15 +29,15 @@ table{border-collapse:collapse;width:100%}
 td,th{padding:3px 12px;text-align:left;border-bottom:1px solid #eceef1}
 tr.part{cursor:pointer}tr.part:hover,tr.sel{background:#e4ecfb}
 pre{margin:0 12px 12px;white-space:pre-wrap;word-break:break-word;font-size:12px}
-#hint{position:absolute;left:12px;bottom:10px;color:#5b6170}
+#hint{position:absolute;left:12px;bottom:10px;color:#5b6170}__TCSS__
 </style></head><body>
-<div id="view"><div id="hint">drag: orbit · wheel: zoom · click a part (internals first)
+<div id="view">__TABS__<div id="hint">drag: orbit · wheel: zoom · click a part (internals first)
 or a table row</div></div>
 <div id="side">__BANNER__<h1>__TITLE__</h1>
 <h2 id="selname">no part selected</h2><pre id="fields"></pre>
-<h2>Parts</h2><table id="table"><tr><th>part</th><th>kind</th></tr>__ROWS__</table></div>
+<h2>Parts</h2><table id="table"><tr><th>part</th><th>kind</th></tr>__ROWS__</table>__TSIDE__</div>
 <script id="glb" type="application/octet-stream">__GLB__</script>
-<script id="parts" type="application/json">__PARTS__</script>
+<script id="parts" type="application/json">__PARTS__</script>__TDATA__
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@__V__/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@__V__/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from "three";
@@ -111,7 +112,7 @@ function resize() {
   camera.aspect = view.clientWidth / view.clientHeight; camera.updateProjectionMatrix();
 }
 window.addEventListener("resize", resize); resize();
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });__TJS__
 </script></body></html>
 """
 
@@ -144,22 +145,33 @@ def _script_json(payload: object) -> str:
 
 
 def viewer_html(
-    title: str, glb: bytes, table: dict[str, dict[str, object]], banner: str = ""
+    title: str,
+    glb: bytes,
+    table: dict[str, dict[str, object]],
+    banner: str = "",
+    tunnel: dict | None = None,
 ) -> str:
-    """Self-contained viewer page: base64 GLB, part table, three.js from cdn.jsdelivr.net."""
+    """Self-contained viewer page: base64 GLB, part table, three.js from cdn.jsdelivr.net. With a
+    tunnel file's dict (P4/P6) it gains the "Wind tunnel" tab; without, the page is the old one."""
+    parts = tunnel_pieces(tunnel) if tunnel else {}
     rows = "".join(
         f'<tr class="part" data-name="{html.escape(n)}"><td>{html.escape(n)}</td>'
         f"<td>{html.escape(str(row['kind']))}</td></tr>"
         for n, row in table.items()
     )
-    return (
-        PAGE.replace(
-            "__BANNER__", f'<div id="banner">{html.escape(banner)}</div>' if banner else ""
-        )
+    page = (
+        PAGE.replace("__TCSS__", CSS if tunnel else "")
+        .replace("__TABS__", parts.get("tabs", ""))
+        .replace("__TSIDE__", parts.get("side", ""))
+        .replace("__TDATA__", parts.get("data", ""))
+        .replace("__BANNER__", f'<div id="banner">{html.escape(banner)}</div>' if banner else "")
         .replace("__TITLE__", html.escape(title))
         .replace("__ROWS__", rows)
         .replace("__V__", str(constant("constants", "viewer_three_version")))
         .replace("__COLOURS__", _script_json(constant("constants", "render_colours")))
         .replace("__PARTS__", _script_json(table))
         .replace("__GLB__", base64.b64encode(glb).decode("ascii"))
+        .replace("__TJS__", parts.get("js", ""))
     )
+    guard_size(page)
+    return page

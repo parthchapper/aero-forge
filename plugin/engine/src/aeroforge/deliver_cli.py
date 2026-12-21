@@ -297,6 +297,13 @@ def _deliver(folder: Path, b: Brief, seed: int, x: np.ndarray, history: Path) ->
     return True
 
 
+def _tunnel_of(folder: Path, finalist: str) -> dict | None:
+    """The pick's tunnel file (`tunnel D --finalist F`) for the viewer's Wind tunnel tab; None
+    when the tunnel has not run on it."""
+    path = folder / "tunnel" / f"{finalist}.json"
+    return _read_json(path) if path.is_file() else None
+
+
 def _critique_of(folder: Path) -> Critique | None:
     """The folder's critique.json, None when the critic has not run."""
     try:
@@ -341,7 +348,13 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
     names = [m.name for m in read_glb(glb_path)]
     table = part_table(design, hardpoints(design, req.recovery), names)
     banner = looks_only_banner(report, repaired)
-    page = viewer_html(f"aero-forge {folder.name} ({name})", glb_path.read_bytes(), table, banner)
+    page = viewer_html(
+        f"aero-forge {folder.name} ({name})",
+        glb_path.read_bytes(),
+        table,
+        banner,
+        _tunnel_of(folder, name),
+    )
     (folder / VIEWER_FILE).write_text(page, encoding="utf-8", newline="\n")
     appended = _deliver(folder, b, int(gen["seed"]), plain_desc(genome, folder), history)
     return {
