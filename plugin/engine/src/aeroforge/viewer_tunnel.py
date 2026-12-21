@@ -10,6 +10,8 @@ import json
 
 from aeroforge.constants import number
 from aeroforge.errors import SpecError
+from aeroforge.viewer_lbm import CSS as LBM_CSS
+from aeroforge.viewer_lbm import lbm_config, lbm_js, lbm_side
 
 DATA_DECIMALS = 3  # velocity [m/s] and delta Cp as written in the page (the file keeps 5)
 MAX_PAGE_BYTES = 15_000_000  # assumed (P6): viewer.html of the pick stays under this
@@ -28,6 +30,12 @@ def _flat(rows: list) -> list[float]:
     return out
 
 
+def _direction(v: list[float]) -> list[float]:
+    """Unit vector of a freestream velocity (the LBM inlet's direction at that alpha)."""
+    n = sum(c * c for c in v) ** 0.5
+    return [round(c / n, 6) for c in v]
+
+
 def tunnel_payload(res: dict) -> dict[str, object]:
     """What the page needs of a tunnel file (its dict): panels, grid, one frame per alpha (the
     sweep's, plus the cruise point's own), the sweep rows, limitations and numbers to show."""
@@ -38,6 +46,7 @@ def tunnel_payload(res: dict) -> dict[str, object]:
             "cruise": False,
             "cp": [round(c, DATA_DECIMALS) for c in f["delta_cp"]],
             "v": _flat(f["velocity_ms"]),
+            "fs": _direction(f["freestream_ms"]),
         }
         for f in res.get("frames", [])
     ]
@@ -47,6 +56,7 @@ def tunnel_payload(res: dict) -> dict[str, object]:
             "cruise": True,
             "cp": [round(c, DATA_DECIMALS) for c in pn["delta_cp"]],
             "v": _flat(field["velocity_ms"]),
+            "fs": _direction(field["freestream_ms"]),
         }
     )
     frames.sort(key=lambda f: float(f["alpha"]))  # type: ignore[arg-type]
@@ -73,6 +83,7 @@ def tunnel_payload(res: dict) -> dict[str, object]:
         "step_cells": number("viewer_tunnel_step_cells"),
         "max_steps": int(number("viewer_tunnel_max_steps")),
         "speed_clamp": number("viewer_tunnel_speed_clamp"),
+        "lbm": lbm_config(),
     }
 
 
@@ -97,9 +108,9 @@ def tunnel_pieces(res: dict) -> dict[str, str]:
     data = json.dumps(p, separators=(",", ":")).replace("</", "<\\/")
     return {
         "tabs": TABS,
-        "side": SIDE,
+        "side": SIDE.replace("__LBM__", lbm_side(p["lbm"])),  # type: ignore[arg-type]
         "data": f'<script id="tunnel" type="application/json">{data}</script>',
-        "js": TUNNEL_JS,
+        "js": TUNNEL_JS + lbm_js().replace("</", "<\\/"),
     }
 
 
@@ -110,7 +121,9 @@ def guard_size(page: str) -> None:
         raise SpecError(f"viewer.html is {size / 1e6:.1f} MB, over {MAX_PAGE_BYTES / 1e6:.0f} MB")
 
 
-CSS = """
+CSS = (
+    LBM_CSS
+    + """
 #tabs{position:absolute;left:12px;top:10px;z-index:2;display:flex;gap:4px}
 #tabs button{font:inherit;padding:4px 12px;border:1px solid #b9bec9;background:#fff;cursor:pointer;
   border-radius:4px}
@@ -123,6 +136,7 @@ CSS = """
 #legend{margin:4px 12px;height:12px;border:1px solid #b9bec9}
 #legend+div{display:flex;justify-content:space-between;margin:0 12px;font-size:11px}
 """
+)
 
 TABS = (
     '<div id="tabs"><button id="tab-model" class="on">Model</button>'
@@ -131,7 +145,7 @@ TABS = (
 
 SIDE = (
     '<div id="tside"><h2>Wind tunnel</h2><div id="tinfo" style="margin:0 12px"></div>'
-    '<input id="alpha" type="range" min="0" max="0" step="1" value="0">'
+    '<input id="alpha" type="range" min="0" max="0" step="1" value="0">__LBM__'
     '<h2>Delta Cp (lower minus upper, over q)</h2><div id="legend"></div>'
     '<div><span id="lo"></span><span>0</span><span id="hi"></span></div>'
     '<canvas id="plot-cl" width="330" height="130"></canvas>'
@@ -319,7 +333,8 @@ function show(i) {
     for (let j = 0; j < 6; j++) for (let a = 0; a < 3; a++) col[(p * 6 + j) * 3 + a] = c[a];
   }
   pgeo.attributes.color.needsUpdate = true;
-  streamlines(f);
+  if (!window.lbmActive) streamlines(f);  // the LBM view replaces them when WebGPU runs
+  window.dispatchEvent(new CustomEvent("tunnelframe", {detail: {alpha: f.alpha, fs: f.fs}}));
   const row = f.cruise ? T.cruise : T.sweep.find(r => r.alpha_deg === f.alpha);
   document.getElementById("tinfo").textContent = "alpha " + f.alpha.toFixed(1) + " deg"
     + (f.cruise ? " (cruise point)" : "") + " · CL " + row.cl.toFixed(3) + " · CD "
@@ -339,6 +354,7 @@ function tab(tunnel) {
   scene.children.forEach(o => { if (!o.isLight && o !== tunnelGroup) o.visible = !tunnel; });
   document.getElementById("hint").style.display = tunnel ? "none" : "";
   if (tunnel) show(+slider.value);
+  window.dispatchEvent(new CustomEvent("tunneltab", {detail: {on: tunnel}}));
 }
 document.getElementById("tab-model").addEventListener("click", () => tab(false));
 document.getElementById("tab-tunnel").addEventListener("click", () => tab(true));
