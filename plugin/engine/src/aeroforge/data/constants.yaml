@@ -404,3 +404,4 @@ time_build_full_s: {value: 120.0, unit: s, source: "assumed (P7): full build of 
 time_render_full_s: {value: 30.0, unit: s, source: "assumed (P7): four views of the pick"}
 time_report_s: {value: 30.0, unit: s, source: "assumed (P7): report.md and viewer.html"}
 run_target_min: {value: 45.0, unit: min, source: "plan2 P7: a default /forge new should take about this long on the measured machine"}
+critic_finalists: {value: 3, unit: count, source: "SKILL top 3: finalists built, tunnelled and shown to the visual critic (P7: only REPAIRED ones when any exist)"}

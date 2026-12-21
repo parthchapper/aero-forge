@@ -21,6 +21,7 @@ from threadpoolctl import threadpool_limits
 from aeroforge.acceptance import (
     accept_other_failures_max,
     accepted,
+    critic_ids,
     feasible_first,
     payload_randomness,
 )
@@ -376,6 +377,7 @@ def run_verify(
         "preferred": feasible_first(order, rows),
         "fallback": not passing,
     }
+    payload["critic_ids"] = critic_ids(payload["preferred"], rows, int(number("critic_finalists")))
     write_json(folder / VERIFIED_FILE, payload)
     return payload, out
 
@@ -388,6 +390,7 @@ def verify_cmd(folder: Path, history: Path, workers: int) -> Summary:
         "cmd": "verify",
         "passing": payload["passing"],
         "preferred": payload["preferred"],
+        "critic_ids": payload["critic_ids"],
         "fallback": payload["fallback"],
         "failed": {r["id"]: r["failed"] for r in payload["finalists"]},
         "verified": str(folder / VERIFIED_FILE),
