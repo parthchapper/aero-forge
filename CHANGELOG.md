@@ -21,8 +21,9 @@ repo (Linux, 2 cores, not the measured machine) and pushed from there.
   tightened one).
 - **Tests (Linux, 2 cores):** standard tier 851 passed, 2 skipped, 0 failed (38.5 min, on the
   commit before the audit); slow: `test_p6_tunnel_frames` 4 passed, `test_p4_tunnel_cli` 1
-  passed (three finalists under the runtime target with the frames), `test_p3_refine_engine` and
-  `test_p3b_refine_cruise` (carry-over) in testUpdate.md.
+  passed (three finalists under the runtime target with the frames), `test_p3_refine_engine` +
+  `test_p3b_refine_cruise` 4 passed (the restored strict re-run test: a refined finalist refines
+  to itself with 0 evaluations, real engine).
 - **Deviation kept:** three.js still loads from cdn.jsdelivr.net (not offline, see below).
 
 - **Tunnel file gains `frames`** (optional, so P4 files still validate): per sweep alpha, delta_cp
