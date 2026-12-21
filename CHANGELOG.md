@@ -7,6 +7,27 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
+### P6: Wind tunnel visual (built on p6-wip, 2026-12-21; awaiting the user gate)
+
+- **Tunnel file gains `frames`** (optional, so P4 files still validate): per sweep alpha, delta_cp
+  per panel and the velocity on the same grid as `field`, one VLM solve each (about 10 more solves,
+  seconds). The slider needs them: P4 wrote panels and field at the cruise alpha only.
+- **viewer.html "Wind tunnel" tab** (`viewer_tunnel.py`; shown when `tunnel/<pick>.json` exists,
+  else the page is byte-for-byte the old one): panels coloured by delta Cp on a blue-white-red
+  scale fixed across alphas, with a legend; alpha slider over the sweep plus the cruise point;
+  streamlines seeded on a plane 0.5 chord upstream of the nose (15 x 5 seeds, reaching 15 % beyond
+  the tips), RK4 with a fixed step of half the smallest grid cell, stopped within the core radius
+  of a panel or on leaving the grid, speed clamped at 3x freestream; CL, CD (total and induced) and
+  Cm plots with the current alpha marked; the JSON `limitations` in a visible note.
+- delta Cp is the pressure difference across the lifting sheet (lower minus upper), so red means
+  net suction on the upper side; a lifting sheet has no Cp per surface.
+- **Not offline:** three.js still loads from cdn.jsdelivr.net through the viewer's importmap (as
+  before P6); only the data is inline. plan2 says "fully offline"; vendoring three.js is not done.
+- New assumed constants: `viewer_tunnel_*` (seeds, step, max steps), page limit 15 MB.
+- Tests: `test_p6_viewer.py` (smoke: old page byte-identical to a pre-P6 snapshot, ragged frames
+  refused, size limit), `test_p6_tunnel_frames.py` (slow, real f00: every alpha's arrays match the
+  panel list, lift rises with alpha, page of the pick under 15 MB).
+
 ### P3b carry-over: refine is idempotent (p6-wip, 2026-12-21)
 
 - The wing shrink now runs to convergence in one pass (ends when the target share is met or every
