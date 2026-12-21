@@ -41,6 +41,7 @@ from aeroforge.refine_report import note_repaired, refine_note, refine_section
 from aeroforge.refined import finalist_inputs, read_refined
 from aeroforge.render import render_png
 from aeroforge.report import Novelty, report_md
+from aeroforge.report_extra import timings_section, tunnel_section
 from aeroforge.resolve import bounds_of
 from aeroforge.search_cli import (
     FINALISTS_FILE,
@@ -361,6 +362,7 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
         repaired,
     )
     text += refine_section(gen.get("refine"))
+    text += tunnel_section(_tunnel_of(folder, name), name) + timings_section(folder)
     (folder / REPORT_FILE).write_text(text, encoding="utf-8", newline="\n")
     banner = looks_only_banner(report, repaired)
     _write_viewer(folder, name, design, req.recovery, glb_path, banner)
