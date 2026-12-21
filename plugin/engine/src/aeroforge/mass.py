@@ -66,6 +66,22 @@ def spar_length_m(s: Surface) -> float:
     return float(np.linalg.norm(np.diff(spar_points(s), axis=0), axis=1).sum())
 
 
+def surface_wetted_m2(s: Surface) -> float:
+    """Wetted (skin) area of one instance of s [m^2]: planform area times a thickness factor."""
+    base, per_tc = numbers("surface_wetted_coeffs")
+    return _surface_area_centroid(s)[0] * (base + per_tc * s.tc)
+
+
+def surface_centroid_m(s: Surface) -> Vec3:
+    """Area centroid of s on the centreline for a mirrored pair [m]."""
+    return _vec(_on_centreline(_surface_area_centroid(s)[1], s.mirrored))
+
+
+def instances(mirrored: bool) -> int:
+    """Physical copies of a component (2 for a mirrored pair)."""
+    return _instances(mirrored)
+
+
 def _surface_items(s: Surface) -> list[MassItem]:
     """Skin/core, spar and servos of a surface."""
     n = _instances(s.mirrored)
@@ -97,6 +113,11 @@ def _smooth_wetted(b: Body) -> tuple[float, np.ndarray]:
     strip = np.diff(x) * (perimeter[:-1] + perimeter[1:]) / 2
     wetted = float(strip.sum())
     return wetted, np.array([float((strip * (x[:-1] + x[1:]) / 2).sum() / wetted), 0.0, 0.0])
+
+
+def body_wetted_m2(b: Body) -> float:
+    """Wetted (shell) area of one instance of b [m^2]."""
+    return surface_area_m2(b.facets) if b.facets is not None else _smooth_wetted(b)[0]
 
 
 def _body_item(b: Body) -> MassItem:

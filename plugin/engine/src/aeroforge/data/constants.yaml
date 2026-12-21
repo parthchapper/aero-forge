@@ -405,3 +405,12 @@ time_render_full_s: {value: 30.0, unit: s, source: "assumed (P7): four views of 
 time_report_s: {value: 30.0, unit: s, source: "assumed (P7): report.md and viewer.html"}
 run_target_min: {value: 45.0, unit: min, source: "plan2 P7: a default /forge new should take about this long on the measured machine"}
 critic_finalists: {value: 3, unit: count, source: "SKILL top 3: finalists built, tunnelled and shown to the visual critic (P7: only REPAIRED ones when any exist)"}
+print_default_printer: {value: generic_256, unit: "-", source: "plan2 P8: the 256 mm cube bed profile in data/printers.yaml"}
+print_infill_frac: {value: 0.05, unit: "-", source: "assumed (P8): share of a printed part's enclosed volume filled by internal structure until P10's lattice replaces it"}
+airfoil_area_frac: {value: 0.68, unit: "-", source: "assumed (P8): cross-section area of an airfoil as a share of thickness x chord (about 0.68 for 4-digit sections)"}
+print_root_joint_m: {value: [0.03, 0.0015], unit: m, source: "assumed (P8): a printed root joint is a sleeve round the root section, this long and with this wall (section perimeter about 2.05 x chord)"}
+print_glue_frac: {value: 0.1, unit: "-", source: "assumed (P8): glue and reinforcement of printed parts as a share of their mass (glued at section joins only; foam keeps glue_reinforcement_frac)"}
+print_motor_mount_m3_per_w: {value: 1.0e-7, unit: m3/W, source: "assumed (P8): solid volume of a printed motor mount per watt of its motor (10 cm3 at 100 W)"}
+print_servo_mount_m3: {value: 2.0e-6, unit: m3, source: "assumed (P8): solid volume of one printed servo mount (2 cm3)"}
+print_bumper_m3: {value: 1.5e-5, unit: m3, source: "assumed (P8): solid volume of the nose bumper (15 cm3), the same again for a skid"}
+airfoil_perimeter_per_chord: {value: 2.05, unit: "-", source: "assumed (P8): perimeter of an airfoil section of about 12 % thickness per unit chord"}

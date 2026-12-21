@@ -12,6 +12,7 @@ from aeroforge.mission_checks import effective_span_max_m
 from aeroforge.models import Brief, Design, FlightPoint, Requirements
 from aeroforge.prepare import Prepared, prepare, prepare_tier2
 from aeroforge.prepared_aero import prepared_aero
+from aeroforge.print_build import build_of
 from aeroforge.reference import BASELINE, reference_genome
 from aeroforge.trim import AeroResult, cruise_ld
 
@@ -105,6 +106,7 @@ def _requirements(b: Brief, g: Guess, vs_ms: float, loiter: tuple[float, ...]) -
         altitude_m=float(b.altitude_m or 0.0),
         points=_points(b, vs_ms, loiter),
         notes=notes,
+        build=build_of(b),
     )
 
 

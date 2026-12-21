@@ -9,6 +9,7 @@ from pydantic import (
     NonNegativeFloat,
     NonNegativeInt,
     PositiveFloat,
+    model_serializer,
     model_validator,
 )
 
@@ -28,6 +29,7 @@ EdgeAlignment = Literal["off", "soft", "strict"]
 NoseStyle = Literal["point", "chisel", "blunt"]
 TailStyle = Literal["point", "knife", "flat"]
 UnitInterval = Annotated[float, Field(ge=0.0, le=1.0)]
+BuildMethod = Literal["foam", "print", "hybrid"]
 
 
 class Frozen(BaseModel):
@@ -62,6 +64,10 @@ class Brief(Frozen):
     randomness: UnitInterval | None = None  # search randomness r; None = constants.yaml default
     alienness: UnitInterval | None = None  # U5: accepted; its knob table takes effect in U6
     controls: dict[str, Any] | None = None  # U5: control name -> value, [lo, hi] or choices
+    build_method: BuildMethod = "foam"  # P8: foam = the 1.x cut list; print / hybrid print parts
+    printer: str | None = None  # P8: a data/printers.yaml profile (None = print_default_printer)
+    hybrid_wings: Literal["foam", "print"] = "foam"  # P8: the wings of a hybrid build
+    print_materials: dict[str, str] | None = None  # P8: part class -> data/materials.yaml key
 
     @model_validator(mode="after")
     def _one_mission(self) -> "Brief":
@@ -89,6 +95,16 @@ class FlightPoint(Frozen):
     gust_ms: NonNegativeFloat = 0.0
 
 
+class Build(Frozen):
+    """How the airframe is made (P8), carried from the brief into the requirements only when it
+    is not the 1.x foam build, so foam requirements.json files stay byte-identical."""
+
+    method: BuildMethod
+    printer: str
+    hybrid_wings: Literal["foam", "print"] = "foam"
+    materials: dict[str, str] = Field(default_factory=dict)  # part class -> material key
+
+
 class Requirements(Frozen):
     """Sizing targets: the decoder reads the first block; derive fills points and baselines."""
 
@@ -106,6 +122,15 @@ class Requirements(Frozen):
     baseline_cruise_ld_tier1: PositiveFloat | None = None
     baseline_cruise_ld_tier2: PositiveFloat | None = None
     notes: tuple[str, ...] = ()  # what derive changed from the brief (U6: stowage lowers the span)
+    build: Build | None = None  # P8: None = foam (1.x); omitted from the JSON when None
+
+    @model_serializer(mode="wrap")
+    def _drop_foam_build(self, handler: Any) -> dict[str, Any]:  # noqa: ANN401
+        """A foam build writes no `build` key (P8: foam output unchanged byte for byte)."""
+        out = handler(self)
+        if isinstance(out, dict) and out.get("build") is None:
+            out.pop("build", None)
+        return out
 
 
 class SparTube(Frozen):

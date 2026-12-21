@@ -1,0 +1,10 @@
+# Printer profiles (plan2 P8), chosen by the brief field `printer`. All values assumed.
+# bed_m: build volume X, Y, Z; nozzle_m; wall_m: shell wall of a printed skin (LW-PLA skins:
+# one foamed wall of about 0.5 mm is common practice); max_wall_m: thickest wall the profile
+# prints solid; min_feature_m: the smallest wall or strut it prints reliably (2 x nozzle).
+generic_256:
+  {bed_m: [0.256, 0.256, 0.256], nozzle_m: 0.0004, wall_m: 0.0005, max_wall_m: 0.004, min_feature_m: 0.0008, source: "assumed (plan2 P8 default bed 256 mm cube, e.g. Bambu X1/P1)"}
+prusa_mk4:
+  {bed_m: [0.25, 0.21, 0.22], nozzle_m: 0.0004, wall_m: 0.0005, max_wall_m: 0.004, min_feature_m: 0.0008, source: "assumed: Prusa MK4 build volume"}
+ender3:
+  {bed_m: [0.22, 0.22, 0.25], nozzle_m: 0.0004, wall_m: 0.0005, max_wall_m: 0.004, min_feature_m: 0.0008, source: "assumed: Creality Ender-3 build volume"}

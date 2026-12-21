@@ -16,23 +16,31 @@ from aeroforge.mass import (
     require_mass_basis,
 )
 from aeroforge.models import Design, Requirements
+from aeroforge.print_mass import printed_items, printed_names
 
 GLUE, WIRING, LINKAGES, GEAR = "glue", "wiring", "linkages", "landing_gear"
 
 
-def missing_items(d: Design, items: tuple[MassItem, ...], recovery: str) -> tuple[MassItem, ...]:
+def missing_items(
+    d: Design,
+    items: tuple[MassItem, ...],
+    recovery: str,
+    printed: frozenset[str] = frozenset(),
+) -> tuple[MassItem, ...]:
     """The added lines for the SPEC items of d, all at the aft CG of those items (assumed): the
     aft CG, which the static check reads and the balance sets, stays where it was, and the CG range
-    only narrows. Gear is carried only by a design that lands on wheels."""
+    only narrows. Gear is carried only by a design that lands on wheels. Printed lines (P8,
+    `printed`) take print_glue_frac instead of glue_reinforcement_frac."""
     skins = {s.name for s in d.surfaces} | {b.name for b in d.bodies}
     structure = [i for i in items if i.name in skins or i.name.endswith("_spar")]
+    structure += [i for i in items if i.name in printed and i not in structure]
     servos = [i for i in items if i.name.endswith("_servo")]
     powered = (BATTERY, "avionics")
     electrical = servos + [i for i in items if i.name in powered or i.name.endswith("_drive")]
     carried = [i for i in items if i.name != PAYLOAD]
     count = round(sum(i.mass_kg for i in servos) / number("servo_mass_kg"))
     lines = {
-        GLUE: number("glue_reinforcement_frac") * sum(i.mass_kg for i in structure),
+        GLUE: sum(_glue_frac(i.name in printed) * i.mass_kg for i in structure),
         WIRING: number("wiring_frac_of_electrical") * sum(i.mass_kg for i in electrical),
         LINKAGES: count * number("linkage_mass_per_servo_kg"),
         GEAR: number("landing_gear_frac") * sum(i.mass_kg for i in carried)
@@ -45,11 +53,18 @@ def missing_items(d: Design, items: tuple[MassItem, ...], recovery: str) -> tupl
     )
 
 
+def _glue_frac(printed: bool) -> float:
+    """Glue and reinforcement share of a structure line (P8: printed parts glue less)."""
+    return number("print_glue_frac" if printed else "glue_reinforcement_frac")
+
+
 def flown_items(
     d: Design, req: Requirements, payload_mass_kg: float, mass_basis: str = BASIS_OWN
 ) -> tuple[MassItem, ...]:
-    """The mass items of a mass basis: the SPEC list, plus the missing lines on the own basis."""
+    """The mass items of a mass basis: the SPEC list, plus the missing lines on the own basis (and,
+    for a printed or hybrid build, the printed masses and parts, P8)."""
     items = mass_items(d, req, payload_mass_kg)
     if require_mass_basis(mass_basis) != BASIS_OWN:
         return items
-    return items + missing_items(d, items, req.recovery)
+    items = printed_items(d, items, req)  # P8: a printed or hybrid build (foam: unchanged)
+    return items + missing_items(d, items, req.recovery, printed_names(d, items, req))

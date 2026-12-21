@@ -1,0 +1,9 @@
+# Default material of each part class per build method (plan2 P8, assumed); the brief's
+# print_materials overrides a class. foam = the 1.x build (sheet skins, carbon spar; mounts are
+# not separate parts there, so they carry no mass of their own).
+foam:
+  {skin_wing: foam_board, skin_body: foam_board, wing_root: foam_board, motor_mount: foam_board, servo_mount: foam_board, bumper: foam_board, insert: carbon_tube}
+print:
+  {skin_wing: lw_pla, skin_body: lw_pla, wing_root: petg, motor_mount: pa_cf, servo_mount: petg, bumper: tpu, insert: carbon_tube}
+hybrid:
+  {skin_wing: foam_board, skin_body: lw_pla, wing_root: petg, motor_mount: pa_cf, servo_mount: petg, bumper: tpu, insert: carbon_tube}

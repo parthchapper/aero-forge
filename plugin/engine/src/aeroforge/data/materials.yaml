@@ -1,0 +1,18 @@
+# Print and insert materials (plan2 P8). All values are assumed until the user confirms them
+# (typical datasheet figures for desktop FDM filament; strength = tensile, along the layers).
+# density kg/m3, modulus Pa, strength Pa, flow_mm3_s = volumetric print rate at a normal speed
+# for that material on a 0.4 mm nozzle (print time = volume / flow), printed = false for stock.
+lw_pla:
+  {name: "LW-PLA (foamed)", density_kg_m3: 540.0, modulus_pa: 1.2e9, strength_pa: 1.5e7, flow_mm3_s: 6.0, printed: true, source: "assumed: ColorFabb LW-PLA foamed at about 230 C, about 0.54 g/cm3"}
+pla:
+  {name: "PLA", density_kg_m3: 1240.0, modulus_pa: 3.5e9, strength_pa: 5.0e7, flow_mm3_s: 12.0, printed: true, source: "assumed: generic PLA datasheet"}
+petg:
+  {name: "PETG", density_kg_m3: 1270.0, modulus_pa: 2.1e9, strength_pa: 4.5e7, flow_mm3_s: 10.0, printed: true, source: "assumed: generic PETG datasheet"}
+pa_cf:
+  {name: "PA-CF (carbon-filled nylon)", density_kg_m3: 1150.0, modulus_pa: 6.0e9, strength_pa: 8.0e7, flow_mm3_s: 6.0, printed: true, source: "assumed: generic PA6-CF datasheet, dried"}
+tpu:
+  {name: "TPU 95A", density_kg_m3: 1210.0, modulus_pa: 2.6e7, strength_pa: 3.0e7, flow_mm3_s: 3.0, printed: true, source: "assumed: generic TPU 95A datasheet"}
+carbon_tube:
+  {name: "carbon rod / tube (pultruded)", density_kg_m3: 1550.0, modulus_pa: 1.2e11, strength_pa: 1.5e9, flow_mm3_s: 0.0, printed: false, source: "assumed: pultruded carbon, as spar_density_kg_m3"}
+foam_board:
+  {name: "foam board sheet (cut, not printed)", density_kg_m3: 0.0, modulus_pa: 0.0, strength_pa: 0.0, flow_mm3_s: 0.0, printed: false, source: "the 1.x sheet material: its mass comes from sheet_areal_density_kg_m2"}
