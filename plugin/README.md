@@ -1,4 +1,4 @@
-# aero-forge 1.0
+# aero-forge 1.1
 
 Claude Code plugin that designs one novel, physics-checked small fixed-wing UAV from a mission
 sentence. Size comes from physics, shape from a quality-diversity search, geometry from code:
@@ -6,6 +6,14 @@ Claude never writes geometry. Bodies can be **flat-panel** (straight edges and f
 the skin can be cut from board), wings can be faceted, and about 100 **controls** (an
 `alienness` dial, payload, speeds, body panel count, layouts allowed, filters) steer the search.
 You get CAD with internals, a cut list, rendered views, a report and a self-contained 3D viewer.
+
+**New in 1.1.** The search still judges every candidate at the brief's baseline mass (fast), then
+`refine` repairs the 10 finalists at their **own** component mass (battery, wing area, cruise
+speed, box layout; small shape changes only if needed). Only REPAIRED finalists go on to the critic
+when any exist. A virtual **wind tunnel** (vortex-lattice sweep) runs on the three shown, and the
+viewer gains a **Wind tunnel** tab (panels coloured by pressure, an alpha slider, streamlines,
+CL/CD/Cm plots). The mass model is itemised and checked against five real RC aircraft
+(`Fix/validation.md`).
 
 ## Install
 ```
@@ -51,11 +59,24 @@ triangulated faces of a merged sheet.
   filter removed), novelty, seed, assumed constants. Designs that fail mass, power or efficiency
   carry a LOOKS-ONLY banner.
 - `refined.md`: what `refine` changed per finalist (REPAIRED, REPAIRED (LOOK ADJUSTED), PARTIAL, CANNOT REPAIR with its blocking check), before and after checks, gene changes. Repaired finalists rank first in `verify`. `finalists.json` is never edited.
-- `viewer.html`: opens from disk; click a part for its name and design fields.
+- `report.md` also has Refine (status and gene changes), Wind tunnel (lift slope, static margin,
+  best and cruise L/D, gaps against the engine's tiers, limitations) and Timings sections.
+- `tunnel/<finalist>.json` and `.md`: the wind tunnel sweep of each finalist shown to the critic.
+- `viewer.html`: opens from a disk (three.js loads from cdn.jsdelivr.net, so it needs a network
+  connection); click a part for its name and design fields; the Wind tunnel tab shows the pick in
+  the tunnel.
 - Delivered designs are appended to `~/.aero-forge/history.jsonl`; the next design must differ.
 
 ## Run time
-A 700-candidate search took about 7.5 minutes on a laptop (10 workers); the default 4,000 should take about 40 minutes (estimated from the 700 run, not timed; it varies with the brief and CPU), mostly decoding flat-panel bodies. `search`, `refine` and `verify` run in the background. `refine` timing: see the CHANGELOG (P3 gate run). Starting `validate`, `controls` and `derive` takes about 2 s.
+Every engine command records its wall time in `designs/<id>/timings.json`; report.md ends with a
+Timings table, and the run's stages are copied to `~/.aero-forge/timings.jsonl`. Before "go",
+`/forge new` shows the expected total for the chosen budget: from the newest run recorded on
+this machine, or from assumed stage times until there is one. On the dev laptop (10 workers) a
+700-candidate search took 7.5 minutes and refine of 10 finalists about 15 minutes; at the default
+budget of 4,000 the whole run is estimated at about 70 minutes (not yet timed end to end). The
+table offers the budget that fits about 45 minutes; `--budget` sets any other. `search`,
+`refine` and `verify` run in the background. Starting `validate`, `controls` and `derive` takes
+about 2 s.
 
 ## Errors
 Every failure prints JSON with `message` (one plain line) and `fix` (one thing to try). Exit

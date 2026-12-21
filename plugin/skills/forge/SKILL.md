@@ -51,12 +51,13 @@ Use when the plugin behaves like an old version (a stale copy is cached by versi
    volume) and writes `D/refined.json` and `D/refined.md`; `verify` then judges the refined
    designs. Without `refined.json`, `verify` works as before. After a new `search`, run
    `refine` again: `verify` stops on a `refined.json` made from older finalists.
-5. Read `D/verified.json`: top 3 = the first 3 of `preferred` (finalists that pass every check
-   first, then the accepted ones, best first; `fallback` is true when none was accepted).
-   For each id F: `PY -m aeroforge build D --finalist F`, then `PY -m aeroforge render D
-   --finalist F`. If a build exits 1, replace F with the next id in `order`.
-6. Agent `aero-forge:visual-critic` with: the design dir D, the 3 ids (only those with no failed
-   check in the verify JSON when at least one has none), their views
+5. Read `D/verified.json`: the finalists to show = `critic_ids` (up to 3: only REPAIRED
+   finalists when any exist, else the first of `preferred`; `fallback` is true when none was
+   accepted). For each id F: `PY -m aeroforge tunnel D --finalist F` (virtual wind tunnel, about
+   30 s; a failure here is a warning, not a stop), then `PY -m aeroforge build D --finalist F`,
+   then `PY -m aeroforge render D --finalist F`. If a build exits 1, replace F with the next id in
+   `preferred` that is not already shown, keeping to REPAIRED ids while any are left.
+6. Agent `aero-forge:visual-critic` with: the design dir D, the ids of step 5, their views
    `D/finalists/<F>/views/iso.png`, the user's mission sentence, the alienness dial and the
    brief's `critic_strangeness_weight` when it sets one. It writes `D/critique.json` (`pick`,
    per-finalist scores incl. `fit` with named reasons, `least_torpedo`). Then
@@ -64,7 +65,8 @@ Use when the plugin behaves like an old version (a stale copy is cached by versi
    run the critic **once more**, telling it the error text; if the second file fails too, stop
    and show the error (never go on with an unchecked critique).
 7. `PY -m aeroforge build D --full` (adopts the pick), `PY -m aeroforge render D`,
-   `PY -m aeroforge report D`. A build exit 1 lists missing or uncontained internals: report it.
+   `PY -m aeroforge report D`. report.md has Refine, Wind tunnel and Timings sections, and
+   viewer.html a Wind tunnel tab when the pick was tunnelled in step 5. A build exit 1 lists missing or uncontained internals: report it.
 8. Reply: the absolute path of `D/viewer.html`, then a 5-line summary from the JSON you have:
    (1) picked finalist + the critic's reason; (2) MTOW and battery (derive JSON);
    (3) failed checks of the pick (verify JSON `failed`, "all PASS" if none) and, when the pick
@@ -76,6 +78,8 @@ Use when the plugin behaves like an old version (a stale copy is cached by versi
    body), the `alienness` used, and the funnel's top filter (finalists.json `funnel`: the filter
    that removed most, with its count), plus the path to `D/panels/panels.svg` when it exists.
    Then one line: the search `seed` and `randomness` (search JSON), so the run can be replayed.
+   Then one line: the total run time and the slowest stage (report.md "Timings"; every engine
+   command records its wall time in `D/timings.json`), against the estimate shown before go.
 
 ## dry
 controls-guide.md part C. Write the brief and run `plan` (it decodes 20 genomes). No question, no
