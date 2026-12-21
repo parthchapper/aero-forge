@@ -6,8 +6,9 @@ import numpy as np
 
 from aeroforge.constants import number, numbers
 from aeroforge.lazy import LazyModule
-from aeroforge.tier2 import panel_counts
-from aeroforge.tunnel_model import Field, Panels, PanelSurface
+from aeroforge.tier2 import new_vlm, panel_counts
+from aeroforge.tunnel_model import AlphaFrame, Field, Panels, PanelSurface
+from aeroforge.tunnel_solver import Tunnel
 
 asb = LazyModule("aerosandbox")  # imported on first use (about 3 s)
 
@@ -48,6 +49,28 @@ def panels(vlm: asb.VortexLatticeMethod, q_pa: float, alpha_deg: float) -> Panel
         area_m2=_rounded(vlm.areas),
         delta_cp=_rounded(normal_n / (q_pa * vlm.areas)),
     )
+
+
+def alpha_frames(
+    t: Tunnel, alphas_deg: np.ndarray, corners_m: np.ndarray, c_ref_m: float
+) -> tuple[AlphaFrame, ...]:
+    """The panel loads and velocity field at every alpha of the sweep (one VLM solve each, on the
+    grid of the design point's field)."""
+    frames = []
+    for a in alphas_deg:
+        vlm = new_vlm(t.ap, t.op(float(a)), t.ref_m)
+        vlm.run()
+        pn = panels(vlm, t.q_pa, float(a))
+        f = velocity_field(vlm, corners_m, c_ref_m, float(a))
+        frames.append(
+            AlphaFrame(
+                alpha_deg=float(a),
+                freestream_ms=f.freestream_ms,
+                delta_cp=pn.delta_cp,
+                velocity_ms=f.velocity_ms,
+            )
+        )
+    return tuple(frames)
 
 
 def _grid(corners: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

@@ -106,6 +106,16 @@ class Field(Frozen):
     velocity_ms: tuple[tuple[tuple[Vec3, ...], ...], ...]
 
 
+class AlphaFrame(Frozen):
+    """The flow at one alpha of the sweep (P6): delta_cp per panel (the panel list of `panels`) and
+    the velocity [m/s] on the grid of `field`, for the viewer's alpha slider."""
+
+    alpha_deg: float
+    freestream_ms: Vec3
+    delta_cp: tuple[float, ...]
+    velocity_ms: tuple[tuple[tuple[Vec3, ...], ...], ...]
+
+
 class GapRow(Frozen):
     """One compared quantity: the tunnel against the engine's tier 1 and tier 2. A gap over the
     flag limit carries a reason (or says `no reason found`)."""
@@ -142,3 +152,4 @@ class TunnelResult(Frozen):
     panels: Panels
     field: Field
     comparison: tuple[GapRow, ...]
+    frames: tuple[AlphaFrame, ...] = ()  # one per sweep alpha (P6); empty in a P4 file

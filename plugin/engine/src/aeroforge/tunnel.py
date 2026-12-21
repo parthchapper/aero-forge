@@ -26,7 +26,7 @@ from aeroforge.tunnel_compare import (
     engine_numbers,
     tunnel_numbers,
 )
-from aeroforge.tunnel_field import panels, velocity_field
+from aeroforge.tunnel_field import alpha_frames, panels, velocity_field
 from aeroforge.tunnel_model import (
     BodyEntry,
     Derived,
@@ -170,6 +170,7 @@ def analyse(
     field = velocity_field(
         full.vlm, np.array(pn.corners_m), aero2.flight.c_ref_m, full.point.alpha_deg
     )
+    frames = alpha_frames(full.tunnel, sweep_alphas(), np.array(pn.corners_m), aero2.flight.c_ref_m)
     return TunnelResult(
         design=design,
         finalist=finalist,
@@ -186,4 +187,5 @@ def analyse(
         panels=pn,
         field=field,
         comparison=table,
+        frames=frames,
     )
