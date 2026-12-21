@@ -7,7 +7,23 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
-### P6: Wind tunnel visual (built on p6-wip, 2026-12-21; awaiting the user gate)
+### P6: Wind tunnel visual (p6-wip, 2026-12-21; merged unattended, visual gate pending)
+
+**Unattended run.** P6 has no Decision. The user asked for unattended P6-P12 with visual gates
+reviewed later (`Fix/gates_pending.md`). This session resumed from the crash of the one that
+built the tab (its CHANGELOG edit committed as "WIP recovered"), worked in a cloud copy of the
+repo (Linux, 2 cores, not the measured machine) and pushed from there.
+
+- **Self-audit fixes:** the page's decimals, the seeds across the plane's height (was a literal
+  5) and the 15 MB page limit moved to `constants.yaml` (`viewer_tunnel_decimals`,
+  `viewer_tunnel_seeds_z`, `viewer_page_max_mb`, all assumed); `report_cmd` split under 50 lines
+  (`_write_viewer`). Files <= 400 lines, functions <= 50 lines, no test loosened (the carry-over
+  tightened one).
+- **Tests (Linux, 2 cores):** standard tier 851 passed, 2 skipped, 0 failed (38.5 min, on the
+  commit before the audit); slow: `test_p6_tunnel_frames` 4 passed, `test_p4_tunnel_cli` 1
+  passed (three finalists under the runtime target with the frames), `test_p3_refine_engine` and
+  `test_p3b_refine_cruise` (carry-over) in testUpdate.md.
+- **Deviation kept:** three.js still loads from cdn.jsdelivr.net (not offline, see below).
 
 - **Tunnel file gains `frames`** (optional, so P4 files still validate): per sweep alpha, delta_cp
   per panel and the velocity on the same grid as `field`, one VLM solve each (about 10 more solves,
