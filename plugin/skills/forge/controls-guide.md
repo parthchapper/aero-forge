@@ -8,7 +8,7 @@ PY and the engine-call rules are in SKILL.md. Read this file once per run.
    - **At most 15** controls in total (each line of `controls:` plus each optional brief field you set), unless the user named more themselves. If more match, keep the lowest ranks (biggest effect) and say what you dropped.
    - **Ranges by default** (`[lo, hi]` inside the control's range); an exact value only when the user stated a number.
    - **Tag every line** `# from: "<the user's words>"`.
-   - **Brief fields** (`alienness`, `randomness`, `seed`, `launch`, `recovery`, `dash_speed_ms`, `stall_max_ms`, `cruise_speed_tolerance`, `n_limit`, `gust_ms`, `altitude_m`, `mass_max_kg`, `efficiency_floor`) go at the top level of the brief. Every other control goes under `controls:`.
+   - **Brief fields** (`alienness`, `randomness`, `seed`, `launch`, `recovery`, `dash_speed_ms`, `stall_max_ms`, `cruise_speed_tolerance`, `n_limit`, `gust_ms`, `altitude_m`, `mass_max_kg`, `efficiency_floor`, `build_method`, `printer`, `hybrid_wings`, `print_materials`) go at the top level of the brief. Every other control goes under `controls:`.
    - Quote `"on"` / `"off"` values. Never invent a `seed`.
 3. **Alienness.** "alien", "weird", "never seen", "unlike anything" with no number: ask once for `alienness` (0.5 bold, 0.8 strange, 1.0 alien). With a number or a clear degree ("strangest thing that flies" = 1.0), set it without asking. Limit to tell the user if they want the opposite: the dial pulls float genes only, so `alienness: 0` is *less far from* a conventional aircraft, not a conventional one. For that, set `layout: conventional` and `body_style: smooth`.
 4. Need a control that is not in the cue table? `PY -m aeroforge controls --group <mission|search|body|wing|layout|pods>` lists the group with `meaning`, `effect` and `cues`; `PY -m aeroforge controls` lists all.
@@ -26,7 +26,7 @@ PY and the engine-call rules are in SKILL.md. Read this file once per run.
 ## C. Modes
 - `new`: A, B, then the run in SKILL.md.
 - `dry`: A, B with no question, then `PY -m aeroforge plan D/brief.yaml` (decodes 20 genomes inside the controls' bounds, no search). Reply with the table, the feasibility verdict, and `dry_run` (decoded of genomes, body styles, top notes). Stop.
-- `controls [group]`: `PY -m aeroforge controls [--group G]`. Print rank order (rank = how much the control changes the drone): **rank | control | range | default | wired in | meaning**. `wired_in` is the step that made it work ("0.3" = it existed before the 1.0 upgrade); "not yet (U7)" means the control is accepted but has no effect. Add the alienness limit from A3. Default controls to show: the group if one is given, else all 101 (say how many).
+- `controls [group]`: `PY -m aeroforge controls [--group G]`. Print rank order (rank = how much the control changes the drone): **rank | control | range | default | wired in | meaning**. `wired_in` is the step that made it work ("0.3" = it existed before the 1.0 upgrade); "not yet (U7)" means the control is accepted but has no effect. Add the alienness limit from A3. Default controls to show: the group if one is given, else all 105 (say how many).
 
 ## Cue table (mission words to controls; ranks in the engine table)
 | words | controls |
@@ -45,6 +45,7 @@ PY and the engine-call rules are in SKILL.md. Read this file once per run.
 | flat, wide, lifting body | `body_width_ratio: [1.5, 2]`, `roof_pitch_deg: [10, 25]` |
 | no tail, tailless | `layout: flying_wing`, `fin_policy: none` |
 | no body, all wing | `body_on: "off"`, `box_layout: wing_root` |
+| 3D print, printed, printable | `build_method: print` (`hybrid` for printed fuselage and joints with foam wings); `printer` if they name one |
 | many wings, stacked wings | `surfaces_allowed: [3, 4]` |
 
 ## Worked examples

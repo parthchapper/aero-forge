@@ -11,6 +11,7 @@ from aeroforge.mass import (
 )
 from aeroforge.missing_mass import GEAR, GLUE, LINKAGES, WIRING, flown_items
 from aeroforge.models import Design, Requirements
+from aeroforge.print_mass import PRINTED_PARTS, printed_parts, skin_basis
 
 KINDS = (
     "skins",
@@ -56,6 +57,9 @@ def part_masses_kg(d: Design, req: Requirements, payload_mass_kg: float) -> dict
             continue  # split into motors and ESC below, from the same sizing
         elif it.name in (BATTERY, PAYLOAD, "avionics", GLUE, WIRING, LINKAGES, GEAR):
             kind = it.name
+        elif req.build is not None and it.name in printed_parts(d):
+            kind = PRINTED_PARTS
+            out.setdefault(kind, 0.0)
         else:
             raise ValueError(f"mass item {it.name!r} has no part kind in the breakdown")
         out[kind] += it.mass_kg
@@ -70,7 +74,9 @@ def mass_breakdown_rows(d: Design, req: Requirements, payload_mass_kg: float) ->
     own = total_mass_kg(flown_items(d, req, payload_mass_kg))
     tubes = ", ".join(f"{s.name} {s.spar.od_m * 1000:.0f} mm" for s in d.surfaces)
     what = {
-        "skins": f"{sheet_material()}, {sheet_areal_density_kg_m2():g} kg/m2 x wetted area",
+        "skins": skin_basis(req.build)
+        or f"{sheet_material()}, {sheet_areal_density_kg_m2():g} kg/m2 x wetted area",
+        PRINTED_PARTS: "root joints, motor and servo mounts, bumpers (P8, assumed volumes)",
         "spars": f"carbon tube: {tubes}",
         GLUE: "assumed share of skin and spar mass",
         WIRING: "assumed share of electrical mass",

@@ -36,6 +36,7 @@ from aeroforge.physics_cli import (
     load_design,
     write_design,
 )
+from aeroforge.print_report import build_section
 from aeroforge.reference import reference_genome, reference_names
 from aeroforge.refine_report import note_repaired, refine_note, refine_section
 from aeroforge.refined import finalist_inputs, read_refined
@@ -362,6 +363,7 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
         repaired,
     )
     text += refine_section(gen.get("refine"))
+    text += build_section(b, req, design)
     text += tunnel_section(_tunnel_of(folder, name), name) + timings_section(folder)
     (folder / REPORT_FILE).write_text(text, encoding="utf-8", newline="\n")
     banner = looks_only_banner(report, repaired)

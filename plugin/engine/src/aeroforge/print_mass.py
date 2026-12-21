@@ -23,6 +23,8 @@ from aeroforge.models import Body, Build, Design, Polyhedron, Requirements, Surf
 from aeroforge.print_build import assignment, is_printed, materials, printers
 from aeroforge.shapes import body_rings, body_stations
 
+PRINTED_PARTS = "printed parts"
+
 
 def polyhedron_volume_m3(poly: Polyhedron) -> float:
     """Enclosed volume of a closed polyhedron with outward faces (divergence theorem)."""
@@ -172,3 +174,21 @@ def printed_names(d: Design, items: tuple[MassItem, ...], req: Requirements) -> 
     mats = assignment(req.build)
     found = ((i.name, material_of(i.name, d, mats)) for i in items)
     return frozenset(name for name, mat in found if mat != "-" and is_printed(mat))
+
+
+def printed_parts(d: Design) -> frozenset[str]:
+    """Names of the lines `added_parts` can add for d."""
+    names = {f"{s.name}_root" for s in d.surfaces} | {f"{s.name}_servo_mount" for s in d.surfaces}
+    return frozenset(names | {f"{p.name}_mount" for p in d.propulsors} | {"bumper"})
+
+
+def skin_basis(build: Build | None) -> str | None:
+    """The report's basis text for skins of a printed or hybrid build (None for foam)."""
+    if build is None:
+        return None
+    mats, wall = assignment(build), float(printers()[build.printer]["wall_m"])
+    names = sorted({materials()[mats[k]]["name"] for k in ("skin_wing", "skin_body")})
+    return (
+        f"{' / '.join(names)}: printed shells of a {wall * 1000:.1f} mm wall plus "
+        f"{number('print_infill_frac'):.0%} internal structure (foam parts as sheets)"
+    )

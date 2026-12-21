@@ -98,7 +98,7 @@ def test_tags_are_read_from_comments() -> None:
 def test_the_listing_has_every_control_with_range_default_and_wiring() -> None:
     out = controls_cmd(None, None, None)
     rows = out["controls"]
-    assert out["count"] == len(table()) == 101
+    assert out["count"] == len(table()) == 105
     assert [r["rank"] for r in rows] == sorted(r["rank"] for r in rows)
     assert all(r["range"] and r["default"] and r["wired_in"] for r in rows)
 

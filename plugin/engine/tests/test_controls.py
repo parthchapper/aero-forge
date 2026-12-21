@@ -39,9 +39,9 @@ def _example(c: Control) -> object:
     return [1.0, 0.5, 0.4]
 
 
-def test_the_table_has_101_ranked_rows_in_order() -> None:
+def test_the_table_has_105_ranked_rows_in_order() -> None:
     rows = list(table().values())
-    assert [r.rank for r in rows] == list(range(1, 102))
+    assert [r.rank for r in rows] == list(range(1, 106))  # 101 + the four P8 build controls
 
 
 def test_every_live_gene_control_names_a_gene_and_stays_inside_its_range() -> None:
