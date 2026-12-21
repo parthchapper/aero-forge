@@ -113,12 +113,16 @@ def _scale_axis(name: str, kind: str, lo: float, hi: float, prefer: int = 1) -> 
     return Axis(name, kind, lo, hi, 1.0, prefer=prefer)
 
 
-def _cruise_axis(req: Requirements, tol: float) -> Axis | None:
-    """Cruise speed as a factor of the brief's value within its cruise_speed_tolerance, never under
-    the launch or loiter speed."""
+def _cruise_axis(req: Requirements, tol: float, base_ms: float | None = None) -> Axis | None:
+    """Cruise speed as a factor of the current speed, in the window the brief's cruise speed
+    (`base_ms`, default the current speed) allows within its cruise_speed_tolerance, never under
+    the launch or loiter speed. Anchored on the brief, so refining a refined finalist sees the
+    same window (a second run finds nothing more to move)."""
     speed = next(p.speed_ms for p in req.points if p.id == CRUISE_POINTS[0])
     floor = max(p.speed_ms for p in req.points if p.id in LOW_SPEED_POINTS)
-    lo, hi = max(1.0 - tol, floor / speed), 1.0 + tol
+    base = base_ms or speed
+    lo, hi = max(1.0 - tol, floor / base) * base / speed, (1.0 + tol) * base / speed
+    lo = min(lo, 1.0)  # a start outside the window still starts in it
     return _scale_axis("cruise_speed_ms", CRUISE, lo, hi, -1) if lo < hi else None
 
 
@@ -127,6 +131,7 @@ def tier1_axes(
     req: Requirements,
     bounds: Bounds | None,
     speed_tol: float = Brief.model_fields["cruise_speed_tolerance"].default,
+    base_speed_ms: float | None = None,
 ) -> tuple[Axis, ...]:
     """Axes that keep the look, in the order a search tries them: battery and cruise speed (they
     leave the airframe alone), area, span (continuous), then the box layout (a choice, a last
@@ -137,7 +142,8 @@ def tier1_axes(
     area, span = (
         _gene_axis(g, genome, bounds, p) for g, p in zip(TIER1_GENES, (-1, 1), strict=True)
     )
-    found = [_scale_axis("battery_wh", BATTERY, lo, hi), _cruise_axis(req, speed_tol), area, span]
+    speed = _cruise_axis(req, speed_tol, base_speed_ms)
+    found = [_scale_axis("battery_wh", BATTERY, lo, hi), speed, area, span]
     found.append(box_axis(genome, bounds))
     return tuple(a for a in found if a is not None)
 

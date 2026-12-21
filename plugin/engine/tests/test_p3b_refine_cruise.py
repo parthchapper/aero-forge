@@ -54,6 +54,15 @@ def test_it_shrinks_and_slows_toward_the_target_without_breaking_a_check(
     assert 0 < used <= number("refine_cruise_decodes")
 
 
+def test_a_second_search_from_the_result_spends_nothing(sample_brief: Brief) -> None:
+    brief = sample_brief.model_copy(update={"stall_max_ms": 10.0, "launch": "hand"})
+    measure = _measure(10.0)
+    x, a, c, used = _search(brief, measure)
+    assert used > 0
+    again = cruise_search(AXES, x, a, c, measure, brief, REQ, lambda p: SCALE + p[1])
+    assert again[0] == x and again[3] == 0
+
+
 def test_a_move_that_fails_a_check_is_never_kept(sample_brief: Brief) -> None:
     def measure(x: tuple[float, ...]) -> tuple[Assessment, Cruise]:
         margin = 0.0 if x == (1.0, 0.0) else -1.0

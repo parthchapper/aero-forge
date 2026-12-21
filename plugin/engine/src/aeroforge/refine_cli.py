@@ -171,7 +171,13 @@ def refine_finalist(
 ) -> dict[str, object]:
     """Refine one finalist (a worker task): the refined.json row, without its id."""
     bounds = bounds if bounds is not None else bounds_of(brief)
-    axes = tier1_axes(genome, req, bounds, speed_tol=brief.cruise_speed_tolerance)
+    axes = tier1_axes(
+        genome,
+        req,
+        bounds,
+        speed_tol=brief.cruise_speed_tolerance,
+        base_speed_ms=brief.cruise_speed_ms,
+    )
     pinned = _pinned(axes, (*TIER1_GENES, "battery_wh", "cruise_speed_ms", "box_layout"))
     x0 = start_point(axes)
     cand, design = verify_candidate(genome, brief, req, BASIS_OWN, number("refine_eval_timeout_s"))

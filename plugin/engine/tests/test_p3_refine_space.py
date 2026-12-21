@@ -22,6 +22,7 @@ from aeroforge.refine_space import (
     TWIST_GENES,
     WEIGHTS,
     Axis,
+    _cruise_points,
     build_point,
     distance,
     shape_axes,
@@ -231,6 +232,18 @@ def test_cruise_window_stays_in_the_range_and_over_the_launch_and_loiter_speeds(
     )
     tight = _by_name(tier1_axes(genomes[0], slow, bounds))["cruise_speed_ms"]
     assert tight.lo * 18.0 == pytest.approx(17.9)  # the loiter speed is the floor
+
+
+def test_cruise_window_of_a_slowed_finalist_is_the_briefs_window(
+    genomes: list[np.ndarray], req: Requirements, bounds: Bounds | None
+) -> None:
+    """Anchored on the brief's speed: a refined (slowed) finalist has the same absolute window."""
+    base = next(p.speed_ms for p in req.points if p.id == "P3")
+    slowed = _cruise_points(req, 0.9)
+    plain = _by_name(tier1_axes(genomes[0], req, bounds))["cruise_speed_ms"]
+    again = _by_name(tier1_axes(genomes[0], slowed, bounds, base_speed_ms=base))["cruise_speed_ms"]
+    assert again.hi * 0.9 * base == pytest.approx(plain.hi * base)
+    assert again.lo * 0.9 * base == pytest.approx(plain.lo * base)
 
 
 def test_a_gene_a_control_pins_gets_no_axis(genomes: list[np.ndarray], req: Requirements) -> None:

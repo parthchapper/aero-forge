@@ -80,11 +80,11 @@ def test_a_repair_keeps_the_look_genes(refined_dir: tuple[Path, str]) -> None:
             assert new[i] == old[i], name
 
 
-def test_a_refined_finalist_assessed_again_is_already_passing_and_only_shrinks_further(
+def test_a_refined_finalist_assessed_again_is_already_passing_and_unchanged(
     refined_dir: tuple[Path, str],
 ) -> None:
-    """P3b: a passing finalist spends no repair evaluation and keeps its genome, except that the
-    wing shrink (cruise speed, wing area) may go on toward its target."""
+    """Refine is idempotent: the wing shrink runs to convergence in the first pass, so a second
+    run changes no gene and spends no evaluation."""
     folder, _ = refined_dir
     brief, base_req = load_folder(folder)
     entry = json.loads((folder / "finalists.json").read_text("utf-8"))["finalists"][0]
@@ -92,9 +92,5 @@ def test_a_refined_finalist_assessed_again_is_already_passing_and_only_shrinks_f
     assert isinstance(req, Requirements) and req != base_req  # the refined requirements carry on
     again = refine_finalist(np.array(genome), brief, req)
     assert again["status"] == ALREADY_PASSES and again["decodes"] == 0
-    assert {c["what"] for c in again["changes"]} <= {"cruise_speed_ms", "wing_area_scale"}
-    area = [g.name for g in gene_table()].index("wing_area_scale")
-    same = [i for i in range(len(genome)) if i != area]
-    assert [again["genome"][i] for i in same] == [genome[i] for i in same]
-    cruise = again["cruise"]
-    assert cruise["after"]["share"] >= cruise["before"]["share"]
+    assert again["changes"] == [] and list(again["genome"]) == list(genome)
+    assert again["cruise"]["decodes"] == 0

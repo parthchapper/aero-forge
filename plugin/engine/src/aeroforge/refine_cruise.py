@@ -105,6 +105,9 @@ def _move(
     area = min(max(now.area_m2 / need, floor), now.area_m2) if shrink else now.area_m2
     left = need * area / now.area_m2
     out = list(x)
+    smallest = number("refine_cruise_min_move")
+    if (now.area_m2 - area) / now.area_m2 < smallest and left < 1.0 + smallest:
+        return x  # converged: nothing worth moving
     for k, axis in enumerate(axes):
         if axis.name == AREA_AXIS and area < now.area_m2:
             new = now.area_m2 - share * (now.area_m2 - area)
@@ -143,7 +146,8 @@ def cruise_search(
     scale_of: Callable[[Point], float],
 ) -> tuple[Point, Assessment, Cruise, int]:
     """Climb the ladder from x0 (passing, with cruise numbers c0) until the target share is met,
-    nothing on the ladder gains, or refine_cruise_decodes are spent. Returns the best point, its
+    nothing on the ladder gains (it runs to convergence, so refining a refined finalist moves
+    nothing), or the refine_cruise_decodes safety cap is spent. Returns the best point, its
     assessment and numbers, and the evaluations used."""
     target, budget = number("refine_cruise_cl_share"), int(number("refine_cruise_decodes"))
     x, a, c, used, tried = x0, a0, c0, 0, {x0}

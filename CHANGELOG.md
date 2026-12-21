@@ -7,6 +7,17 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
+### P3b carry-over: refine is idempotent (p6-wip, 2026-12-21)
+
+- The wing shrink now runs to convergence in one pass (ends when the target share is met or every
+  move is under `refine_cruise_min_move` = 1 %, assumed). `refine_cruise_decodes` (10 -> 40) is a
+  safety cap only. Refine times may grow slightly where the shrink used to stop at 10 evaluations.
+- The cruise-speed window is anchored on the brief's cruise speed, not the finalist's current
+  speed. Before, a second refine got a fresh +-20 % window around the already-slowed speed and
+  moved again. A first run is unchanged (its speed is the brief's).
+- Restored the strict test: refining a refined finalist changes no gene and spends 0 evaluations
+  (real engine, f00 and f04).
+
 ### P3b: refine repeatable under load, wing shrink (built on p3b-wip, 2026-12-20)
 
 - **Load dependence.** The per-candidate limit was already process CPU time. What made repairs
