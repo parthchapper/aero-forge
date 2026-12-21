@@ -7,6 +7,66 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
+### P6 scope change: live LBM flow view replaces the streamlines (user request after gate 6 failed; p6-lbm, 2026-12-22; awaiting the user gate)
+
+Branched `p6-lbm` from `p6-wip` (not main: the Wind tunnel tab exists only there). Nothing merged or pushed.
+
+- **What.** The Wind tunnel tab now runs a 3D lattice Boltzmann simulation on the user's GPU
+  (WebGPU), in the page: D3Q19, BGK with Smagorinsky subgrid viscosity, two-buffer pull streaming,
+  float32, WGSL compute shaders (`lbm_wgsl.py`; the lattice is one table, `lbm_lattice.py`, that
+  feeds WGSL, the JS CPU reference and the tests). No new Python dependencies.
+- **Flow.** Fixed airplane; the inlet (x = 0 layer, equilibrium) carries the slider's alpha as a
+  rotated velocity (lattice speed 0.06, Mach about 0.1); changing alpha keeps the flow and restarts
+  the settling count. Every other face is open (zero gradient) with an 8-cell sponge relaxing
+  toward the freestream; halfway bounce-back on the airplane.
+- **Box.** 1 chord ahead, 2 spans behind, 0.6 span to the sides and above/below; one uniform grid of
+  about 1.5 M cells (`viewer_lbm_cells`), coarsened to the adapter's storage-buffer limit
+  (`adapter.limits`). f00: 165 x 118 x 78 cells of 21.2 mm, chord 7.3 cells.
+- **Solid.** Voxelised in JS from the GLB already in the page (`lbm_js_voxel.py`): ray parity per
+  mesh, plus every cell within 0.5 cell of a triangle so sheets thinner than a cell still block the
+  flow (f00: 1,845 solid cells, 126 ms). GLB and VLM panels share one frame (checked).
+- **Display.** Pressure coefficient (rho - 1) / (1.5 u^2) ray-marched as a translucent heat-scale
+  volume (cold = low, hot = high) into a transparent canvas over the three.js view (camera matrices
+  shared, mouse passes through); legend "pressure (shown as a heat scale)"; optional vorticity
+  isosurface and 400 tracers advected through the LBM velocity; Run / Pause / Reset, steps/s,
+  "settling" note until the flow has passed the airplane (plus a span of wake) twice; visible note
+  "LBM flow view is qualitative: lattice Reynolds number far below the real ~3e5; forces come from
+  the VLM tunnel." VLM numbers, delta-Cp panels, alpha slider and CL/CD/Cm plots are unchanged.
+- **Fallback.** No `navigator.gpu`, no adapter, a shader error or a lost device: a message in the
+  panel and the old streamline view stays (its data is still in the page). The Model tab is never
+  touched. The page without a tunnel file is still byte-identical (snapshot test).
+- **Measured here** (Intel Xe-LPG, headless Chrome): solver 124 steps/s alone, about 95 with the
+  display (about 190 M cell updates/s); settled after about 4,000 steps (40 s). At alpha 5.1 deg:
+  Cp +1.0 one cell ahead of the nose, mean Cp -0.19 above the wing panels and -0.09 below; at 14 deg
+  -0.25 above and +0.01 below; at -4 deg the sign reverses (-0.10 above, -0.19 below). No NaN; rho
+  stays within 0.995..1.008. Lift is weaker than the VLM's (the wing is one cell thick, 7 cells
+  of chord): qualitative only, as the note says.
+- **Display tuning is assumed** (`viewer_lbm_*` in constants.yaml, all marked assumed): heat scale
+  +-0.5 Cp, 25 % of it left clear, opacity 0.25, vorticity level 3. Expect to retune at the gate.
+- **Verification (2026-12-22).** Standard tier, run as three parallel chunks (4 processes loaded
+  the machine; the whole took 45-57 min each): 192 + 346 + 334 passed, 3 skipped, and
+  `test_candidate_timeout.py` failed in chunk 1 (`test_a_cpu_hungry_task_over_the_cpu_limit_is_dropped_before_the_wall_limit`,
+  1.3 s over a 1.2 s allowance). Rerun alone on an idle machine, that file fails
+  `test_a_candidate_is_not_dropped_because_the_machine_is_busy` (and, on the previous commit
+  5533a76 from a clean copy, also `test_a_timed_out_busy_thread_is_stopped_and_stops_burning_cpu`),
+  so it is not caused by the LBM work; these CPU-time/wall-clock tests passed in the 27-min
+  standard run of 2026-12-21. Not investigated further; flagged for the user. Smoke tier: 223 passed,
+  1 skipped. Slow files, all passed: p4_tunnel 31, p4_tunnel_cli 10, gate_u8 10, deliver 20,
+  p6_tunnel_frames 4 (page of the pick under 15 MB with the LBM code in), p6_lbm_numeric 6 (incl.
+  the GPU shader check). Ruff check clean; `ruff format --check` flags only `tier2.py`, as before.
+- **Browser check done by me** (headless Chrome over the DevTools protocol, Intel GPU): the tab
+  starts, runs, settles, responds to the slider, Reset-free alpha change, toggles; no console errors;
+  fallback checked by removing `navigator.gpu` (message shown, streamlines drawn, Model tab fine).
+  Still the user's gate: judge the picture by eye on the real GPU and retune the display constants.
+- **TODO (later phase, not now):** a 2:1 nested grid, finer near the drone (noted in `lbm_wgsl.py`).
+- **Tests.** `test_p6_lbm.py` (smoke: lattice, page parts, fallback, payload, constants assumed,
+  size limit, Python files <= 400 lines and functions <= 50); `test_p6_lbm_numeric.py`: in Node,
+  mass kept to 1e-4 in a closed box with a cylinder (measured 6e-9), wake behind it (stagnation
+  ahead, suction and reversed flow behind, two-sided), voxeliser (sphere volume within 4 %,
+  overlapping parts do not cancel, sub-cell sheet blocks), box sizing, page script parses; and,
+  with a browser and a GPU (slow), the three shaders compile and 60 GPU steps match the CPU
+  reference (max difference 4.5e-7).
+
 ### P6: Wind tunnel visual (built on p6-wip, 2026-12-21; awaiting the user gate)
 
 - **Tunnel file gains `frames`** (optional, so P4 files still validate): per sweep alpha, delta_cp
