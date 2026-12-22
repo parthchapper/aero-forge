@@ -68,7 +68,8 @@ function lbmMlGpu(dev, B, cfg, code) {
     const kc = kf + 1, n = lv[kf].n - lv[kf].nInt;
     disp(pass, "fill_ring", n, bg("fill_ring", kf + ":" + gl[kf].par + ":" + gl[kc].par + ":" + s, [
       ent(0, bf(gl[kf].ub[s])), ent(1, bf(gl[kc].ub[1])), ent(4, bf(fout(kf))),
-      ent(6, bf(gl[kf].coord)), ent(7, bf(fin(kc))), ent(8, bf(fout(kc))), ent(9, bf(gl[kc].map))]));
+      ent(6, bf(gl[kf].coord)), ent(7, bf(fin(kc))), ent(8, bf(fout(kc))),
+      ent(9, bf(gl[kc].map))]));
   };
   const restrict = (pass, kf) => {
     const kc = kf + 1;
@@ -96,7 +97,8 @@ function lbmMlGpu(dev, B, cfg, code) {
   };
   init();
   const tex = k => dev.createTexture({size: lv[k].dims, dimension: "3d", format: "rgba16float",
-    usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING});
+    usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING
+      | GPUTextureUsage.COPY_SRC});
   for (let k = 1; k < L; k++) gl[k].tex = [tex(k), tex(k)];
   return {
     L, gl, info: {bytes: need, cells: B.cellsPerLevel},
@@ -131,9 +133,31 @@ function lbmMlGpu(dev, B, cfg, code) {
       dev.queue.submit([enc.finish()]); await rd.mapAsync(GPUMapMode.READ);
       const out = new Float32Array(rd.getMappedRange().slice(0)); rd.destroy(); return out;
     },
-    destroy() { for (const g of gl) { for (const b of [...g.f, g.map, g.coord, g.rest, g.mac])
-      b.destroy(); } },
+    destroy() {
+      for (const g of gl) {
+        for (const b of [...g.f, g.map, g.coord, g.rest, g.mac]) b.destroy();
+        if (g.tex) for (const t of g.tex) t.destroy();
+      }
+    },
   };
+}
+
+function lbmForce(B, pops) {  // momentum exchange on the solid links of the finest level
+  const l = B.levels[0], n = l.n, F = [0, 0, 0];
+  for (let c = 0; c < l.nInt; c++) {
+    if (l.coord[c] >>> 31) continue;
+    const x = l.coord[c] & 1023, y = (l.coord[c] >> 10) & 1023, z = (l.coord[c] >> 20) & 1023;
+    for (let i = 1; i < LBM_Q; i++) {
+      const e = LBM_E[i], bx = x - e[0], by = y - e[1], bz = z - e[2];
+      if (bx < 0 || by < 0 || bz < 0 || bx >= l.dims[0] || by >= l.dims[1] || bz >= l.dims[2])
+        continue;
+      const m = l.map[(bz * l.dims[1] + by) * l.dims[0] + bx];
+      if (m === LBM_NONE || !(m >>> 31)) continue;
+      const o = LBM_OPP[i], f = pops[o * n + c];
+      for (let a = 0; a < 3; a++) F[a] += 2 * f * LBM_E[o][a];
+    }
+  }
+  return F;
 }
 """
 

@@ -70,6 +70,7 @@ def tunnel_payload(res: dict) -> dict[str, object]:
         "core_m": field["core_radius_m"],
         "freestream_ms": field["freestream_ms"],
         "c_ref_m": flow["c_ref_m"],
+        "s_ref_m2": flow.get("s_ref_m2", 0.0),
         "speed_ms": flow["speed_ms"],
         "sweep": [
             {k: r[k] for k in ("alpha_deg", "cl", "cd", "cd_induced", "cm", "l_over_d")}

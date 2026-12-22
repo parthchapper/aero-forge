@@ -131,10 +131,12 @@ function lbmRestList(coarse, q, e) {
 
 BUILD_JS = r"""
 // spec: {nc: coarsest box cells [3], L: levels, zone: {lo, dims, mask} on the finest grid (even
-// lo and dims), solid: Uint8Array over the zone box, nt: transition cells, margin: coarsest cells
-// kept free of refinement at the box walls}
+// lo and dims), solid: Uint8Array over the zone box, nt: transition cells, marginLo / marginHi:
+// per-axis coarsest cells kept free of refinement at the box walls (margin: the same on all)}
 function lbmBuild(spec) {
-  const L = spec.L, nc = spec.nc, nt = spec.nt, mg = spec.margin;
+  const L = spec.L, nc = spec.nc, nt = spec.nt;
+  const mLo = spec.marginLo || [0, 1, 2].map(() => spec.margin);
+  const mHi = spec.marginHi || [0, 1, 2].map(() => spec.margin);
   const regions = [], qs = [], es = [];
   let R = spec.zone;
   for (let k = 0; k < L - 1; k++) {
@@ -144,7 +146,7 @@ function lbmBuild(spec) {
     if (k + 1 === L - 1) {
       R = {lo: [0, 0, 0], dims: nc.slice(), mask: new Uint8Array(nc[0] * nc[1] * nc[2]).fill(1)};
     } else {
-      R = lbmGrow(q, nt, lim.map(() => mg * sc), lim.map(v => v - mg * sc));
+      R = lbmGrow(q, nt, mLo.map(v => v * sc), lim.map((v, a) => v - mHi[a] * sc));
     }
   }
   regions.push(R);

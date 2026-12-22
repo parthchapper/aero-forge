@@ -368,7 +368,6 @@ viewer_tunnel_seeds_y: {value: 15, unit: count, source: "assumed (P6): streamlin
 viewer_tunnel_step_cells: {value: 0.5, unit: cells, source: "assumed (P6): fixed RK4 step of a streamline, in the smallest cell of the velocity grid"}
 viewer_tunnel_max_steps: {value: 400, unit: count, source: "assumed (P6): most RK4 steps of one streamline"}
 viewer_tunnel_speed_clamp: {value: 3.0, unit: "-", source: "plan2 P6: velocity used by the streamlines is clamped at this multiple of the freestream"}
-viewer_lbm_cells: {value: 1500000, unit: "count", source: "assumed (P6 LBM): GPU-memory budget for the LBM box (19 float32 populations x 2 buffers each); coarsened further to the adapter's storage-buffer limit"}
 viewer_lbm_budget_fraction: {value: 0.9, unit: "-", source: "assumed (P6 LBM): share of the adapter's storage-buffer binding limit the LBM populations may use"}
 viewer_lbm_u_in: {value: 0.06, unit: "lattice", source: "assumed (P6 LBM): inlet speed in lattice units (Mach about 0.1: low enough for the weakly compressible LBM)"}
 viewer_lbm_tau: {value: 0.51, unit: "lattice", source: "assumed (P6 LBM): BGK relaxation time before the subgrid viscosity (kinematic viscosity (tau - 0.5) / 3 lattice units)"}
@@ -379,9 +378,6 @@ viewer_lbm_side_spans: {value: 0.6, unit: "spans", source: "assumed (P6 LBM, fig
 viewer_lbm_sponge_cells: {value: 8, unit: "count", source: "assumed (P6 LBM): width of the far-wall layer that relaxes the flow toward the freestream"}
 viewer_lbm_sponge_strength: {value: 0.15, unit: "-", source: "assumed (P6 LBM): relaxation weight of the sponge at the wall (quadratic ramp to zero)"}
 viewer_lbm_skin_cells: {value: 0.5, unit: "cells", source: "assumed (P6 LBM): cells within this distance of a triangle are solid, so a sheet thinner than a cell still blocks the flow"}
-viewer_lbm_steps_per_frame: {value: 4, unit: "count", source: "assumed (P6 LBM): LBM steps per animation frame at the start; adapts to frame_ms"}
-viewer_lbm_max_steps_per_frame: {value: 40, unit: "count", source: "assumed (P6 LBM): most LBM steps per animation frame"}
-viewer_lbm_frame_ms: {value: 40, unit: "ms", source: "assumed (P6 LBM): frame time the adaptive steps-per-frame aims for"}
 viewer_lbm_render_scale: {value: 0.5, unit: "-", source: "assumed (P6 LBM): resolution of the ray-marched overlay relative to the view (the raymarch is the costly pass on an integrated GPU)"}
 viewer_lbm_ray_steps: {value: 192, unit: "count", source: "assumed (P6 LBM): samples per ray of the volume render"}
 viewer_lbm_cp_range: {value: 0.5, unit: "-", source: "assumed (P6 LBM): pressure coefficient that saturates the heat scale"}
@@ -390,9 +386,26 @@ viewer_lbm_cp_floor: {value: 0.25, unit: "-", source: "assumed (P6 LBM): share o
 viewer_lbm_vort_threshold: {value: 3.0, unit: "omega c / U", source: "assumed (P6 LBM): default level of the vorticity isosurface (slider); at this resolution the shear layer on the body is far higher, tip vortices around it"}
 viewer_lbm_tracers: {value: 400, unit: "count", source: "assumed (P6 LBM): tracer particles advected through the LBM velocity (a few, as a hint of the flow)"}
 viewer_lbm_tracer_age: {value: 600, unit: "frames", source: "assumed (P6 LBM): frames before a tracer is re-seeded at the inlet"}
-viewer_lbm_tracer_speedup: {value: 4.0, unit: "-", source: "assumed (P6 LBM): tracer displacement per frame as a multiple of the LBM steps taken, so the motion is readable"}
 viewer_lbm_sprite_px: {value: 3, unit: "px", source: "assumed (P6 LBM): tracer sprite size"}
 viewer_lbm_settle_passes: {value: 2, unit: "count", source: "assumed (P6 LBM, figure from the user's request): the flow is called settled once it has passed the airplane (and its span-length wake) this many times"}
+viewer_lbm_levels: {value: 4, unit: "count", source: "assumed (P6 multi-level LBM): grid levels, each cell twice the size of the next finer: fine, 2x, 4x, 8x (the user asked for 4x or 8x outside)"}
+viewer_lbm_nt: {value: 6, unit: "cells", source: "assumed (P6 multi-level LBM): width in cells of each 2:1 transition layer between levels, so a coarser level reaches this far past the finer one"}
+viewer_lbm_buffer_m: {value: 0.01, unit: "m", source: "assumed (P6 multi-level LBM, figure from the user's request): the fine zone is the frontal silhouette grown by this"}
+viewer_lbm_tip_chord_frac: {value: 0.1, unit: "tip chords", source: "assumed (P6 multi-level LBM, figure from the user's request): tip-vortex tube radius = this x tip chord + the buffer"}
+viewer_lbm_zone_ahead_chords: {value: 0.2, unit: "chords", source: "assumed (P6 multi-level LBM, figure from the user's request): the fine zone starts this far ahead of the nose"}
+viewer_lbm_zone_behind_spans: {value: 1.0, unit: "spans", source: "assumed (P6 multi-level LBM, figure from the user's request): the fine zone ends this far behind the trailing edge"}
+viewer_lbm_tube_behind_spans: {value: 1.5, unit: "spans", source: "assumed (P6 multi-level LBM): the tip-vortex tubes run on to this far behind the trailing edge"}
+viewer_lbm_est_ps: {value: 0.002, unit: "m", source: "assumed (P6 multi-level LBM): raster cell of the quick silhouette used to size the fine cell"}
+viewer_lbm_target_cells: {value: 4, unit: "cells", source: "assumed (P6 multi-level LBM, figure from the user's request): target fine cells through the thinnest wing section"}
+viewer_lbm_min_cells: {value: 3, unit: "cells", source: "assumed (P6 multi-level LBM, figure from the user's request): never fewer fine cells than this through the thinnest section; the budget coarsens the fine cell down to it"}
+viewer_lbm_mem_mb: {value: 1500, unit: "MB", source: "assumed (P6 multi-level LBM): memory the levels may use; WebGPU does not report the GPU's total memory, only buffer limits (checked as well)"}
+viewer_lbm_max_minutes: {value: 60, unit: "min", source: "assumed (P6 multi-level LBM, figure from the user's request): longest time to settle; the fine cell is coarsened until the estimate fits"}
+viewer_lbm_mlups: {value: 100, unit: "M cell-updates/s", source: "assumed (P6 multi-level LBM): speed used to estimate the settle time before the first step; measured 190 on this PC's Intel Xe-LPG for one level, the UI then shows the measured speed"}
+viewer_lbm_bytes_per_cell: {value: 184, unit: "B", source: "assumed (P6 multi-level LBM): GPU bytes per cell of the quick estimate (two f32 populations buffers, moments, index tables)"}
+viewer_lbm_batch_ms: {value: 600, unit: "ms", source: "assumed (P6 multi-level LBM): time of one batch of solver steps between pictures"}
+viewer_lbm_max_batch: {value: 4, unit: "count", source: "assumed (P6 multi-level LBM): most coarse steps in one batch"}
+viewer_lbm_refresh_s: {value: 3, unit: "s", source: "assumed (P6 multi-level LBM): how often the picture is refreshed from the running solver"}
+viewer_lbm_tracer_step_m: {value: 0.012, unit: "m", source: "assumed (P6 multi-level LBM): tracer displacement per frame at the free-stream speed, so the motion is readable"}
 refine_cruise_min_move: {value: 0.01, unit: "-", source: "assumed (P3b, carry-over): a shrink or speed move under this relative size counts as no move, so a converged finalist refines to itself (a second refine spends 0 evaluations)"}
 refine_stall_area_margin: {value: 1.03, unit: "-", source: "assumed (P3b): the wing shrinks no closer than this to the area that just meets stall and hand launch"}
 refine_battery_frac: {value: [0.6, 4.0], unit: "-", source: "assumed: battery Wh may move within this range of the finalist's own battery"}

@@ -10,8 +10,8 @@ from test_p6_viewer import TABLE, tunnel_file
 
 from aeroforge.errors import SpecError
 from aeroforge.lbm_lattice import OPP, E, Q, W
-from aeroforge.lbm_wgsl import solver_wgsl
-from aeroforge.lbm_wgsl_view import SPRITES, VOLUME
+from aeroforge.lbm_wgsl_ml import ml_wgsl
+from aeroforge.lbm_wgsl_ml_view import ADVECT, SPRITES, VOLUME
 from aeroforge.viewer import viewer_html
 from aeroforge.viewer_lbm import LEGEND, NOTE, lbm_config, lbm_js
 from aeroforge.viewer_tunnel import MAX_PAGE_BYTES, guard_size, tunnel_payload
@@ -42,21 +42,26 @@ def test_the_page_carries_the_flow_view() -> None:
         LEGEND,
         "navigator.gpu",
         "stream_collide",
+        'id="lbm-sim"',
         'id="lbm-run"',
         'id="lbm-pause"',
-        'id="lbm-reset"',
-        "steps/s",
+        'id="lbm-save"',
+        'id="lbm-load"',
+        "fine steps/s",
         "settling",
+        "tracer colour: speed |V| / V&infin;",
     ):
         assert needle in p
     assert "pressure volume" in p and "vorticity isosurface" in p and "tracer particles" in p
+    assert "cells per level" in p and "coarsened to fit the budget" in p and "indexedDB" in p
 
 
 def test_the_fallback_keeps_the_old_view() -> None:
     js = lbm_js()
     assert "lbmFallback" in js and "lines.visible = true" in js and "window.lbmActive" in js
     assert "navigator.gpu" in js and "requestAdapter" in js
-    assert "adapter.limits" in js  # the cell count is coarsened to the adapter's limits
+    assert "adapter.limits" in js and "maxStorageBufferBindingSize" in js  # budget: GPU limits
+    assert "lbmResolve" in js and "min_cells" in js  # coarsened to fit, never below 3 cells
 
 
 def test_the_payload_has_the_inlet_directions_and_the_tuning() -> None:
@@ -64,18 +69,20 @@ def test_the_payload_has_the_inlet_directions_and_the_tuning() -> None:
     assert set(p["lbm"]) == set(lbm_config())  # type: ignore[arg-type]
     for f in p["frames"]:  # type: ignore[attr-defined]
         assert sum(c * c for c in f["fs"]) == pytest.approx(1.0, abs=1e-4)
-    assert p["lbm"]["u_in"] == pytest.approx(0.06) and p["lbm"]["cells"] == 1_500_000  # type: ignore[index]
+    assert p["lbm"]["u_in"] == pytest.approx(0.06) and p["lbm"]["levels"] == 4  # type: ignore[index]
+    assert p["lbm"]["min_cells"] == 3 and p["lbm"]["max_minutes"] == 60  # type: ignore[index]
 
 
 def test_shaders_are_balanced_and_complete() -> None:
-    src = solver_wgsl()
-    for entry in ("init", "stream_collide", "moments", "fields", "advect"):
+    src = ml_wgsl()
+    for entry in ("init", "stream_collide", "fill_ring", "restrict_children", "moments", "fields"):
         assert f"fn {entry}(" in src
     assert "fn vs(" in VOLUME and "fn fs(" in VOLUME and "fn vs(" in SPRITES
-    for text in (src, VOLUME, SPRITES):
+    assert "fn advect(" in ADVECT
+    for text in (src, VOLUME, SPRITES, ADVECT):
         assert text.count("{") == text.count("}") and text.count("(") == text.count(")")
     # reserved or built-in names must not be redefined
-    assert not re.search(r"\bfn (macro|step|filter|mod)\(", src)
+    assert not re.search(r"\bfn (macro|step|filter|mod|restrict)\(", src)
 
 
 def test_every_lbm_constant_is_marked_assumed() -> None:
@@ -90,10 +97,6 @@ def test_the_page_size_limit_still_holds() -> None:
     assert len(p.encode()) < MAX_PAGE_BYTES
     with pytest.raises(SpecError, match="MB"):
         guard_size(p + "x" * MAX_PAGE_BYTES)
-
-
-def test_the_nested_grid_is_a_todo_not_code() -> None:
-    assert "2:1 nested grid" in (SRC / "lbm_wgsl.py").read_text("utf-8")
 
 
 @pytest.mark.parametrize("path", LBM_MODULES, ids=lambda p: p.name)
