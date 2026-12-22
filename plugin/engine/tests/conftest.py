@@ -56,6 +56,8 @@ SMOKE_MODULES = frozenset(
         "test_brief",
         "test_candidate_timeout",
         "test_p3b_refine_cruise",
+        "test_p6_lbm",
+        "test_p6_lbm_zone",
         "test_p6_viewer",
         "test_p7_timings",
         "test_p7_integrate",

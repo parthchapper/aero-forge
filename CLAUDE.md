@@ -79,8 +79,8 @@ after each write, and `scripts/` holds setup and cache refresh.
 
 ## Status
 
-P5 gate passed, P3b done, P6 done (2026-12-21; its visual gate waits in `Fix/gates_pending.md`), P7
-next. `Fix/validation.md` lists the known biases against real
+P5 gate passed, P3b done, P6 gate passed (2026-12-22), P7 next. The OpenFOAM trial is parked on branch
+`p6-cfd`; no check or viewer uses it. `Fix/validation.md` lists the known biases against real
 aircraft. `missing_mass.py` adds itemized masses on the own-mass basis only.
 
 ## Project rules
