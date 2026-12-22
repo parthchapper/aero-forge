@@ -11,7 +11,7 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 Defaults taken where the request left a choice (all in `constants.yaml`, marked assumed): **four
 levels, 8x** (fine, 2x, 4x, 8x; three levels cost far more cells); fine cell = thinnest wing
-section / 4, coarsened in 4 % steps until the memory budget (1,500 MB) and the 60 min settle time
+section / 4, coarsened in 5 % steps until the memory budget (1,500 MB) and the 60 min settle time
 both hold, never coarser than section / 3; **saved result = IndexedDB in the browser, plus a
 "Save flow" download and a "Load flow" file picker** (the guaranteed route; IndexedDB worked on
 `file://` in headless Chrome); the **alpha = 5 deg shots are alpha = 5.1 deg**, because the tunnel
@@ -57,8 +57,14 @@ frames are even degrees plus the cruise point 5.099 and there is no 5.0 frame.
   boundaries. A flat plate was not run. **Lift slope against VLM (reported, no pass/fail):** LBM
   CL 0.039 / 0.166 / 0.261 at 2.0 / 5.1 / 8.0 deg, slope 0.037 per deg over 2 to 8 deg, against
   VLM 0.0781 / 0.296 / 0.4987, slope 0.070 per deg: the LBM lift slope is 53 % of the VLM one, and
-  its CD (0.56 to 0.61) is dominated by viscous drag at the lattice Reynolds number (about 1,500
-  on the chord against the real ~3e5), as the page note says. Three settled runs took 13 min each.
+  its CD (0.56 to 0.61) is dominated by viscous drag. **The Reynolds number is far lower than
+  the real ~3e5, about 90 on the chord:** the base relaxation time is anchored at the coarsest
+  level (tau 0.51), and with acoustic scaling the fine level gets tau - 1/2 = 0.01 x 2^3 = 0.08,
+  nu = 0.027 (fine-lattice units), chord 39 fine cells, u = 0.06, so Re = 0.06 x 39 / 0.027 = 87
+  before the Smagorinsky term lowers it. This (not the resolution) is why the lift slope is low
+  and the vorticity shows smeared shear layers, not tip vortices. **Decision for the gate:**
+  anchor tau at the fine level instead (coarse tau then sits very close to 1/2, which risks
+  stability and needs about three more 13 min runs to check); not changed here. Three settled runs took 13 min each.
 - **Screenshots.** `Fix/p6_gate/alpha5_persp.png`, `alpha5_top.png`, `alpha5_side.png` (alpha 5.1,
   from the saved flow; headless Chrome on the Intel GPU, so the pictures are real renders).
 - **Files.** New: `lbm_js_zone.py` (planner), `lbm_js_levels.py`, `lbm_js_ml_cpu.py`,
@@ -68,7 +74,15 @@ frames are even degrees plus the cruise point 5.099 and there is no 5.0 frame.
   numeric tests (not in the page).
 - **Tests.** Standard tier, one process, 47 min: 882 passed, 2 skipped, 1 failed:
   `test_candidate_timeout` (a CPU-time test that also fails on the clean commit `5533a76`, so not
-  caused by this work). Slow: `test_p6_lbm_drag` and `test_p6_lbm_ml_gpu` pass.
+  caused by this work). Slow files, one at a time, after the last code change: `test_p6_lbm_drag`,
+  `test_p6_lbm_ml_gpu`, `test_p6_lbm_ml`, `test_p6_lbm_numeric`, `test_p6_tunnel_frames` and the
+  new `test_p6_lbm_view_gpu` (compiles the page's volume, sprite and advect shaders) all pass.
+  Save flow / Load flow were driven over CDP: download of the 28 KB file from the saved flow,
+  then a fresh profile (empty IndexedDB) loaded it with the file picker, state "cached", a frame
+  drawn, and Save worked again from the loaded flow.
+- **Known limit.** Planning (`lbmResolve`, 18 s on this PC) runs on the page's main thread, so
+  the first open of the tab and every slider move to an alpha with no saved flow freeze the page
+  for that long (the message line says "planning"). A worker would fix it.
 - **Not done / honest limits.** The browser checks used headless Chrome, not a hand-driven
   window; no flat-plate run; the
   fine cell is 3.3 cells through the section, below the t/4 target, because of the 1.5 GB budget
