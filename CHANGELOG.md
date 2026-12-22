@@ -20,6 +20,7 @@ No engine change. `Fix/p6_cfd/diagnosis.md` has the evidence.
 - **Lift: trust the VLM. Stability: not established.** f00's static margin is 0.161 (tunnel), 0.125
   (tier 2, the check), -0.008 (tier 1). Affected if wrong: the balance step, `static`, `trim`.
   Proposed (not implemented): a passing NACA case first, then f00, then any engine change.
+- Flight note: a 5 to 12.5 % margin would need f00's CG 9 to 21 mm further forward.
 - Faceting is not the cause of the lift gap (no creases on wings or tail; almost no separation).
 
 ### P6 OpenFOAM trial on the p1_ref pick (user request; branch p6-cfd, 2026-12-22; FAILED, awaiting the user)

@@ -12,9 +12,12 @@
   unfaceted NACA test shows the same deficit, and the trial had essentially no separation. The
   faceted body's effect on the neutral point was not tested.
 
-**Before anyone flies f00:** do not rely on the 0.125 margin. If the neutral point is at x = 0.405 m
-(tier 1 and the corrected CFD), the delivered aft CG is at it. A 5 to 12.5 % margin would need the CG
-7 to 19 mm further forward (0.295 to 0.307 m behind the body's nose), checked by glide test.
+**Before anyone flies f00:** do not rely on the 0.125 margin. Tier 1 puts the neutral point at
+x = 0.403 m and the corrected CFD at 0.405 m; the delivered aft CG (0.4046 m, 0.314 m behind the
+body's nose) is at or just behind it. A 5 to 12.5 % margin on the more forward of the two needs the
+CG **9 to 21 mm further forward, 0.293 to 0.305 m behind the nose**. Trim and stall there were not
+checked, and the far end is ahead of the design's own forward CG (0.301 m behind the nose). Confirm
+by glide test.
 
 ## The trial's CFD was broken in two places (its scripts, not the engine)
 1. **Symmetry plane on the floor.** `make_case.py` had two faces swapped: `symmetryPlane` was at
@@ -104,8 +107,11 @@ Front = wing plus the body ahead of x = 0.68 m, rear = the rest, to match the VL
 | C | 0.0329 at 0.174 m (73 % of VLM) | 0.0166 at 0.860 m (65 %) | 0.50 |
 | A | 0.0270 at 0.170 m (60 %) | 0.0120 at 0.870 m (47 %) | 0.45 |
 
-The lever arms agree. The neutral point moves because the rear keeps less of its slope than the
-front, and it reaches the CG at a ratio of 0.49. A setup that loses 37 % on a plain wing cannot
+About three quarters of C's 25 mm shift of the neutral point comes from the rear keeping less of its
+slope than the front (19 mm), and a quarter from the two acting further forward (front 4 mm, rear
+8 mm; 5 mm). The neutral point reaches the CG at a rear/front ratio of 0.49 with the VLM's arms and
+0.51 with C's. These C and A figures come from the skin at one iteration (500 for C at 5.1 deg,
+which oscillates), not the 300-iteration mean. A setup that loses 37 % on a plain wing cannot
 resolve an 8-point difference between two surfaces.
 
 The VLM's side is not secure either (`downwash.json`, post hoc): it puts a downwash gradient of 0.25
@@ -143,5 +149,13 @@ Layouts with one surface behind another (tandem, canard, tail) are exposed.
 `make_stl_fixed.py`, `check_stl.py`, `chain_f00.sh` (run C), `extract_skin.sh`, `analyze.py`,
 `forces.py`, `np_parts.py` (steps 4 and 5). Set `PYTHONPATH` to this repo's `plugin/engine/src` (the
 shared venv imports another clone). Cases are in WSL under `~/p6diag`; the trial's `~/p6cfd` is
-untouched. Criteria: `PROTOCOL.md`, committed before each step. About 2 h of the 4 h; every run under
-60 min.
+untouched. Criteria: `PROTOCOL.md`, committed before each step, with one exception: the limits for
+accepting the fixed STL were written before it was made but committed together with its result
+(ec32002). About 2 h of the 4 h; every run under 60 min.
+
+**Inputs:** `results/diag/inputs/` holds f00's `design.yaml`, `brief.yaml`, `requirements.json` and
+the tunnel run's `flow` block. Copy that folder somewhere and run `python -m aeroforge build <copy>`
+to regenerate `parts/`; the STL made from them passes `check_stl.py` with the same numbers as the one
+run C used (checked). The skin files and OpenFOAM cases are not in the repo: the skins were in a
+temporary scratchpad and the cases are in WSL, so steps 4 and 5 need a re-export with
+`extract_skin.sh` or a new run.
