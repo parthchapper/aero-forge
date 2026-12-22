@@ -58,3 +58,17 @@ now:
   0.2 % of chord and the angle within 0.2 deg of the exact CAD (B-rep).
 - The mesh settings, domain and solver settings stay those of the trial.
 - The trial's case is kept untouched; runs on the old STL are labelled "old STL".
+
+## Step 2: validate the CFD setup on a NACA 0012 wing (criteria written before the run)
+Rectangular half wing, NACA 0012 (the engine's outline generator), square tip, chord 0.155 m (the
+reference chord), aspect ratio 7.374 (surface0's), so half span 0.5715 m. Root LE at x = 0.25 m,
+z = 0. Same speed, air, background cell, refinement levels, shells, wake and tip boxes, domain box
+and solver settings as the trial; STL meshed with an absolute 0.05 mm. Alpha 5 deg, 16 ranks, 600
+iterations. Aref = half span x chord = 0.08858 m2, lRef = 0.155 m, moments about the quarter chord.
+References: VLM (same library, resolution converged) and Prandtl lifting line (section slope 2 pi).
+- **Converged**: CL and CD change less than 1 % over the last 300 iterations.
+- **Pass**: CL within 15 % of the VLM **and** of lifting line. Also recorded: CD against induced
+  drag plus a flat-plate estimate, y+, cell count.
+- Fail: setup suspect. Check domain size, mesh and wall treatment, fix, re-run **once**. If it
+  passes only after a mesh fix, the f00 runs of the trial come from an unvalidated setup and f00 is
+  rerun with the fixed settings. If it still fails, step 3 is skipped.
