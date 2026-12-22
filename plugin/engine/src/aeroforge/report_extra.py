@@ -1,10 +1,22 @@
-"""report.md sections added in P7: Wind tunnel (the pick's tunnel file) and Timings."""
+"""report.md sections added in P7: Limits, Wind tunnel (the pick's tunnel file) and Timings."""
 
 from pathlib import Path
 
 from aeroforge.timings import read_timings, totals
 
 TUNNEL_TAB = "viewer.html, Wind tunnel tab"
+LIMITS = """## Limits: read before building
+
+- **No aero-forge design has been flown.** Nothing here is flight-cleared.
+- **The wind tunnel is a vortex-lattice (VLM) calculation**, not a tunnel and not CFD: no flow
+  separation, no body thickness. The viewer's "Experimental flow" is qualitative only.
+- **CFD is unvalidated.** An OpenFOAM trial read 37 % low in lift on a plain NACA 0012 wing. No
+  check uses it.
+- **The stability methods disagree**, by up to 41 % of the mean chord on the reference designs. See
+  "Balance and stability" for this design.
+- **Mass was within 15 % on 3 of 5 real aircraft** (the others: -42 % and -34 %), after the mass
+  lines were calibrated on those same five. Weigh every part.
+"""
 
 
 def tunnel_section(res: dict | None, finalist: str) -> str:

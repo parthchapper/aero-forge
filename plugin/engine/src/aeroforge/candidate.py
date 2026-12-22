@@ -15,6 +15,7 @@ import numpy as np
 
 from aeroforge.aero import AeroError
 from aeroforge.bounds import Bounds
+from aeroforge.cg_rule import evaluate_placed
 from aeroforge.checks import CheckError, CheckReport, evaluate
 from aeroforge.constants import constant, number
 from aeroforge.descriptor import DescriptorError, body_top_share, desc
@@ -101,10 +102,11 @@ def _checked(
     req: Requirements,
     tier: int,
     mass_basis: str = BASIS_BASELINE,
-    size_spars: bool = False,
+    placed: bool = False,
 ) -> tuple[Candidate, Design | None]:
     """Candidate and the delivered (prepared) design at the tier, judged at the baseline MTOW (the
-    search) or at its own component mass (P1: refine and `check --mass-basis own`)."""
+    search) or at its own component mass (P1: refine and `check --mass-basis own`). placed: tier 2
+    with sized spars and the CG rule (verify and refine, never the search)."""
     g = tuple(float(v) for v in genome)
     bounds = bounds_of(brief)
     try:
@@ -117,8 +119,11 @@ def _checked(
     if share > cap:  # early reject: no checks are spent on a bomb
         return Candidate(g, x, 0.0, None, None, f"{OVER_CAP} {cap:.2f}", share - cap), None
     try:
-        design, report = evaluate(
-            np.asarray(genome, float), brief, req, tier, mass_basis, size_spars
+        x_in = np.asarray(genome, float)
+        design, report = (
+            evaluate_placed(x_in, brief, req, mass_basis)
+            if placed
+            else evaluate(x_in, brief, req, tier, mass_basis)
         )
     except CANDIDATE_ERRORS as exc:
         return Candidate(g, x, 0.0, None, None, f"{type(exc).__name__}: {exc}"), None
@@ -226,12 +231,13 @@ def verify_candidate(
     mass_basis: str = BASIS_BASELINE,
     limit_s: float | None = None,
 ) -> tuple[Candidate, Design | None]:
-    """Tier-2 candidate and its delivered design, spars sized to their trimmed load (P2); None
+    """Tier-2 candidate and its delivered design, spars sized to their trimmed load (P2) and the
+    CG placed by the CG rule (cg_rule.py); None
     when evaluation failed or timed out. limit_s: CPU-time limit (default candidate_timeout_s;
     refine, which tries many points, passes a tighter one)."""
     limit = number("candidate_timeout_s") if limit_s is None else limit_s
     return run_limited(
-        lambda: _checked(genome, brief, req, 2, mass_basis, size_spars=True),
+        lambda: _checked(genome, brief, req, 2, mass_basis, placed=True),
         limit,
         lambda: (_timed_out(genome, limit), None),
         None if limit_s is None else number("refine_wall_factor"),

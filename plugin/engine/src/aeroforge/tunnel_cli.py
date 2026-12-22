@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from aeroforge.brief import load_brief
-from aeroforge.checks import evaluate
+from aeroforge.cg_rule import evaluate_placed
 from aeroforge.mass import BASIS_OWN
 from aeroforge.physics_cli import BRIEF_FILE, REQUIREMENTS_FILE, Summary, check_genome, requirements
 from aeroforge.search_cli import write_json
@@ -29,7 +29,7 @@ def run_tunnel(folder: Path, finalist: str | None) -> tuple[TunnelResult, Path]:
     b = load_brief(folder / BRIEF_FILE)
     base = requirements(folder / REQUIREMENTS_FILE)
     genome, fid, req = check_genome(folder, finalist, base, b)
-    design, _ = evaluate(genome, b, req, 2, BASIS_OWN, size_spars=True)
+    design, _ = evaluate_placed(genome, b, req, BASIS_OWN)  # the design verify delivers
     result = analyse(design, req, b.payload_mass_kg, folder.name, str(fid))
     out = tunnel_path(folder, str(fid))
     out.parent.mkdir(exist_ok=True)

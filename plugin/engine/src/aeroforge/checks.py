@@ -20,7 +20,7 @@ from aeroforge.mass import (
     total_mass_kg,
 )
 from aeroforge.mission_checks import mission_margins
-from aeroforge.models import Brief, Design, Frozen, Requirements
+from aeroforge.models import Brief, Design, Frozen, Requirements, SparTube
 from aeroforge.own_mass import basis_note, tag_basis
 from aeroforge.prepare import prepare, prepare_tier2
 from aeroforge.prepared_aero import prepared_aero
@@ -361,20 +361,21 @@ def evaluate(
     tier: int,
     mass_basis: str = BASIS_BASELINE,
     size_spars: bool = False,
+    placed: tuple[float, tuple[SparTube, ...]] | None = None,
 ) -> tuple[Design, CheckReport]:
     """Prepare the genome at tier 1 (and re-balance on the tier-2 neutral point for tier 2), then
     check the delivered design; the report carries the adjustments that rebuild it. The search
     uses mass_basis "baseline"; `check --mass-basis own` and refine judge at the own mass (P1).
     size_spars (P2: verify and check, never the search) sizes every spar to its trimmed load and
-    balances the design with those spars."""
+    balances the design with those spars. placed (cg_rule.py only): tier-2 target margin, tubes."""
     require_mass_basis(mass_basis)  # ValueError before any work
     payload, bounds = brief.payload_mass_kg, bounds_of(brief)
     sizing = (genome, req, payload, bounds, tier, mass_basis)
-    tubes, spar_notes = sized_spars(*sizing) if size_spars else ((), ())
+    tubes, spar_notes = sized_spars(*sizing) if size_spars else (placed[1] if placed else (), ())
     p = prepare(genome, req, payload, bounds, tubes)
     first = p.adjust.body_shift_m
     if tier == 2:
-        p = prepare_tier2(genome, req, payload, bounds, tubes)
+        p = prepare_tier2(genome, req, payload, bounds, tubes, placed[0] if placed else None)
     if spar_notes:
         p = replace(p, design=p.design.model_copy(update={"notes": (*p.design.notes, *spar_notes)}))
     items, aero = prepared_aero(p, req, payload, tier, mass_basis)

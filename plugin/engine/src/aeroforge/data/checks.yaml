@@ -16,6 +16,8 @@ trim_cl_max_frac: {value: 0.85, unit: "-", source: "SPEC §8 trim: CL <= 0.85 CL
 trim_cm_scale: {value: 0.05, unit: "-", source: "assumed Cm normalising an untrimmable residual (no pitch control)"}
 static_margin_band: {value: [0.05, 0.20], unit: "-", source: "SPEC §8 static margin / MAC"}
 static_margin_target: {value: 0.125, unit: "-", source: "user (step 3 gate): balance every design to mid-band aft-CG static margin"}
+cg_rule_tol: {value: 0.002, unit: "-", source: "assumed (P7, rule proposed in Fix/p6c/stability.md): the CG rule moves the CG forward until the lower of the tier-1 and tier-2 static margins is between the bottom of static_margin_band and this much above it"}
+cg_rule_rounds: {value: 3, unit: count, source: "assumed (P7): most re-balances the CG rule tries on one design (f00 of p1_ref needs 2)"}
 lateral_scale_per_rad: {value: 0.05, unit: 1/rad, source: "assumed typical |Cn_beta|, |Cl_beta| normalising the lateral margin"}
 cn_beta_target: {value: 0.01, unit: 1/rad, source: "assumed small positive weathercock minimum (user r3); conventional baseline 0.012 at tier 1"}
 passable_checks: {value: [static, trim, lateral, stall, structure, fit], unit: "-", source: "user (step 3 gate r3): step-4 bar until further notice (SPEC §14.3 deviation)"}

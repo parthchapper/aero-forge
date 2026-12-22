@@ -11,6 +11,7 @@ from aeroforge.fit_report import fit_rows
 from aeroforge.flyable import looks_only_banner
 from aeroforge.mass_report import mass_breakdown_rows
 from aeroforge.models import Brief, Design, Requirements
+from aeroforge.report_extra import LIMITS
 
 ASSUMED_TABLES = ("constants", "checks")
 
@@ -227,6 +228,8 @@ def _opening_rows(
         f"Tier-{report.tier} checks: {verdict}; total violation {report.violation:.4f}."
         f" Search seed {seed}, randomness {randomness:g}"
         f"{'' if b.alienness is None else f', alienness {b.alienness:g}'}.",
+        "",
+        *LIMITS.splitlines(),
         "",
         "## Brief",
         *_brief_rows(b, req),
