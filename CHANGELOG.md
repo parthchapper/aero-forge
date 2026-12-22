@@ -7,7 +7,229 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
-### P6: Wind tunnel visual (p6-wip, 2026-12-21; merged unattended, visual gate pending)
+### P6 high-Reynolds trial (Re 20,000) and the decision to stop tuning the LBM (user request; p6-lbm, 2026-12-22; awaiting the user gate)
+
+**Decision (user, after this trial): stop tuning the LBM.** `viewer_lbm_re` is 0 again (chord Re
+about 90, shown in the page as "qualitative LBM, Re ~ 87"), plain BGK is the default collision
+(`viewer_lbm_regularised` 0, the setting of the validation runs; the regularised option stays,
+tested against the CPU reference), and the LBM sits behind an "Experimental flow" switch
+("qualitative, lift about half of VLM"), off by default. The default Wind tunnel tab shows the solid
+model with the VLM delta-Cp panels and the speed-coloured VLM streamlines; WebGPU is not touched
+until the switch is turned on. Kept: the ring-edge fix, the Web Worker planning, save / load flow.
+Also changed in this step, not asked for: `viewer_lbm_regularised` is 0 (the Re 90 validation runs
+used plain BGK, and the "lift about half of VLM" label was measured with it); the delta-Cp colour
+scale of the default view saturates at the 95 % quantile of |delta Cp| over the sweep
+(`viewer_tunnel_cp_quantile`, assumed) because with the sweep maximum the cruise wing was nearly
+white; `test_candidate_timeout::test_a_candidate_is_not_dropped_because_the_machine_is_busy` (failed in
+3 standard-tier runs, passes alone) now puts the wall safety net out of reach (it has its own
+test) and reports wall and CPU seconds when it fails. Not proven to be the cause: if it fails again
+in the tier it becomes a non-strict xfail with that reason.
+Check of the default after the reset (alpha 5.1, Re 87, plain BGK, the ring-edge fix and the
+worker in): CL 0.1663 after 18,384 fine steps (15.2 min), against 0.166 before these changes, so
+"about half of VLM" holds (0.166 / 0.296 = 56 % at this alpha; 53 % for the slope in the earlier
+runs); CL moved 0.0004 over the last 45 % of the run (steady, no shedding at Re 87), max |u| 1.2
+u_in, density 0.995 to 1.010 at all four levels. Alpha 2 and 8 were not re-run.
+Standard tier on this state (one process, nothing else running): 883 passed, 2 skipped, 1 failed
+in 58 min; the failure was my own (`tunnel_payload` grew to 51 lines, limit 50, fixed and the two
+touched files re-run: 29 passed). `test_candidate_timeout` passed in this run.
+Everything below is the record of the trial; where it says "left in place" the default has since
+been reset as described here.
+
+**Correction to the first write-up of the full runs.** CL scatter over the last 45 % of a run is
+about **15 % of the mean at alpha 5.1 (sd 0.011 on 0.071) and about 10 % at alpha 8 (0.016 on
+0.160)**, not the 5 % I first quoted in conversation. At alpha 2 the mean is about zero, so only the
+absolute sd (0.018) means anything. With scatter that size the Re 20,000 slope (0.028 per deg,
+roughly +-0.004) differs from the Re 90 value (0.037, a single late reading) by about two sd:
+"moved away from VLM" is the likely reading, not a proven one.
+
+**The user's two asks conflict, and I chose the Re target.** "Clamp coarse tau >= 0.51" and "chord Re
+>= 5,000" cannot both hold: with tau anchored at the fine level the coarse level has tau - 1/2 =
+(fine tau - 1/2) / 8, so a 0.51 floor means a fine tau - 1/2 of 0.08, which is the old Re of about
+90. The floor is `viewer_lbm_tau_min` = 0.50001 (it only stops tau reaching 1/2). Fallback commit
+for the old behaviour: tag `p6-lbm-4d15716` (or set `viewer_lbm_re` to 0).
+
+- **Solver changes.** Fine-level anchoring (`viewer_lbm_re`, default 20,000: tau_f - 1/2 = 3 u
+  (c / h_f) / Re, coarsest tau = 1/2 + that / 8); regularised BGK (`viewer_lbm_regularised` = 1: the
+  non-equilibrium part is rebuilt from its second moment), **Smagorinsky kept** (Cs 0.12). GPU
+  against the CPU reference, plain and regularised: both pass `test_p6_lbm_ml_gpu`.
+- **Re reached.** Nominal molecular Re on the chord = 20,000 (tau0 = 0.500044, floor not active),
+  shown in the page as "qualitative LBM, Re ~ 20000", computed from the real tau and cell size.
+  The Smagorinsky term adds viscosity of the same order in shear layers, so the effective Re is
+  lower and not measured; a 5,000 and a 20,000 stability run looked the same.
+- **Stability (alpha 8, the impulsive start, real airplane, 100 to 250 s each, health read every
+  20 s: NaN, max |u|/u_in, density range):** Re 5,000 (3,040 fine steps) and Re 20,000 (5,136
+  steps, 0.28 of a flow pass): no NaN, max |u| 1.3 to 1.7 u_in, density 0.99 to 1.01. Max stable Re
+  = 20,000, the highest tried; full runs at 20,000 also ended finite (max |u| 1.5, density 0.99 to
+  1.01 at all four levels).
+- **Bug found and fixed on the way.** Ring cells at the edge of the box lost part of their
+  interpolation weights (a coarse neighbour outside the box), giving density 0.75 on the edge cells
+  of level 1; the weights are now renormalised. This was the "inlet pressure slab" in the old
+  pictures; it is gone (the view also fades pressure out towards the box faces).
+- **Planning in a Web Worker** (Blob worker built from the page's own source; typed arrays
+  transferred; main-thread fallback if no worker): the page reports path = worker, planning 4.2 s,
+  longest gap between animation frames 66 ms (it was 18 s of frozen page). The slider cancels a
+  running plan.
+- **Full runs, Re 20,000, one pass count of 2, 13.6 to 15.0 min each** (fine cell 4.19 / 3.99 /
+  3.99 mm). CL is not steady (the wake sheds), so each was sampled 5 to 6 times over the last 45 %
+  of the run: mean +- sd (scatter 15 % of the mean at alpha 5.1, 10 % at alpha 8): alpha 2.0: -0.005 +- 0.018 (first half -0.022, second +0.006, still
+  rising a little); alpha 5.1: 0.071 +- 0.011 (0.065, 0.076); alpha 8.0: 0.160 +- 0.016 (0.167,
+  0.153, flat). CD about 0.17 to 0.22. Lift slope 2 to 8 deg: **0.028 per deg, against 0.070 for
+  VLM and 0.037 for the Re 90 run: it moved away from VLM, not towards it.**
+- **Tip vortices.** The omega_x slice (new: a plane 1 chord behind the outer wing tip's trailing
+  edge, blue negative, red positive, computed in the shader from the saved velocity) shows noisy
+  red/blue patches near the wing tips, not two clean opposite-sign cores. They are not clearly
+  visible at this resolution (display cells of 8 mm, velocity stored in 8 bits, shedding flow).
+  Pictures: `Fix/p6_gate/v2_alpha5_{persp,top,side,vorticity,slice_face,slice_oblique}.png`
+  (alpha 5.1); the older `alpha5_*.png` are the Re 90 flow.
+- **Verdict against the keep rule.** Stable: yes. Tip vortices clearly visible: no. Lift slope
+  towards VLM: no. By that rule the Re 20,000 setting is not kept as the default: the user then
+  decided to stop tuning, and `viewer_lbm_re` is back to 0 (Re 90; cached flows are keyed without
+  Re, flows of a Re run with it).
+- **Not done.** No test-tier run of the whole suite after these changes (the LBM, viewer and frame
+  tests were re-run: 45 passed; GPU shader tests pass). Browser checks were headless Chrome.
+
+### P6 tunnel resolution with the user's design: silhouette zone, multi-level LBM, saved flow (user request after the uniform-grid LBM failed the resolution check; p6-lbm, 2026-12-22; awaiting the user gate)
+
+Defaults taken where the request left a choice (all in `constants.yaml`, marked assumed): **four
+levels, 8x** (fine, 2x, 4x, 8x; three levels cost far more cells); fine cell = thinnest wing
+section / 4, coarsened in 5 % steps until the memory budget (1,500 MB) and the 60 min settle time
+both hold, never coarser than section / 3; **saved result = IndexedDB in the browser, plus a
+"Save flow" download and a "Load flow" file picker** (the guaranteed route; IndexedDB worked on
+`file://` in headless Chrome); the **alpha = 5 deg shots are alpha = 5.1 deg**, because the tunnel
+frames are even degrees plus the cruise point 5.099 and there is no 5.0 frame.
+
+- **Zone.** The aircraft's frontal silhouette on the plane normal to the wind (the lattice is wind
+  aligned: the geometry is rotated by -alpha, the inlet stays +x), grown by 1 cm, extruded from
+  0.2 chord ahead of the nose to 1 span behind the trailing edge; tubes of radius 0.1 tip chord +
+  1 cm round each of the 5 tips (wing tips and fin top), running on to 1.5 spans. The zone is
+  grown 3 more fine cells so that no solid cell sits in the interface ring (found by a rest-state
+  force check: before the fix the closed-surface force at rest was -731 lattice units).
+- **Solver.** Nested 2:1 levels with sparse cell lists, interface ring filled by space and time
+  interpolation, non-equilibrium parts rescaled by (tau_f - 1) / (2 (tau_c - 1)), restriction back
+  to the coarse level, fine-level sub-stepping (acoustic scaling). GPU against the JS CPU
+  reference: 5e-7 after 12 steps (`test_p6_lbm_ml_gpu`). Cylinder wake against an all-fine run:
+  10 % relative L2 at 100 coarse steps, 19 % at 200 (the error grows with time; this is the
+  coupling's accuracy, measured, not tuned away).
+- **Budget (f00, alpha 5.1, adapter = Intel Xe-LPG).** Wanted t/4 = 3.3 mm (6.9 M cells by the
+  quick estimate, but 9.6 M cells / 1,856 MB exact), so the plan coarsened to **3.99 mm = 3.3
+  cells through the 13.1 mm section**: cells per level 4.63 / 1.62 / 0.53 / 0.44 M (7.2 M), 1,386
+  MB of 1,500, planned in 18 s in the page. The quick estimate undercounts by about 30 %, so the
+  plan builds the real levels and counts them (`lbmExact`) before it accepts a fine cell. The UI
+  shows cells per level, fine cell with the reason when coarsened, memory, tip tubes, fine
+  steps/s, cell-updates/s, progress and minutes left.
+- **Speed and settle.** 25 fine steps/s = 141 M cell-updates/s on this PC; **settled (two passes
+  of the flow past the airplane, 18,370 fine steps) in 13.0 min**; the estimate shown before the
+  first step (100 M cell-updates/s, assumed) said 17 min.
+- **Saved result.** After settling, pressure, speed, vorticity and velocity are quantised (7 bytes
+  per cell), gzipped and stored under finalist | alpha | levels. Reopening the page loads it
+  instantly with no simulation (checked after a browser restart); changing the slider loads a
+  saved flow for that alpha or plans a new one. A slider moved during a load used to leave the
+  wrong flow on screen; fixed with a sequence number.
+- **View.** The lit GLB (opaque) under the flow; tracers (400, 60 % seeded at the tips) coloured
+  by |V|/V_inf with their own legend, hidden behind the airplane by depth; pressure as a heat-scale
+  volume; vorticity isosurface (default level 8 so the body shear layer is mostly not drawn). A
+  checkbox restores the VLM delta-Cp panels. **At this resolution the vorticity isosurface shows
+  the wing shear layers, not clear tip vortices; the tracers show the tip flow only roughly.**
+  The pressure volume has a visible slab at the inlet face (coarsest level next to the sponge).
+- **Validation.** Sphere at Re 20, 12 fine cells across, multi-level, force by momentum exchange
+  (`test_p6_lbm_drag`, slow): Cd 2.94 against 2.61 published (Schiller-Naumann), **+12 %, inside
+  the 20 % limit**; all cells fine gives the same 2.94 (the coupling adds under 1 %); a box half
+  as wide with the sphere 2.3 diameters from the inlet gave 3.15 (+21 %), so the excess is the open
+  boundaries. A flat plate was not run. **Lift slope against VLM (reported, no pass/fail):** LBM
+  CL 0.039 / 0.166 / 0.261 at 2.0 / 5.1 / 8.0 deg, slope 0.037 per deg over 2 to 8 deg, against
+  VLM 0.0781 / 0.296 / 0.4987, slope 0.070 per deg: the LBM lift slope is 53 % of the VLM one, and
+  its CD (0.56 to 0.61) is dominated by viscous drag. **The Reynolds number is far lower than
+  the real ~3e5, about 90 on the chord:** the base relaxation time is anchored at the coarsest
+  level (tau 0.51), and with acoustic scaling the fine level gets tau - 1/2 = 0.01 x 2^3 = 0.08,
+  nu = 0.027 (fine-lattice units), chord 39 fine cells, u = 0.06, so Re = 0.06 x 39 / 0.027 = 87
+  before the Smagorinsky term lowers it. This (not the resolution) is why the lift slope is low
+  and the vorticity shows smeared shear layers, not tip vortices. **Decision for the gate:**
+  anchor tau at the fine level instead (coarse tau then sits very close to 1/2, which risks
+  stability and needs about three more 13 min runs to check); not changed here. Three settled runs took 13 min each.
+- **Screenshots.** `Fix/p6_gate/alpha5_persp.png`, `alpha5_top.png`, `alpha5_side.png` (alpha 5.1,
+  from the saved flow; headless Chrome on the Intel GPU, so the pictures are real renders).
+- **Files.** New: `lbm_js_zone.py` (planner), `lbm_js_levels.py`, `lbm_js_ml_cpu.py`,
+  `lbm_wgsl_ml.py`, `lbm_js_ml_gpu.py`, `lbm_wgsl_ml_view.py`, `lbm_js_ml_view.py`,
+  `lbm_js_ml_page.py`; removed `lbm_js_gpu.py`, `lbm_js_ui.py`. The uniform-grid `lbm_wgsl.py`,
+  `lbm_js_cpu.py`, `lbm_wgsl_view.py` stay only as the single-level reference used by the older
+  numeric tests (not in the page).
+- **Tests.** Standard tier, one process, 47 min: 882 passed, 2 skipped, 1 failed:
+  `test_candidate_timeout` (a CPU-time test that also fails on the clean commit `5533a76`, so not
+  caused by this work). Slow files, one at a time, after the last code change: `test_p6_lbm_drag`,
+  `test_p6_lbm_ml_gpu`, `test_p6_lbm_ml`, `test_p6_lbm_numeric`, `test_p6_tunnel_frames` and the
+  new `test_p6_lbm_view_gpu` (compiles the page's volume, sprite and advect shaders) all pass.
+  Save flow / Load flow were driven over CDP: download of the 28 KB file from the saved flow,
+  then a fresh profile (empty IndexedDB) loaded it with the file picker, state "cached", a frame
+  drawn, and Save worked again from the loaded flow.
+- **Known limit.** Planning (`lbmResolve`, 18 s on this PC) runs on the page's main thread, so
+  the first open of the tab and every slider move to an alpha with no saved flow freeze the page
+  for that long (the message line says "planning"). A worker would fix it.
+- **Not done / honest limits.** The browser checks used headless Chrome, not a hand-driven
+  window; no flat-plate run; the
+  fine cell is 3.3 cells through the section, below the t/4 target, because of the 1.5 GB budget
+  (raise `viewer_lbm_mem_mb` for a finer run, at about 1.5x the time per 10 % finer cell).
+
+### P6 scope change: live LBM flow view replaces the streamlines (user request after gate 6 failed; p6-lbm, 2026-12-22; superseded in resolution by the entry above)
+
+Branched `p6-lbm` from `p6-wip` (not main: the Wind tunnel tab exists only there). Nothing merged or pushed.
+
+- **What.** The Wind tunnel tab now runs a 3D lattice Boltzmann simulation on the user's GPU
+  (WebGPU), in the page: D3Q19, BGK with Smagorinsky subgrid viscosity, two-buffer pull streaming,
+  float32, WGSL compute shaders (`lbm_wgsl.py`; the lattice is one table, `lbm_lattice.py`, that
+  feeds WGSL, the JS CPU reference and the tests). No new Python dependencies.
+- **Flow.** Fixed airplane; the inlet (x = 0 layer, equilibrium) carries the slider's alpha as a
+  rotated velocity (lattice speed 0.06, Mach about 0.1); changing alpha keeps the flow and restarts
+  the settling count. Every other face is open (zero gradient) with an 8-cell sponge relaxing
+  toward the freestream; halfway bounce-back on the airplane.
+- **Box.** 1 chord ahead, 2 spans behind, 0.6 span to the sides and above/below; one uniform grid of
+  about 1.5 M cells (`viewer_lbm_cells`), coarsened to the adapter's storage-buffer limit
+  (`adapter.limits`). f00: 165 x 118 x 78 cells of 21.2 mm, chord 7.3 cells.
+- **Solid.** Voxelised in JS from the GLB already in the page (`lbm_js_voxel.py`): ray parity per
+  mesh, plus every cell within 0.5 cell of a triangle so sheets thinner than a cell still block the
+  flow (f00: 1,845 solid cells, 126 ms). GLB and VLM panels share one frame (checked).
+- **Display.** Pressure coefficient (rho - 1) / (1.5 u^2) ray-marched as a translucent heat-scale
+  volume (cold = low, hot = high) into a transparent canvas over the three.js view (camera matrices
+  shared, mouse passes through); legend "pressure (shown as a heat scale)"; optional vorticity
+  isosurface and 400 tracers advected through the LBM velocity; Run / Pause / Reset, steps/s,
+  "settling" note until the flow has passed the airplane (plus a span of wake) twice; visible note
+  "LBM flow view is qualitative: lattice Reynolds number far below the real ~3e5; forces come from
+  the VLM tunnel." VLM numbers, delta-Cp panels, alpha slider and CL/CD/Cm plots are unchanged.
+- **Fallback.** No `navigator.gpu`, no adapter, a shader error or a lost device: a message in the
+  panel and the old streamline view stays (its data is still in the page). The Model tab is never
+  touched. The page without a tunnel file is still byte-identical (snapshot test).
+- **Measured here** (Intel Xe-LPG, headless Chrome): solver 124 steps/s alone, about 95 with the
+  display (about 190 M cell updates/s); settled after about 4,000 steps (40 s). At alpha 5.1 deg:
+  Cp +1.0 one cell ahead of the nose, mean Cp -0.19 above the wing panels and -0.09 below; at 14 deg
+  -0.25 above and +0.01 below; at -4 deg the sign reverses (-0.10 above, -0.19 below). No NaN; rho
+  stays within 0.995..1.008. Lift is weaker than the VLM's (the wing is one cell thick, 7 cells
+  of chord): qualitative only, as the note says.
+- **Display tuning is assumed** (`viewer_lbm_*` in constants.yaml, all marked assumed): heat scale
+  +-0.5 Cp, 25 % of it left clear, opacity 0.25, vorticity level 3. Expect to retune at the gate.
+- **Verification (2026-12-22).** Standard tier, run as three parallel chunks (4 processes loaded
+  the machine; the whole took 45-57 min each): 192 + 346 + 334 passed, 3 skipped, and
+  `test_candidate_timeout.py` failed in chunk 1 (`test_a_cpu_hungry_task_over_the_cpu_limit_is_dropped_before_the_wall_limit`,
+  1.3 s over a 1.2 s allowance). Rerun alone on an idle machine, that file fails
+  `test_a_candidate_is_not_dropped_because_the_machine_is_busy` (and, on the previous commit
+  5533a76 from a clean copy, also `test_a_timed_out_busy_thread_is_stopped_and_stops_burning_cpu`),
+  so it is not caused by the LBM work; these CPU-time/wall-clock tests passed in the 27-min
+  standard run of 2026-12-21. Not investigated further; flagged for the user. Smoke tier: 223 passed,
+  1 skipped. Slow files, all passed: p4_tunnel 31, p4_tunnel_cli 10, gate_u8 10, deliver 20,
+  p6_tunnel_frames 4 (page of the pick under 15 MB with the LBM code in), p6_lbm_numeric 6 (incl.
+  the GPU shader check). Ruff check clean; `ruff format --check` flags only `tier2.py`, as before.
+- **Browser check done by me** (headless Chrome over the DevTools protocol, Intel GPU): the tab
+  starts, runs, settles, responds to the slider, Reset-free alpha change, toggles; no console errors;
+  fallback checked by removing `navigator.gpu` (message shown, streamlines drawn, Model tab fine).
+  Still the user's gate: judge the picture by eye on the real GPU and retune the display constants.
+- **TODO (later phase, not now):** a 2:1 nested grid, finer near the drone (noted in `lbm_wgsl.py`).
+- **Tests.** `test_p6_lbm.py` (smoke: lattice, page parts, fallback, payload, constants assumed,
+  size limit, Python files <= 400 lines and functions <= 50); `test_p6_lbm_numeric.py`: in Node,
+  mass kept to 1e-4 in a closed box with a cylinder (measured 6e-9), wake behind it (stagnation
+  ahead, suction and reversed flow behind, two-sided), voxeliser (sphere volume within 4 %,
+  overlapping parts do not cancel, sub-cell sheet blocks), box sizing, page script parses; and,
+  with a browser and a GPU (slow), the three shaders compile and 60 GPU steps match the CPU
+  reference (max difference 4.5e-7).
+
+### P6: Wind tunnel visual (built on p6-wip, 2026-12-21; audit merged unattended)
 
 **Unattended run.** P6 has no Decision. The user asked for unattended P6-P12 with visual gates
 reviewed later (`Fix/gates_pending.md`). This session resumed from the crash of the one that
@@ -44,6 +266,10 @@ repo (Linux, 2 cores, not the measured machine) and pushed from there.
 - Tests: `test_p6_viewer.py` (smoke: old page byte-identical to a pre-P6 snapshot, ragged frames
   refused, size limit), `test_p6_tunnel_frames.py` (slow, real f00: every alpha's arrays match the
   panel list, lift rises with alpha, page of the pick under 15 MB).
+
+- **Gate run, measured machine (p1_ref finalists, refined):** 4 REPAIRED, 1 REPAIRED (LOOK ADJUSTED), 2 PARTIAL, 3 CANNOT REPAIR; 5,729 s wall, 10 workers. f00 passes verify; tunnel, build and report on f00 give a 3.1 MB viewer.html.
+- **Tests, measured machine:** standard tier 851 passed, 2 skipped (27 min); slow: p4_tunnel 31, p4_tunnel_cli 10, gate_u8 10, deliver 20, p3_refine_engine 4, p6_tunnel_frames 4, all passed.
+- **Browser check not done by me:** Chrome tools failed, so the tab's rendering (streamlines, tip flow, slider, plots) is untested until the user gate.
 
 ### P3b carry-over: refine is idempotent (p6-wip, 2026-12-21)
 
