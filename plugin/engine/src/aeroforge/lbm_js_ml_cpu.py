@@ -161,6 +161,7 @@ function lbmMlCpu(B, cfg) {
       const m = look(lv[k], x, y, z), p = new Float64Array(Q);
       return momentsAt(k, m & 0x7FFFFFFF, 0, p);
     },
+    populations(k) { return fin[k]; },
     tau0,
   };
 }

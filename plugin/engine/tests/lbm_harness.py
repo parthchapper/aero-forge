@@ -153,13 +153,13 @@ def _pump(stream, sink: queue.Queue) -> None:  # noqa: ANN001
         sink.put(line)
 
 
-def run_gpu_harness(folder: Path, timeout: float = 60) -> list[str] | None:
+def run_gpu_harness(folder: Path, timeout: float = 60, html: str | None = None) -> list[str] | None:
     """Run the harness page in headless Chrome/Edge; its report lines, or None if no browser."""
     exe = browser_path()
     if exe is None:
         return None
     page = folder / "harness.html"
-    page.write_text(gpu_page(), encoding="utf-8")
+    page.write_text(html or gpu_page(), encoding="utf-8")
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as prof:
         cmd = [exe, "--headless=new", "--enable-unsafe-webgpu", "--enable-features=Vulkan,WebGPU"]
         cmd += ["--enable-logging=stderr", "--v=0", f"--user-data-dir={prof}", page.as_uri()]
