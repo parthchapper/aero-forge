@@ -72,3 +72,36 @@ References: VLM (same library, resolution converged) and Prandtl lifting line (s
 - Fail: setup suspect. Check domain size, mesh and wall treatment, fix, re-run **once**. If it
   passes only after a mesh fix, the f00 runs of the trial come from an unvalidated setup and f00 is
   rerun with the fixed settings. If it still fails, step 3 is skipped.
+
+## Steps 3 to 5 (criteria written while step 2 was running, before its result and before these runs)
+
+### Step 3: inviscid f00
+Euler = simpleFoam, laminar, nu 1e-12, slip on the airplane, same schemes, alpha 5.099 and 2.0,
+fresh fields. Run only if step 2 passes. Because step 1 found the trial's mesh is not the CAD, four
+pairs of numbers make a 2 x 2:
+  A trial, viscous, old STL (exists) | B Euler on the same mesh (the step as asked)
+  C viscous, fixed STL, same mesh settings | D Euler on C's mesh
+- **Converged**: CL and CD change less than 1 % over the last 300 iterations; if not, report the
+  mean and spread of the last 300 and call the run unconverged.
+- **Clean Euler**: CD minus the VLM's induced drag at the same CL (CDi = 0.0672 CL^2) is at most
+  0.008. Otherwise numerical loss is too large to read the run as inviscid.
+- **Recovery** R = (slope_Euler - slope_viscous) / (0.0704 - slope_viscous), same shape (B with A,
+  D with C): R >= 2/3 the loss is viscous; R <= 1/3 it is not; between: mixed. The same R for
+  dCm/dalpha with -0.0108 (VLM).
+- **The mesh error explains the disagreement** if C's lift slope is within the trial's band
+  (0.0563 to 0.0845) and C's dCm/dalpha is negative.
+The verdict on the shape rests on C and D.
+
+### Step 4: wall shear on the viscous result (A as asked, C because A's shape is wrong)
+Skin faces with p and wallShearStress. The sign of the shear is calibrated on attached flow (the
+pressure side of the wing at mid chord). A face is **separated** where its wall-shear along x points
+upstream. Per wing and tail strip: separation **starts at the leading edge** if the most forward
+separated patch begins at x/c < 0.10, at the trailing edge if behind x/c 0.60. Wings and tail have
+no creases (airfoil_facets 0); on the body, **crease-driven** if the share of separated area within
+5 mm of a crease (body polyhedron edge turning more than 15 deg) is at least twice the share of
+body area that near a crease. Pressure + shear are integrated by part (wing, tail, fin, body) and
+must first reproduce the run's CL and Cm within 2 %.
+
+### Step 5: neutral point
+x_NP = x_ref - c_ref dCm/dCL from alpha 2 and 5.099 about the tunnel file's moment point
+(x_ref 0.40457 m, c_ref 0.15499 m), for A to D, against the VLM's two-point and ten-point values.
