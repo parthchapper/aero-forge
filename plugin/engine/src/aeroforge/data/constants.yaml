@@ -414,3 +414,21 @@ print_motor_mount_m3_per_w: {value: 1.0e-7, unit: m3/W, source: "assumed (P8): s
 print_servo_mount_m3: {value: 2.0e-6, unit: m3, source: "assumed (P8): solid volume of one printed servo mount (2 cm3)"}
 print_bumper_m3: {value: 1.5e-5, unit: m3, source: "assumed (P8): solid volume of the nose bumper (15 cm3), the same again for a skid"}
 airfoil_perimeter_per_chord: {value: 2.05, unit: "-", source: "assumed (P8): perimeter of an airfoil section of about 12 % thickness per unit chord"}
+print_bed_margin_mm: {value: 5.0, unit: mm, source: "plan2 P9 (assumed): clearance kept free round every piece on the bed"}
+print_overhang_deg: {value: 45.0, unit: deg, source: "assumed (P9): a face leaning further than this from vertical, facing down, needs support"}
+print_bed_contact_mm: {value: 0.5, unit: mm, source: "assumed (P9): faces within this of the lowest point rest on the bed (no support counted)"}
+print_footprint_step_deg: {value: 3.0, unit: deg, source: "assumed (P9): turn step of the smallest-footprint search on the bed"}
+print_max_pieces: {value: 16, unit: count, source: "assumed (P9): most pieces one part is cut into; a part that still does not fit is reported"}
+print_rib_snap_frac: {value: 0.2, unit: "-", source: "assumed (P9): a cut moves onto a section station (rib) within this share of the cut spacing"}
+print_mount_keep_out_m: {value: 0.03, unit: m, source: "assumed (P9): a body cut stays this far from a motor mount's attach point"}
+print_dowel_d_m: {value: [0.003, 0.0032], unit: m, source: "plan2 P9 (assumed): 3 mm carbon or printed pin, and the hole bored for it (0.2 mm clearance)"}
+print_dowel_depth_m: {value: 0.01, unit: m, source: "assumed (P9): each dowel goes this deep into each neighbour"}
+print_dowel_wall_m: {value: 0.0015, unit: m, source: "assumed (P9): material kept round a dowel hole; a dowel that would break out is dropped"}
+print_dowel_fracs: {value: [0.3, 0.65], unit: "-", source: "assumed (P9): dowel positions across the cut section (chord for a surface, height for a body)"}
+print_section_probe_m: {value: 1.0, unit: m, source: "assumed (P9): reach of the line probe that measures a cut section"}
+print_section_probe_count: {value: 201, unit: count, source: "assumed (P9): points on that probe (5 mm apart over 1 m)"}
+print_glue_lap_m: {value: 0.008, unit: m, source: "plan2 P9 (assumed): glue lap of a joint, listed in the manifest"}
+print_mesh_tolerance_m: {value: 0.0005, unit: m, source: "assumed (P9): chord tolerance of the exported STL meshes"}
+print_place_tolerance_m: {value: 0.002, unit: m, source: "assumed (P9): chord tolerance of the meshes the placement search reads (coarse, fast)"}
+print_min_piece_frac: {value: 0.25, unit: "-", source: "assumed (P9): a cut moved onto a rib or off a mount keeps at least this share of the even spacing to its neighbours"}
+print_spar_clearance_m: {value: 0.0002, unit: m, source: "assumed (P9): radial clearance of the spar rod in its printed channel"}
