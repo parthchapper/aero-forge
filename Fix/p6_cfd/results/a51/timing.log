@@ -1,0 +1,18 @@
+0 s  start blockMesh
+1 s  start features
+1 s  start decompose
+3 s  start snappy
+203 s  start restore0
+203 s  FAILED restore0Dir -processor
+0 s  fields copied to the processor directories
+0 s  start checkMesh
+2 s  start solve
+3 s  FAILED mpirun --use-hwthread-cpus -np 16 simpleFoam -parallel
+0 s  fields copied to the processor directories
+0 s  start checkMesh
+2 s  start solve
+1426 s  solver done
+1426 s  start post
+1429 s  start vort
+1432 s  start reconstruct
+1433 s  FAILED reconstructPar -latestTime -fields (U p k omega nut yPlus vorticity)

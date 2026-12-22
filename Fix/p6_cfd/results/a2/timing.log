@@ -1,0 +1,8 @@
+0 s  fields copied to the processor directories
+0 s  start checkMesh
+2 s  start solve
+1019 s  solver done
+1019 s  start post
+1023 s  start vort
+1026 s  start sample
+1032 s  all done

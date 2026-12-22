@@ -7,6 +7,17 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
+### P6 OpenFOAM trial on the p1_ref pick (user request; branch p6-cfd, 2026-12-22; FAILED, awaiting the user)
+
+Half model of f00, simpleFoam k-omega SST with wall functions at 14.4 m/s, 1.62 M cells (snappyHexMesh,
+203 s), y+ mean 38.6 (1.2 to 124), alpha 5.099 and 2.0, 16 ranks in WSL2. Forces converged (CL change
+1e-5 relative over the last 300 iterations); a compact tip vortex core 1 chord behind the tip
+(omega c/U 3.9); but **CL 0.1445 at 5.099 and 0.0235 at 2.0, lift slope 0.039 per deg against the VLM's
+0.0704 (-44.5 %), a miss of the 20 % band**. Nothing exported to the viewer; no second round, as
+agreed. LBM runs gave about half of the VLM lift too; no run besides the VLM gives 0.296. Details,
+numbers, setup and the untested candidate causes: `Fix/p6_cfd/report.md`; protocol `PROTOCOL.md`;
+screenshots `Fix/p6_gate/cfd_alpha{5,2}_wake_slice.png`.
+
 ### P6 high-Reynolds trial (Re 20,000) and the decision to stop tuning the LBM (user request; p6-lbm, 2026-12-22; awaiting the user gate)
 
 **Decision (user, after this trial): stop tuning the LBM.** `viewer_lbm_re` is 0 again (chord Re
