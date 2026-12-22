@@ -12,18 +12,22 @@ const LBMCFG = T.lbm;
 const lbm = {ok: false, tried: false, visible: false, running: false, state: "idle", steps: 0,
   sps: 0, K: 1, showP: true, showV: false, showT: true, opacity: LBMCFG.opacity,
   vortThr: LBMCFG.vort_threshold, dirty: true, frame: 0, alpha: null, haveField: false,
-  busy: false, seq: 0};
+  busy: false, seq: 0, exp: false};
 window.__lbm = lbm;  // debug handle: state, camera, controls
 lbm.camera = camera; lbm.controls = controls;
+lbm.lines = lines; lbm.group = tunnelGroup; lbm.scene = scene;
 const lbmEl = id => document.getElementById(id);
 const lbmWait = ms => new Promise(r => setTimeout(r, ms));
 function lbmNote(text, bad) {
   const e = lbmEl("lbm-msg"); e.textContent = text; e.style.display = text ? "" : "none";
   e.classList.toggle("bad", !!bad);
 }
-function lbmAirplane() {  // the lit solid model with the flow, or the VLM delta-Cp panels
-  const on = lbm.visible, solid = on && lbm.ok && !lbm.panels;
-  for (const o of scene.children) if (!o.isLight && o !== tunnelGroup) o.visible = solid || !on;
+function lbmAirplane() {  // default: the model with the VLM panels and streamlines; with the
+  // experimental flow on: the lit solid model with the LBM flow, or the VLM delta-Cp panels
+  const on = lbm.visible, exp = on && lbm.exp && lbm.ok, solid = exp && !lbm.panels;
+  for (const o of scene.children) {
+    if (!o.isLight && o !== tunnelGroup) o.visible = exp ? solid : true;
+  }
   tunnelGroup.visible = on && !solid;
   for (const n in meshes) {
     if (parts[n].kind === "internal") continue;
@@ -238,7 +242,7 @@ function lbmStatus() {
 
 LOOP_JS = r"""
 async function lbmTick() {
-  if (!lbm.visible || !lbm.ok) { lbm.looping = false; return; }
+  if (!lbm.visible || !lbm.ok || !lbm.exp) { lbm.looping = false; return; }
   lbm.looping = true;
   if (!lbm.busy) {
     lbm.busy = true;
@@ -328,6 +332,9 @@ function lbmControls() {
   window.addEventListener("resize", lbmResize);
 }
 async function lbmEnter() {
+  if (!lbm.exp) {  // the experimental flow is off: nothing starts, the WebGPU device stays unused
+    lbmAirplane(); if (lbm.canvas) lbm.canvas.style.display = "none"; return;
+  }
   if (!lbm.tried) {
     lbm.tried = true; lbmNote("starting WebGPU…");
     try {
@@ -337,6 +344,10 @@ async function lbmEnter() {
       }
     } catch (err) { lbmFallback("The flow simulation could not start: " + err.message + "."); }
   }
+  if (!lbm.exp) {  // switched off while it was starting
+    window.lbmActive = false; lines.visible = true; lbmAirplane(); return;
+  }
+  if (lbm.ok) { window.lbmActive = true; lines.visible = false; }
   lbmAirplane();
   if (lbm.ok) { lbm.canvas.style.display = lbm.visible ? "" : "none"; lbm.dirty = true;
     if (lbm.visible && !lbm.looping) lbmTick(); }
@@ -344,8 +355,15 @@ async function lbmEnter() {
 let lbmDebounce = 0;
 window.addEventListener("tunnelframe", e => {
   lbm.alpha = e.detail.alpha;
-  if (!lbm.ok) return;
+  if (!lbm.ok || !lbm.exp) return;
   clearTimeout(lbmDebounce); lbmDebounce = setTimeout(lbmAlphaChanged, 700);
+});
+lbmEl("lbm-exp").addEventListener("change", e => {  // the "Experimental flow" switch
+  lbm.exp = e.target.checked; lbmEl("lbm-wrap").style.display = lbm.exp ? "" : "none";
+  if (lbm.exp) { lbmEnter(); return; }
+  window.lbmActive = false; lines.visible = true; show(+slider.value);  // the VLM streamlines
+  if (lbm.canvas) lbm.canvas.style.display = "none";
+  lbmAirplane();
 });
 window.addEventListener("tunneltab", e => {
   lbm.visible = e.detail.on;

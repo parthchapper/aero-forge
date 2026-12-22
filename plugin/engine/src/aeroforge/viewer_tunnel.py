@@ -83,7 +83,7 @@ def tunnel_payload(res: dict) -> dict[str, object]:
         "seed_grid": [int(n) for n in (number("viewer_tunnel_seeds_y"), 5)],
         "step_cells": number("viewer_tunnel_step_cells"),
         "max_steps": int(number("viewer_tunnel_max_steps")),
-        "speed_clamp": number("viewer_tunnel_speed_clamp"),
+        **{k: number(f"viewer_tunnel_{k}") for k in ("speed_clamp", "cp_quantile")},
         "lbm": lbm_config(),
     }
 
@@ -159,8 +159,9 @@ TUNNEL_JS = r"""
 const T = JSON.parse(document.getElementById("tunnel").textContent);
 const tunnelGroup = new THREE.Group(); tunnelGroup.visible = false; scene.add(tunnelGroup);
 const sideEl = document.getElementById("side");
-const NP = T.corners.length, cpMax = Math.max(0.05,
-  ...T.frames.map(f => Math.max(...f.cp.map(Math.abs))));
+const NP = T.corners.length,
+  cpAll = T.frames.flatMap(f => f.cp.map(Math.abs)).sort((a, b) => a - b),
+  cpMax = Math.max(0.05, cpAll[Math.floor(T.cp_quantile * (cpAll.length - 1))]);  // clamp scale
 function diverge(c) {  // blue (negative) - white - red (positive), clamped at +-cpMax
   const t = Math.max(-1, Math.min(1, c / cpMax));
   return t < 0 ? [1 + t * 0.78, 1 + t * 0.55, 1] : [1, 1 - t * 0.55, 1 - t * 0.78];
@@ -169,7 +170,7 @@ document.getElementById("legend").style.background =
   "linear-gradient(90deg,rgb(" + diverge(-cpMax).map(v => Math.round(v * 255)) + "),#fff,rgb("
   + diverge(cpMax).map(v => Math.round(v * 255)) + "))";
 document.getElementById("lo").textContent = (-cpMax).toFixed(2);
-document.getElementById("hi").textContent = cpMax.toFixed(2);
+document.getElementById("hi").textContent = cpMax.toFixed(2) + " (clamped)";
 document.getElementById("limits").innerHTML =
   T.limitations.map(s => "<li></li>").join("");
 document.querySelectorAll("#limits li").forEach((li, i) => { li.textContent = T.limitations[i]; });

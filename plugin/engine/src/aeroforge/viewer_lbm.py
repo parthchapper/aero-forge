@@ -24,8 +24,8 @@ from aeroforge.lbm_wgsl_ml import ml_wgsl
 from aeroforge.lbm_wgsl_ml_view import ADVECT, SPRITES, VOLUME
 
 NOTE = (
-    "LBM flow view is qualitative: lattice Reynolds number far below the real ~3e5; "
-    "forces come from the VLM tunnel."
+    "LBM flow view is qualitative: lattice Reynolds number far below the real ~3e5, so its lift "
+    "is about half of the VLM's; forces come from the VLM tunnel."
 )
 LEGEND = "pressure (shown as a heat scale)"
 INTS = ("levels", "nt", "sponge_cells", "ray_steps", "tracers", "max_batch", "target_cells")
@@ -44,6 +44,8 @@ KEYS = (
 CSS = """
 #lbm .note{margin:8px 12px;padding:8px;border:1px solid #d9a441;background:#fff7e6;font-size:12px}
 #lbm .note.bad{border-color:#b3261e;background:#fdecea}
+#lbm-exp-l{display:block;margin:8px 12px;font-size:13px}
+#lbm-exp-l small{color:#6a5200}
 #lbm-ctl{margin:4px 12px;font-size:12px}
 #lbm-ctl button{font:inherit;padding:2px 10px;margin-right:4px}
 #lbm-ctl label{display:block;margin:2px 0}
@@ -57,7 +59,9 @@ CSS = """
 """
 
 SIDE = (
-    '<div id="lbm"><h2>Flow simulation (LBM, WebGPU) '
+    '<div id="lbm"><label id="lbm-exp-l"><input type="checkbox" id="lbm-exp"> <b>Experimental '
+    "flow</b> (LBM on the GPU) <small>qualitative, lift about half of VLM</small></label>"
+    '<div id="lbm-wrap" style="display:none"><h2>Flow simulation (LBM, WebGPU) '
     '<small id="lbm-re" style="font-weight:normal"></small></h2>'
     '<div id="lbm-msg" class="note"></div>'
     '<div id="lbm-body"><div id="lbm-ctl"><button id="lbm-sim" disabled>Simulate</button>'
@@ -83,7 +87,7 @@ SIDE = (
     '<div style="margin:6px 12px 0;font-size:12px">tracer colour: speed |V| / V&infin;</div>'
     '<div id="lbm-leg2"></div><div id="lbm-legl"><span>0</span><span>0.7</span>'
     "<span>1.4 (free stream = 1)</span></div>"
-    f'<div class="note">{NOTE}</div></div></div>'
+    f'<div class="note">{NOTE}</div></div></div></div>'
 )
 
 

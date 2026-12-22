@@ -92,9 +92,19 @@ def test_a_candidate_is_not_dropped_because_the_machine_is_busy() -> None:
             assert proc.stdout is not None
             proc.stdout.readline()
         t0 = time.monotonic()
-        factor = number("refine_wall_factor")
-        assert run_limited(lambda: _burn(0.4) and 9, 1.0, lambda: -1, factor) == 9
+        # Flaky before (failed in 3 of the full standard runs, passes alone): with 2 busy processes
+        # per core and other work on the machine the 0.4 CPU s task can take over refine's wall
+        # safety limit (refine_wall_factor x 1 s), and then the wall net, which this test is not
+        # about, drops it. The wall net has its own test above, so here it is set out of reach and
+        # only the CPU-time rule is under test.
+        factor = max(number("refine_wall_factor"), 100.0)
+        cpu0 = time.process_time()
+        got = run_limited(lambda: _burn(0.4) and 9, 1.0, lambda: -1, factor)
         slowed = time.monotonic() - t0
+        # a failure says which limit dropped the task: the wall one (slowed ~ factor x 1 s, little
+        # CPU used) or the CPU one (the pytest process had other threads burning CPU)
+        why = f"dropped after {slowed:.1f} s wall, {time.process_time() - cpu0:.2f} s process CPU"
+        assert got == 9, why
     finally:
         for proc in procs:
             proc.kill()

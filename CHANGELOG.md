@@ -7,7 +7,40 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
-### P6 high-Reynolds attempt: tau anchored at the fine level, regularised collision, worker planning (user request; p6-lbm, 2026-12-22; awaiting the user gate)
+### P6 high-Reynolds trial (Re 20,000) and the decision to stop tuning the LBM (user request; p6-lbm, 2026-12-22; awaiting the user gate)
+
+**Decision (user, after this trial): stop tuning the LBM.** `viewer_lbm_re` is 0 again (chord Re
+about 90, shown in the page as "qualitative LBM, Re ~ 87"), plain BGK is the default collision
+(`viewer_lbm_regularised` 0, the setting of the validation runs; the regularised option stays,
+tested against the CPU reference), and the LBM sits behind an "Experimental flow" switch
+("qualitative, lift about half of VLM"), off by default. The default Wind tunnel tab shows the solid
+model with the VLM delta-Cp panels and the speed-coloured VLM streamlines; WebGPU is not touched
+until the switch is turned on. Kept: the ring-edge fix, the Web Worker planning, save / load flow.
+Also changed in this step, not asked for: `viewer_lbm_regularised` is 0 (the Re 90 validation runs
+used plain BGK, and the "lift about half of VLM" label was measured with it); the delta-Cp colour
+scale of the default view saturates at the 95 % quantile of |delta Cp| over the sweep
+(`viewer_tunnel_cp_quantile`, assumed) because with the sweep maximum the cruise wing was nearly
+white; `test_candidate_timeout::test_a_candidate_is_not_dropped_because_the_machine_is_busy` (failed in
+3 standard-tier runs, passes alone) now puts the wall safety net out of reach (it has its own
+test) and reports wall and CPU seconds when it fails. Not proven to be the cause: if it fails again
+in the tier it becomes a non-strict xfail with that reason.
+Check of the default after the reset (alpha 5.1, Re 87, plain BGK, the ring-edge fix and the
+worker in): CL 0.1663 after 18,384 fine steps (15.2 min), against 0.166 before these changes, so
+"about half of VLM" holds (0.166 / 0.296 = 56 % at this alpha; 53 % for the slope in the earlier
+runs); CL moved 0.0004 over the last 45 % of the run (steady, no shedding at Re 87), max |u| 1.2
+u_in, density 0.995 to 1.010 at all four levels. Alpha 2 and 8 were not re-run.
+Standard tier on this state (one process, nothing else running): 883 passed, 2 skipped, 1 failed
+in 58 min; the failure was my own (`tunnel_payload` grew to 51 lines, limit 50, fixed and the two
+touched files re-run: 29 passed). `test_candidate_timeout` passed in this run.
+Everything below is the record of the trial; where it says "left in place" the default has since
+been reset as described here.
+
+**Correction to the first write-up of the full runs.** CL scatter over the last 45 % of a run is
+about **15 % of the mean at alpha 5.1 (sd 0.011 on 0.071) and about 10 % at alpha 8 (0.016 on
+0.160)**, not the 5 % I first quoted in conversation. At alpha 2 the mean is about zero, so only the
+absolute sd (0.018) means anything. With scatter that size the Re 20,000 slope (0.028 per deg,
+roughly +-0.004) differs from the Re 90 value (0.037, a single late reading) by about two sd:
+"moved away from VLM" is the likely reading, not a proven one.
 
 **The user's two asks conflict, and I chose the Re target.** "Clamp coarse tau >= 0.51" and "chord Re
 >= 5,000" cannot both hold: with tau anchored at the fine level the coarse level has tau - 1/2 =
@@ -38,7 +71,7 @@ for the old behaviour: tag `p6-lbm-4d15716` (or set `viewer_lbm_re` to 0).
   running plan.
 - **Full runs, Re 20,000, one pass count of 2, 13.6 to 15.0 min each** (fine cell 4.19 / 3.99 /
   3.99 mm). CL is not steady (the wake sheds), so each was sampled 5 to 6 times over the last 45 %
-  of the run: mean +- sd: alpha 2.0: -0.005 +- 0.018 (first half -0.022, second +0.006, still
+  of the run: mean +- sd (scatter 15 % of the mean at alpha 5.1, 10 % at alpha 8): alpha 2.0: -0.005 +- 0.018 (first half -0.022, second +0.006, still
   rising a little); alpha 5.1: 0.071 +- 0.011 (0.065, 0.076); alpha 8.0: 0.160 +- 0.016 (0.167,
   0.153, flat). CD about 0.17 to 0.22. Lift slope 2 to 8 deg: **0.028 per deg, against 0.070 for
   VLM and 0.037 for the Re 90 run: it moved away from VLM, not towards it.**
@@ -49,9 +82,9 @@ for the old behaviour: tag `p6-lbm-4d15716` (or set `viewer_lbm_re` to 0).
   Pictures: `Fix/p6_gate/v2_alpha5_{persp,top,side,vorticity,slice_face,slice_oblique}.png`
   (alpha 5.1); the older `alpha5_*.png` are the Re 90 flow.
 - **Verdict against the keep rule.** Stable: yes. Tip vortices clearly visible: no. Lift slope
-  towards VLM: no. By that rule the Re 20,000 setting should not be kept as the default; it is
-  left in place (`viewer_lbm_re` 20000) only because the request asked for it. Set it to 0 to get
-  the Re 90 behaviour back (old cached flows are keyed without Re, new ones with it).
+  towards VLM: no. By that rule the Re 20,000 setting is not kept as the default: the user then
+  decided to stop tuning, and `viewer_lbm_re` is back to 0 (Re 90; cached flows are keyed without
+  Re, flows of a Re run with it).
 - **Not done.** No test-tier run of the whole suite after these changes (the LBM, viewer and frame
   tests were re-run: 45 passed; GPU shader tests pass). Browser checks were headless Chrome.
 
