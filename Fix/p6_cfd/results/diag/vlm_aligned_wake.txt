@@ -1,0 +1,8 @@
+core 1e-08 s4 c6 aligned=False slope 0.0704 dCm -0.0108 NP 428.3
+core 1e-08 s4 c6 aligned=True  slope 0.0523 dCm +0.0488 NP 259.8
+core 1e-08 s6 c8 aligned=True  slope 0.0738 dCm -0.0100 NP 425.6
+core 1e-08 s8 c8 aligned=True  slope -0.0890 dCm +0.5329 NP 1332.6
+core 1e-08 s12 c10 aligned=True  slope 0.0705 dCm +0.0023 NP 399.5
+core 1e-08 s16 c12 aligned=True  slope 0.1085 dCm -0.0023 NP 407.8
+core 1e-08 s24 c12 aligned=True  slope 20182105.3461 dCm -3251383.6680 NP 429.5
+core 1e-08 s32 c12 aligned=True  slope 11519899.1048 dCm +49190716.9749 NP -257.2

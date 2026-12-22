@@ -1,0 +1,29 @@
+old STL (the trial's):
+   surface0 y=0.09 tc 1.817 at x/c 0.475, mid 0.567 at 0.475, angle -0.130
+   surface0 y=0.15 tc 1.916 at x/c 0.550, mid 0.900 at 0.525, angle 0.179
+   surface0 y=0.22 tc 4.232 at x/c 0.450, mid 0.860 at 0.200, angle 0.864
+   surface0 y=0.3 tc 2.635 at x/c 0.550, mid 0.440 at 0.300, angle 0.593
+   surface0 y=0.36 tc 0.765 at x/c 0.675, mid 0.236 at 0.075, angle 0.239
+   surface0 y=0.45 tc 1.099 at x/c 0.600, mid 0.373 at 0.800, angle 0.314
+   surface0 y=0.54 tc 0.773 at x/c 0.650, mid 0.176 at 0.075, angle 0.079
+   surface1 y=0.09 tc 3.284 at x/c 0.375, mid 1.730 at 0.425, angle -0.137
+   surface1 y=0.15 tc 2.560 at x/c 0.425, mid 1.165 at 0.325, angle -0.139
+   surface1 y=0.25 tc 2.249 at x/c 0.450, mid 0.986 at 0.550, angle 0.485
+   surface1 y=0.35 tc 1.684 at x/c 0.650, mid 0.496 at 0.575, angle 0.331
+   surface1 y=0.44 tc 0.722 at x/c 0.850, mid 0.187 at 0.475, angle 0.154
+<scratchpad>/inputs/half.stl triangles 60900 watertight True {'tc_pct': 4.232, 'mid_pct': 1.73, 'angle_deg': 0.864} REJECTED
+
+fixed STL:
+   surface0 y=0.09 tc 0.026 at x/c 0.150, mid 0.076 at 0.850, angle -0.004
+   surface0 y=0.15 tc 0.029 at x/c 0.275, mid 0.020 at 0.800, angle -0.001
+   surface0 y=0.22 tc 0.033 at x/c 0.200, mid 0.085 at 0.250, angle -0.001
+   surface0 y=0.3 tc 0.027 at x/c 0.825, mid 0.189 at 0.800, angle -0.009
+   surface0 y=0.36 tc 0.042 at x/c 0.300, mid 0.048 at 0.150, angle -0.000
+   surface0 y=0.45 tc 0.036 at x/c 0.675, mid 0.107 at 0.700, angle 0.000
+   surface0 y=0.54 tc 0.049 at x/c 0.525, mid 0.038 at 0.425, angle -0.005
+   surface1 y=0.09 tc 0.036 at x/c 0.475, mid 0.046 at 0.500, angle 0.006
+   surface1 y=0.15 tc 0.042 at x/c 0.400, mid 0.067 at 0.425, angle -0.001
+   surface1 y=0.25 tc 0.054 at x/c 0.925, mid 0.058 at 0.050, angle 0.001
+   surface1 y=0.35 tc 0.039 at x/c 0.275, mid 0.069 at 0.050, angle -0.004
+   surface1 y=0.44 tc 0.045 at x/c 0.925, mid 0.055 at 0.375, angle 0.005
+<scratchpad>/half_fixed.stl triangles 560990 watertight True {'tc_pct': 0.054, 'mid_pct': 0.189, 'angle_deg': 0.009} ACCEPTED

@@ -46,3 +46,15 @@ Every mismatch is listed, including ones by construction (body sheet, parts left
 Also the VLM's own sensitivity (script only): spanwise x chordwise resolution doubled and quadrupled,
 and the wake aligned with the freestream if the library allows. The VLM counts as **resolution
 independent** if the lift slope moves less than 5 % and the neutral point less than 5 % of the chord.
+
+### Step 1 result and the corrected STL (added after step 1 ran, before any new CFD)
+Exact CAD against VLM: no mismatch beyond the limits except one tail-tip angle (0.23 deg). **The STL
+that was meshed for the trial is not the CAD** (make_stl.py, 0.1 mm tessellation: long sliver
+triangles across each panel; thickness, camber and local angle wrong between sections), and the
+mesh reproduced it. So the trial's viscous result belongs to a distorted shape. Consequences, fixed
+now:
+- A corrected STL is made with the same procedure and a finer tessellation (make_stl_fixed.py). It
+  is **accepted** if it is watertight and, at all 12 stations, t/c and the mean line are within
+  0.2 % of chord and the angle within 0.2 deg of the exact CAD (B-rep).
+- The mesh settings, domain and solver settings stay those of the trial.
+- The trial's case is kept untouched; runs on the old STL are labelled "old STL".
