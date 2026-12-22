@@ -105,3 +105,14 @@ must first reproduce the run's CL and Cm within 2 %.
 ### Step 5: neutral point
 x_NP = x_ref - c_ref dCm/dCL from alpha 2 and 5.099 about the tunnel file's moment point
 (x_ref 0.40457 m, c_ref 0.15499 m), for A to D, against the VLM's two-point and ten-point values.
+
+### Step 2, run 1: FAIL (recorded before the re-run)
+CL 0.1876 (converged), against VLM 0.3944 and lifting line 0.4150: -52 % / -55 %. CD 0.0287,
+y+ 6 / 53 / 112, 1.32 M cells, 946 s. **Cause found**: make_case.py's blockMeshDict has two faces
+swapped: the symmetryPlane patch is on the floor (z = -1.2 m, 3420 = 90 x 38 faces) and the y = 0
+plane is farfield, so the half wing's root is open to the freestream and the floor blocks the
+inclined inflow. The trial's f00 case has the same patches (same script).
+**Fix for the one re-run**: swap the two faces back in make_case.py. Nothing else changes. Same
+criteria. Consequences as written above: the trial's f00 runs come from an invalid setup, f00 is
+rerun with the fixed case. Step 3's run B (Euler on the trial's mesh) is **dropped**: that mesh
+carries the wrong boundary patches, so it could not settle anything.

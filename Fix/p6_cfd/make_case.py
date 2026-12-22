@@ -51,8 +51,8 @@ blocks ( hex (0 1 3 2 4 5 7 6) ({n[0]} {n[1]} {n[2]}) simpleGrading (1 1 1) );
 edges ();
 boundary
 (
-    farfield {{ type patch; faces ( (0 4 6 2) (1 3 7 5) (2 6 7 3) (0 1 5 4) (4 5 7 6) ); }}
-    symmetry {{ type symmetryPlane; faces ( (0 2 3 1) ); }}
+    farfield {{ type patch; faces ( (0 4 6 2) (1 3 7 5) (2 6 7 3) (0 2 3 1) (4 5 7 6) ); }}
+    symmetry {{ type symmetryPlane; faces ( (0 1 5 4) ); }}
 );
 mergePatchPairs ();""")
 
