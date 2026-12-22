@@ -13291,3 +13291,15 @@ py tests\test_tune.py tests\test_u2_followups.py tests\test_vec3.py
 - 17:04:20 PASSED tests/test_vec3.py::test_cross3_is_bit_identical_to_np_cross[shape3] (0.0 s)
 - 17:04:20 PASSED tests/test_vec3.py::test_cross3_broadcasts_like_np_cross (0.0 s)
 - 17:04:20 PASSED tests/test_vec3.py::test_next_row_is_np_roll_by_minus_one (0.0 s)
+
+## p6-cfd diagnosis (2026-12-22, manual CFD and script runs; no engine code changed, no pytest run)
+
+| run | result |
+|---|---|
+| step 1 geometry, CAD vs VLM | match (chord 0.5 %, edges 0.6 mm, one angle 0.23 deg) |
+| step 1 geometry, meshed STL vs CAD | FAIL: thickness 4.2 % of chord, mean line 1.7 %, angle 0.86 deg |
+| fixed STL vs CAD | pass: 0.05 %, 0.19 %, 0.01 deg |
+| step 2 NACA 0012, run 1 | FAIL: CL 0.188 vs 0.394 (symmetry plane on the floor), 946 s |
+| step 2 NACA 0012, run 2 | FAIL: CL 0.250 vs 0.394, 949 s |
+| step 3 Euler | skipped (step 2 failed) |
+| run C, f00 fixed, alpha 5.099 / 2.0 | CL 0.224 / 0.072, neutral point 0.405 m, 1775 s / 953 s (unvalidated) |

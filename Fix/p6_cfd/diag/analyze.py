@@ -32,6 +32,7 @@ from aeroforge.models import Design, Requirements
 ALPHAS = (5.099, 2.0)
 PARTS = {"body0": "body", "surface0_R": "wing", "surface1_R": "tail", "surface2": "fin"}
 CREASE_DEG, CREASE_BAND = 15.0, 0.005
+SPLIT_X = 0.68  # m: between the front wing's body sheet (ends 0.63) and the rear one's (from 0.73)
 
 
 def read_skin(path: str) -> dict:
@@ -135,6 +136,14 @@ def analyse(skin: dict, alpha: float, flow: dict, d: Design, wings: list, trees:
             "Cm": float(moment[k].sum() / (q * s_half * c)),
             "area_m2": float(area[k].sum()),
         }
+    # front / rear groups for the comparison with the VLM, whose two surfaces carry the body sheet:
+    # body faces ahead of SPLIT_X go with the wing, the rest with the tail
+    front = (part == "surface0_R") | ((part == "body0") & (ctr[:, 0] < SPLIT_X))
+    result["groups"] = {
+        g: {"CL": float(total[k].sum(axis=0) @ lift / (q * s_half)),
+            "Cm": float(moment[k].sum() / (q * s_half * c))}
+        for g, k in (("front", front), ("rear", ~front))
+    }
     if "wallShearStress" not in skin:
         return result
     sep = fric[:, 0] < 0
@@ -196,6 +205,10 @@ def main(design_dir: str, tunnel: str, skin5: str, skin2: str, prefix: str) -> N
                 "dCm": (hi["parts"][p]["Cm"] - lo["parts"][p]["Cm"]) / da}
             for p in PARTS.values()
         },
+    }
+    out["groups_per_deg"] = {
+        g: {k: (hi["groups"][g][k] - lo["groups"][g][k]) / da for k in ("CL", "Cm")}
+        for g in ("front", "rear")
     }
     if "_map" in hi:
         fig, ax = plt.subplots(1, 2, figsize=(11, 6), sharey=True)

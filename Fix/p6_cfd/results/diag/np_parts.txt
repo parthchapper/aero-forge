@@ -6,13 +6,8 @@ VLM, wings only
    surface0  dCL/da 0.0434  acts at x 0.183
    surface1  dCL/da 0.0244  acts at x 0.868
    total     dCL/da 0.0678  NP 0.4299
-CFD, A_trial (skin at one iteration)
-   body      dCL/da 0.0033  acts at x 0.284
-   wing      dCL/da 0.0238  acts at x 0.156
-   tail      dCL/da 0.0118  acts at x 0.873
-   total     dCL/da 0.0390  NP 0.3856  (without the body's forces 0.3951)
-CFD, C_fixed (skin at one iteration)
-   body      dCL/da 0.0041  acts at x 0.260
-   wing      dCL/da 0.0291  acts at x 0.167
-   tail      dCL/da 0.0163  acts at x 0.862
-   total     dCL/da 0.0495  NP 0.4037  (without the body's forces 0.4166)
+like for like (POST HOC): front = wing + body ahead of the split, rear = the rest
+   VLM      front 0.0448 at 0.178   rear 0.0255 at 0.868   rear/front 0.569
+   A_trial  front 0.0270 at 0.170   rear 0.0120 at 0.870   rear/front 0.446   CFD/VLM front 0.60 rear 0.47   total NP 0.3856
+   C_fixed  front 0.0329 at 0.174   rear 0.0166 at 0.860   rear/front 0.504   CFD/VLM front 0.73 rear 0.65   total NP 0.4037
+   neutral point at the CG needs rear/front = 0.489

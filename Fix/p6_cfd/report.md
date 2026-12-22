@@ -1,5 +1,8 @@
 # p6-cfd trial: OpenFOAM on the p1_ref pick f00 (2026-12-22)
 
+> **Superseded by `diagnosis.md`.** This setup had the symmetry plane on the floor and an STL that
+> did not follow the CAD. Do not use the numbers or the conclusions below.
+
 **Result: fail.** Converged forces and a clear tip-vortex core, but the lift slope is 45 % below the
 VLM's, far outside the 20 % band. Per the rules of the trial nothing was exported to the viewer and
 there was no second round. The protocol is in `PROTOCOL.md` (written before the first run).

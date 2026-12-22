@@ -27,16 +27,25 @@ def main(res: str, tunnel: str) -> None:
             if dcl > 1e-6:
                 print(f"   {name:9s} dCL/da {dcl:.4f}  acts at x {at(dcl, dcm):.3f}")
         print(f"   total     dCL/da {tot[0]:.4f}  NP {at(*tot):.4f}")
+    vlm = next(r for r in sens["runs"] if "parts" in r and r["model"].startswith("tunnel"))
+    ref = {}
+    for g, name in (("front", "surface0"), ("rear", "surface1")):
+        p = vlm["parts"][name]
+        ref[g] = ((p["CL"][1] - p["CL"][0]) / DA, (p["Cm"][1] - p["Cm"][0]) / DA)
+    print(f"like for like (POST HOC): front = wing + body ahead of the split, rear = the rest")
+    print(f"   VLM      front {ref['front'][0]:.4f} at {at(*ref['front']):.3f}   rear "
+          f"{ref['rear'][0]:.4f} at {at(*ref['rear']):.3f}   rear/front "
+          f"{ref['rear'][0] / ref['front'][0]:.3f}")
     for tag in ("A_trial", "C_fixed"):
         o = json.loads((Path(res) / f"{tag}.json").read_text())
-        print("CFD,", tag, "(skin at one iteration)")
-        parts = o["parts_per_deg"]
-        for name, p in parts.items():
-            if p["dCL"] > 1e-3:
-                print(f"   {name:9s} dCL/da {p['dCL']:.4f}  acts at x {at(p['dCL'], p['dCm']):.3f}")
-        no_body = [sum(parts[n][k] for n in ("wing", "tail", "fin")) for k in ("dCL", "dCm")]
-        print(f"   total     dCL/da {o['slope_per_deg']:.4f}  NP {o['np_x_m']:.4f}"
-              f"  (without the body's forces {at(*no_body):.4f})")
+        g = o["groups_per_deg"]
+        f, r = (g["front"]["CL"], g["front"]["Cm"]), (g["rear"]["CL"], g["rear"]["Cm"])
+        print(f"   {tag:8s} front {f[0]:.4f} at {at(*f):.3f}   rear {r[0]:.4f} at {at(*r):.3f}"
+              f"   rear/front {r[0] / f[0]:.3f}   CFD/VLM front {f[0] / ref['front'][0]:.2f}"
+              f" rear {r[0] / ref['rear'][0]:.2f}   total NP {o['np_x_m']:.4f}")
+    a_f, x_f = ref["front"][0], at(*ref["front"])
+    x_r, x_cg = at(*ref["rear"]), x
+    print(f"   neutral point at the CG needs rear/front = {(x_cg - x_f) / (x_r - x_cg):.3f}")
 
 
 if __name__ == "__main__":

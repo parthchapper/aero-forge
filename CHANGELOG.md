@@ -7,6 +7,21 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
+### P6 diagnosis of the OpenFOAM against VLM disagreement (user request; branch p6-cfd, 2026-12-22; awaiting the user)
+
+No engine change. `Fix/p6_cfd/diagnosis.md` has the evidence.
+- **The trial below is withdrawn.** Its case had the symmetry plane on the floor (two faces swapped
+  in `make_case.py`, fixed) and an STL that did not follow the CAD (`cq.exporters.export` meshes with
+  a relative deflection; `diag/make_stl_fixed.py`).
+- **Setup validation failed**: NACA 0012 half wing CL 0.188 (patches as in the trial), then 0.250
+  (patches fixed) against VLM 0.394 and lifting line 0.415. Euler run skipped by the user's rule.
+- f00 rerun with both bugs fixed (unvalidated): CL 0.224 / 0.072, dCm/dalpha -0.0002 per deg
+  (neutral), against the trial's 0.145 / 0.024 and +0.0048.
+- **Lift: trust the VLM. Stability: not established.** f00's static margin is 0.161 (tunnel), 0.125
+  (tier 2, the check), -0.008 (tier 1). Affected if wrong: the balance step, `static`, `trim`.
+  Proposed (not implemented): a passing NACA case first, then f00, then any engine change.
+- Faceting is not the cause of the lift gap (no creases on wings or tail; almost no separation).
+
 ### P6 OpenFOAM trial on the p1_ref pick (user request; branch p6-cfd, 2026-12-22; FAILED, awaiting the user)
 
 Half model of f00, simpleFoam k-omega SST with wall functions at 14.4 m/s, 1.62 M cells (snappyHexMesh,
