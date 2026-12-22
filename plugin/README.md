@@ -12,8 +12,10 @@ You get CAD with internals, a cut list, rendered views, a report and a self-cont
 speed, box layout; small shape changes only if needed). Only REPAIRED finalists go on to the critic
 when any exist. A virtual **wind tunnel** (vortex-lattice sweep) runs on the three shown, and the
 viewer gains a **Wind tunnel** tab (panels coloured by pressure, an alpha slider, streamlines,
-CL/CD/Cm plots). The mass model is itemised and checked against five real RC aircraft
-(`Fix/validation.md`).
+CL/CD/Cm plots, and an "Experimental flow" switch, off by default). `refine` and `verify` place the
+CG so that the lower of two static-margin estimates is at least 5 % (the CG rule), and report.md
+says where to balance the aircraft and how far the estimates disagree. **Read [Limits](#limits)
+before building anything.**
 
 ## Install
 ```
@@ -59,7 +61,8 @@ triangulated faces of a merged sheet.
   filter removed), novelty, seed, assumed constants. Designs that fail mass, power or efficiency
   carry a LOOKS-ONLY banner.
 - `refined.md`: what `refine` changed per finalist (REPAIRED, REPAIRED (LOOK ADJUSTED), PARTIAL, CANNOT REPAIR with its blocking check), before and after checks, gene changes. Repaired finalists rank first in `verify`. `finalists.json` is never edited.
-- `report.md` also has Refine (status and gene changes), Wind tunnel (lift slope, static margin,
+- `report.md` also has Limits, Balance and stability (CG range in mm behind the nose, static margin
+  by each method), Refine (status and gene changes), Wind tunnel (lift slope, static margin,
   best and cruise L/D, gaps against the engine's tiers, limitations) and Timings sections.
 - `tunnel/<finalist>.json` and `.md`: the wind tunnel sweep of each finalist shown to the critic.
 - `viewer.html`: opens from a disk (three.js loads from cdn.jsdelivr.net, so it needs a network
@@ -90,9 +93,22 @@ codes: 0 ok, 1 check or design failed, 2 bad input (names the field or control),
 - `engine/`: the Python package (`python -m aeroforge <cmd>`); `scripts/`: `setup_env.py`, `refresh_plugin.py`.
 
 ## Limits
-Conceptual design only: low-order aerodynamics, analytic structure and mass estimates. Faceted
-wings are the smooth parent section plus an assumed corner drag; strict edge alignment is exact
-for wings and tails but best effort for bodies. Some bodies give up panels when they cannot
+Conceptual design only: low-order aerodynamics, analytic structure and mass estimates.
+
+- **No aero-forge design has been flown.** Nothing here is flight-cleared.
+- **The wind tunnel is a vortex-lattice (VLM) calculation**, not a tunnel and not CFD: no flow
+  separation, no body thickness. The "Experimental flow" view (a lattice-Boltzmann simulation) is
+  qualitative only; its lift is about half of the VLM's.
+- **CFD is unvalidated.** An OpenFOAM trial read 37 % low in lift on a plain NACA 0012 wing. It is
+  parked on branch `p6-cfd`; no check, report or viewer uses it.
+- **The stability methods disagree.** On the reference designs their static margins differ by up to
+  41 % of the mean chord. When 5 % cannot be reached in both without failing another check, the CG
+  stays and the report says "static margin disputed". Glide test before powered flight.
+- **Mass was within 15 % on 3 of 5 real aircraft.** The other two came out 42 % and 34 % too light,
+  after the mass lines were calibrated on those same five. Power, endurance and static margin are
+  also optimistic. Weigh every part. Details: `Fix/validation.md` in the repository.
+
+Faceted wings are the smooth parent section plus an assumed corner drag; strict edge alignment is
+exact for wings and tails but best effort for bodies. Some bodies give up panels when they cannot
 hold the design (noted in the report). The search can deliver fewer finalists than asked at a
-high `alienness` (it says so and never pads). Not flight-cleared: check every design before
-building or flying it.
+high `alienness` (it says so and never pads).
