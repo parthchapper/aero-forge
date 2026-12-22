@@ -23,3 +23,26 @@ round of tuning.
   y -> -y.
 - Pass = converged AND slope within 20 % AND the vortex core. Pass: export Cp, streamlines and the
   slice to the viewer as a "CFD" toggle. Fail: report why and stop.
+
+# Diagnosis of the f00 disagreement (2026-12-22, 18:16 AST onwards)
+
+Question: which of OpenFOAM and the VLM is right on lift and on stability. Diagnosis only: no engine
+change, no tuning to make them agree. Limits: 60 min per run, 4 h in total (deadline 22:16 AST).
+Each step's criteria are committed before the step runs.
+
+## Step 1: geometry, no CFD (criteria written before the comparison)
+Three geometries of f00: the build's CAD (STEP parts / the STL that was meshed), the CFD mesh's
+snapped wall patch (case a51), and the VLM model (`blended_wings(d)` of the same design.yaml).
+Compared at spanwise stations on the wing and tail. A **mismatch** is any of:
+- chord differs by more than 1 % (CFD wall patch: 2 %);
+- leading or trailing edge position differs by more than 1.5 mm in x or z (wall patch: 2.5 mm, one
+  surface cell);
+- incidence + twist differs by more than 0.2 deg; mean-line camber by more than 0.2 % of chord;
+- thickness / chord differs by more than 0.5 % of chord from the design's t/c;
+- tip span position differs by more than 2 mm;
+- reference area, reference chord or moment point differ from the tunnel file by more than 0.1 %;
+  moment point against the design's aft CG by more than 0.5 mm.
+Every mismatch is listed, including ones by construction (body sheet, parts left out).
+Also the VLM's own sensitivity (script only): spanwise x chordwise resolution doubled and quadrupled,
+and the wake aligned with the freestream if the library allows. The VLM counts as **resolution
+independent** if the lift slope moves less than 5 % and the neutral point less than 5 % of the chord.
