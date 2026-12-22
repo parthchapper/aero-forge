@@ -38,7 +38,7 @@ function done() { console.log("HARNESS_BEGIN\n" + out.join("\n") + "\nHARNESS_EN
   const B = lbmBuild({nc: [32, 16, 12], L: 2, zone: {lo: zl, dims: zd,
     mask: new Uint8Array(40 * 16 * 8).fill(1)}, solid: cyl(zl, zd), nt: 2, margin: 2});
   const cfg = {u: [0.08, 0, 0.01], tau0: 0.52, smag: 0.1, sponge: 3, spongeK: 0.15, closed: false,
-    cpScale: 1 / (1.5 * 0.0065), vortScale: [1, 1], maxBytes: 0};
+    cpScale: 1 / (1.5 * 0.0065), vortScale: [1, 1], maxBytes: 0, reg: REG};
   const gpu = lbmMlGpu(dev, B, cfg, LBM_ML_WGSL), cpu = lbmMlCpu(B, cfg);
   const STEPS = 12;
   await gpu.run(STEPS); for (let s = 0; s < STEPS; s++) cpu.step();
@@ -59,20 +59,21 @@ function done() { console.log("HARNESS_BEGIN\n" + out.join("\n") + "\nHARNESS_EN
 """
 
 
-def page() -> str:
-    """The harness page: modules, WGSL and the comparison script."""
+def page(reg: int = 0) -> str:
+    """The harness page: modules, WGSL and the comparison script (reg: regularised collision)."""
     code = json.dumps(ml_wgsl())
     return (
-        f"<!doctype html><script>const LBM_ML_WGSL = {code};\n"
+        f"<!doctype html><script>const REG = {reg}; const LBM_ML_WGSL = {code};\n"
         f"{ml_cpu_module_js().rsplit('module.exports', 1)[0]}{ml_gpu_js()}{MAIN}</script>"
     )
 
 
 @pytest.mark.slow
-def test_the_multilevel_shaders_match_the_cpu_reference(tmp_path: Path) -> None:
+@pytest.mark.parametrize("reg", [0, 1], ids=["bgk", "regularised"])
+def test_the_multilevel_shaders_match_the_cpu_reference(tmp_path: Path, reg: int) -> None:
     if browser_path() is None:
         pytest.skip("no Chrome or Edge")
-    report = run_gpu_harness(tmp_path, html=page())
+    report = run_gpu_harness(tmp_path, html=page(reg))
     if report is None or any(ln in ("NOGPU", "NOADAPTER") for ln in report):
         pytest.skip("the browser has no WebGPU adapter here")
     text = "\n".join(report)

@@ -21,6 +21,11 @@ function lbmAlignMat(alpha) {
   return new THREE.Matrix4().set(c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0, 0, 0, 0, 1);
 }
 
+function lbmSliceX() {  // the slice plane: behind the trailing edge of the outer wing tip
+  const t = lbm.geo.tips.reduce((a, b) => Math.abs(b.y) > Math.abs(a.y) ? b : a);
+  return t.x1 + LBMCFG.slice_chords * T.c_ref_m;
+}
+
 function lbmWriteView() {  // camera and tiers -> the render uniform; returns nothing
   const G = lbm.geo, F = new Float32Array(88), Rm = lbmAlignMat(G.alpha);
   camera.updateMatrixWorld();
@@ -29,9 +34,10 @@ function lbmWriteView() {  // camera and tiers -> the render uniform; returns no
     camera.matrixWorldInverse).multiply(Rm.clone().transpose());
   F.set(camera.projectionMatrixInverse.elements, 0); F.set(cam.elements, 16);
   F.set(vp.elements, 32);
-  F.set([...G.lo, 0, ...G.hi, 0], 48);
-  F.set([LBMCFG.cp_range, lbm.opacity, lbm.vortThr, (lbm.showP ? 1 : 0) + (lbm.showV ? 2 : 0)], 56);
-  F.set([LBMCFG.ray_steps, LBMCFG.cp_floor, 0, 0], 60);
+  F.set([...G.lo, T.c_ref_m, ...G.hi, 0], 48);  // lo.w = reference chord
+  const flags = (lbm.showP ? 1 : 0) + (lbm.showV ? 2 : 0) + (lbm.showW ? 4 : 0);
+  F.set([LBMCFG.cp_range, lbm.opacity, lbm.vortThr, flags], 56);
+  F.set([LBMCFG.ray_steps, LBMCFG.cp_floor, lbmSliceX(), LBMCFG.slice_range], 60);
   lbm.tiers.forEach((t, i) => F.set([...t.org, t.h, ...t.dims, 1], 64 + 8 * i));
   lbm.device.queue.writeBuffer(lbm.ub, 0, F);
   const c = lbm.canvas;
@@ -53,7 +59,8 @@ function lbmBindView() {  // bind groups of the three passes for the current tie
   const dev = lbm.device, e = (binding, resource) => ({binding, resource}), bf = b => ({buffer: b});
   const v = lbm.tiers.map(t => t.A.createView()), w = lbm.tiers.map(t => t.V.createView());
   const bg = (p, en) => dev.createBindGroup({layout: p.getBindGroupLayout(0), entries: en});
-  lbm.bgVol = bg(lbm.PV.volume, [e(0, bf(lbm.ub)), e(1, v[0]), e(2, v[1]), e(3, v[2])]);
+  lbm.bgVol = bg(lbm.PV.volume, [e(0, bf(lbm.ub)), e(1, v[0]), e(2, v[1]), e(3, v[2]),
+    e(4, w[0]), e(5, w[1]), e(6, w[2])]);
   lbm.bgSpr = bg(lbm.PV.sprites, [e(0, bf(lbm.ub)), e(1, bf(lbm.pts)), e(2, bf(lbm.spd)),
     e(3, bf(lbm.spb))]);
   lbm.bgAdv = bg(lbm.PV.advect, [e(0, bf(lbm.ub)), e(1, bf(lbm.pts)), e(2, bf(lbm.spd)),
@@ -187,7 +194,7 @@ async function lbmPack() {  // the settled flow as one ArrayBuffer
   const G = lbm.geo, parts = [];
   for (const t of lbm.tiers) parts.push(await lbmPackTier(t));
   const head = JSON.stringify({v: 1, finalist: T.finalist, alpha: G.alpha, lo: G.lo, hi: G.hi,
-    tips: G.tips, bb: G.bb, hf: G.hf, steps: lbm.steps, info: lbm.info,
+    tips: G.tips, bb: G.bb, hf: G.hf, steps: lbm.steps, info: lbm.info, re: lbm.re,
     tiers: lbm.tiers.map(t => ({org: t.org, dims: t.dims, h: t.h}))});
   const hb = new TextEncoder().encode(head), total = parts.reduce((s, p) => s + p.length, 0);
   const out = new Uint8Array(4 + hb.length + total);
@@ -206,7 +213,7 @@ async function lbmUnpack(gz) {  // -> {geo, tiers, steps, info} with textures on
     tiers.push(lbmUnpackTier(buf.subarray(o, o + n), t)); o += n;
   }
   return {geo: {alpha: h.alpha, lo: h.lo, hi: h.hi, tips: h.tips, bb: h.bb, hf: h.hf}, tiers,
-    steps: h.steps, info: h.info, finalist: h.finalist};
+    steps: h.steps, info: h.info, finalist: h.finalist, re: h.re};
 }
 
 function lbmIdb() {
@@ -230,7 +237,8 @@ async function lbmIdbGet(key) {
     rq.onsuccess = () => ok(rq.result || null); rq.onerror = () => no(rq.error);
   });
 }
-const lbmKey = alpha => T.finalist + "|" + (+alpha).toFixed(2) + "|L" + LBMCFG.levels;
+const lbmKey = alpha => T.finalist + "|" + (+alpha).toFixed(2) + "|L" + LBMCFG.levels
+  + (lbmReTarget() > 0 ? "|Re" + lbmReTarget() : "");
 """
 
 

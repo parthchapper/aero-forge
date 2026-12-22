@@ -116,6 +116,39 @@ async function lbmForceNow() {  // lattice force on the airplane, as coefficient
   return {F, cd: F[0] / (q * S), cy: F[1] / (q * S), cl: F[2] / (q * S)};
 }
 lbm.force = lbmForceNow;
+function lbmReTarget() { return lbm.reTarget !== undefined ? lbm.reTarget : LBMCFG.re; }
+function lbmTau0(hf) {  // base relaxation time of the coarsest level
+  const L = LBMCFG.levels, re = lbmReTarget();
+  if (!(re > 0)) return LBMCFG.tau;  // legacy: tau anchored at the coarsest level
+  const tauFm = 3 * LBMCFG.u_in * (T.c_ref_m / hf) / re;  // fine level tau - 1/2
+  return Math.max(LBMCFG.tau_min, 0.5 + tauFm / 2 ** (L - 1));
+}
+function lbmReOf(hf) {  // molecular Reynolds number on the reference chord, from the real tau
+  const tauFm = (lbmTau0(hf) - 0.5) * 2 ** (LBMCFG.levels - 1);
+  return LBMCFG.u_in * (T.c_ref_m / hf) / (tauFm / 3);
+}
+function lbmReLabel(re) {
+  lbmEl("lbm-re").textContent = re > 0 ? "qualitative LBM, Re \u2248 " + Math.round(re)
+    : "qualitative LBM, Re unknown";
+}
+async function lbmHealth() {  // per level: NaN count, max |u| / u_in, density range (debug and tests)
+  await lbm.gpu.fields(); const out = [];
+  for (let k = 0; k < lbm.R.B.L; k++) {
+    const m = await lbm.gpu.macro(k); let nan = 0, mu = 0, r0 = 9, r1 = 0;
+    for (let i = 0; i < m.length; i += 4) {
+      const u = Math.hypot(m[i], m[i + 1], m[i + 2]), r = m[i + 3];
+      if (!(u === u) || !(r === r)) { nan++; continue; }
+      if (u > mu) mu = u; if (r < r0) r0 = r; if (r > r1) r1 = r;
+    }
+    const lv = lbm.R.B.levels[k], low = [];
+    for (let i = 0; i < m.length && low.length < 400; i += 4) if (m[i + 3] < 0.9) low.push(i / 4);
+    out.push({k, nan, maxU: mu / LBMCFG.u_in, rho: [r0, r1], nLow: low.length,
+      lowRing: low.filter(c => c >= lv.nInt).length, lowSolid: low.filter(c => lv.coord[c] >>> 31).length,
+      first: low.slice(0, 3).map(c => [lv.coord[c] & 1023, (lv.coord[c] >> 10) & 1023, (lv.coord[c] >> 20) & 1023])});
+  }
+  return out;
+}
+lbm.health = lbmHealth;
 function lbmPlanText(R) {
   const p = R.plan, mb = x => (x / 1e6).toFixed(x < 1e7 ? 2 : 1), cells = R.B.cellsPerLevel;
   const t = lbmThickness(), why = p.hf > p.target * 1.01
@@ -132,9 +165,16 @@ async function lbmPrepare(seq) {  // plan the grid for the current alpha; no GPU
   lbmNote("planning the grid for alpha " + lbm.alpha.toFixed(1) + " deg (zone, levels, budget)…");
   await lbmWait(30);
   if (seq !== undefined && seq !== lbm.seq) return;
+  if (lbm.job) lbm.job.cancel();
+  const t0 = performance.now(), job = lbm.job = lbmPlanJob(lbm.meshes, lbm.alpha, lbmCfg(),
+    p => lbmNote("planning the grid: trying a fine cell of " + (p.hf * 1000).toFixed(2) + " mm ("
+      + p.mb.toFixed(0) + " MB" + (p.ok ? ", fits)" : ", too big)")));
   try {
-    const rot = lbmAlign(lbm.meshes, lbm.alpha), R = lbmResolve(rot, lbmCfg());
-    lbm.R = R; lbm.state = "ready"; lbm.target = R.ex.fineSteps; lbm.info = lbmPlanText(R);
+    const R = await job.promise;
+    if (lbm.job !== job || (seq !== undefined && seq !== lbm.seq)) return;
+    lbm.planMs = performance.now() - t0; lbm.R = R; lbm.re = lbmReOf(R.plan.hf);
+    lbmReLabel(lbm.re); lbm.state = "ready";
+    lbm.target = R.ex.fineSteps; lbm.info = lbmPlanText(R);
     lbmEl("lbm-plan").textContent = lbm.info; lbmNote("");
     lbmEl("lbm-sps").textContent = "press Simulate: the flow takes about " + R.ex.minutes.toFixed(0)
       + " min to settle on a GPU like this; the result is kept for reopening";
@@ -151,10 +191,13 @@ async function lbmSimulate() {
   const p = R.plan, c = LBMCFG;
   lbmNote("allocating the levels on the GPU…"); await lbmWait(30);
   try {
-    const cfg = {u: [c.u_in, 0, 0], tau0: c.tau, smag: c.smagorinsky, sponge: c.sponge_cells,
+    const cfg = {u: [c.u_in, 0, 0], tau0: lbmTau0(p.hf),
+      smag: lbm.smag !== undefined ? lbm.smag : c.smagorinsky,
+      reg: (lbm.reg !== undefined ? lbm.reg : LBMCFG.regularised) ? 1 : 0,
+      sponge: c.sponge_cells,
       spongeK: c.sponge_strength, closed: false, cpScale: 1 / (1.5 * c.u_in ** 2),
       vortScale: R.B.levels.map((_, k) => T.c_ref_m / (p.hf * 2 ** k) / c.u_in), maxBytes: 0};
-    lbm.gpu = lbmMlGpu(lbm.device, R.B, cfg, LBM_WGSL.solver);
+    lbm.cfg = cfg; lbm.gpu = lbmMlGpu(lbm.device, R.B, cfg, LBM_WGSL.solver);
     await lbm.device.queue.onSubmittedWorkDone();
   } catch (err) { lbmDispose(); lbm.state = "ready"; lbmNote("The GPU refused the levels: "
     + err.message + ". Lower viewer_lbm_mem_mb.", true); return; }
@@ -237,6 +280,7 @@ async function lbmLoadBuffer(gz, how, seq) {  // a saved flow: no solver, no pla
     return;
   }
   lbm.alpha = lbm.haveAlpha = f.geo.alpha; lbm.info = f.info || "";
+  lbm.re = f.re || 0; lbmReLabel(lbm.re);
   lbm.steps = f.steps; lbm.target = f.steps; lbm.R = null; lbm.sps = 0;
   lbmShowTiers(f.tiers, f.geo); lbm.state = "cached";
   lbmEl("lbm-plan").textContent = lbm.info; lbmEl("lbm-sps").textContent = how
@@ -272,6 +316,7 @@ function lbmControls() {
     if (f) await lbmLoadBuffer(await f.arrayBuffer(), "loaded " + f.name);
   });
   on("lbm-panels", "change", e => { lbm.panels = e.target.checked; lbmAirplane(); });
+  on("lbm-showw", "change", e => { lbm.showW = e.target.checked; lbm.dirty = true; });
   on("lbm-showp", "change", e => { lbm.showP = e.target.checked; lbm.dirty = true; });
   on("lbm-showv", "change", e => { lbm.showV = e.target.checked; lbm.dirty = true; });
   on("lbm-showt", "change", e => { lbm.showT = e.target.checked; lbm.dirty = true; });

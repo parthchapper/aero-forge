@@ -406,6 +406,11 @@ viewer_lbm_batch_ms: {value: 600, unit: "ms", source: "assumed (P6 multi-level L
 viewer_lbm_max_batch: {value: 4, unit: "count", source: "assumed (P6 multi-level LBM): most coarse steps in one batch"}
 viewer_lbm_refresh_s: {value: 3, unit: "s", source: "assumed (P6 multi-level LBM): how often the picture is refreshed from the running solver"}
 viewer_lbm_tracer_step_m: {value: 0.012, unit: "m", source: "assumed (P6 multi-level LBM): tracer displacement per frame at the free-stream speed, so the motion is readable"}
+viewer_lbm_slice_range: {value: 6.0, unit: "omega_x c / U", source: "assumed (P6 tip-vortex slice): streamwise vorticity at full colour on the slice"}
+viewer_lbm_slice_chords: {value: 1.0, unit: "chords", source: "assumed (user request): the slice plane sits this far behind the trailing edge of the outer wing tip"}
+viewer_lbm_re: {value: 5000, unit: "Reynolds number on the reference chord", source: "assumed (user request: fine-level chord Re at least 5,000, stretch 20,000): molecular Re the relaxation time is anchored to at the fine level; 0 keeps viewer_lbm_tau at the coarsest level. The Smagorinsky term adds viscosity on top"}
+viewer_lbm_tau_min: {value: 0.50001, unit: "-", source: "assumed (P6 tau experiment): floor of the coarsest level base relaxation time. The user asked for 0.51, but anchoring tau at the fine level gives the coarse level tau - 1/2 = (fine tau - 1/2) / 8, so a 0.51 floor caps the chord Re near 90 and rules out the 5,000 target; the floor here only stops tau reaching 1/2"}
+viewer_lbm_regularised: {value: 1, unit: "flag", source: "assumed (user request): 1 = regularised BGK collision (non-equilibrium part rebuilt from its second moment), 0 = plain BGK"}
 refine_cruise_min_move: {value: 0.01, unit: "-", source: "assumed (P3b, carry-over): a shrink or speed move under this relative size counts as no move, so a converged finalist refines to itself (a second refine spends 0 evaluations)"}
 refine_stall_area_margin: {value: 1.03, unit: "-", source: "assumed (P3b): the wing shrinks no closer than this to the area that just meets stall and hand launch"}
 refine_battery_frac: {value: [0.6, 4.0], unit: "-", source: "assumed: battery Wh may move within this range of the finalist's own battery"}

@@ -91,8 +91,16 @@ fn collide(c: u32, p: vec3<i32>, f: ptr<function, array<f32, 19>>) {
   let tau = 0.5 * (t0 + sqrt(t0 * t0 + 18.0 * 1.41421356 * L.par.y * L.par.y * qn / rho));
   var sw = 0.0;
   if (L.cnt.z != 0u && L.par.z == 0.0) { sw = sponge_weight(p); }
+  let tr = (pd.x + pd.y + pd.z) / 3.0;
   for (var i = 0u; i < 19u; i++) {
-    var fo = (*f)[i] - ((*f)[i] - feq(i, rho, u)) / tau;
+    let e = vec3<f32>(E[i]);
+    // regularised (flag): the non-equilibrium part is rebuilt from its second moment only
+    var neq = (*f)[i] - feq(i, rho, u);
+    if (L.flg.z != 0u) {
+      neq = 4.5 * W[i] * (dot(e * e, pd) + 2.0 * (e.x * e.y * po.x + e.x * e.z * po.y
+        + e.y * e.z * po.z) - tr);
+    }
+    var fo = feq(i, rho, u) + (1.0 - 1.0 / tau) * neq;
     if (sw > 0.0) { fo = mix(fo, feq(i, 1.0, L.u.xyz), sw); }
     fout[i * L.cnt.x + c] = fo;
   }
@@ -147,12 +155,14 @@ fn fill_ring(@builtin(global_invocation_id) g: vec3<u32>, @builtin(num_workgroup
   var pp: array<f32, 19>;
   var rho = 0.0;
   var um = vec3<f32>(0.0);
+  var wsum = 0.0;
   for (var s = 0; s < 8; s++) {
     let a = vec3<i32>(s & 1, (s >> 1) & 1, (s >> 2) & 1);
     let wv = select(1.0 - fr, fr, a == vec3<i32>(1));
     let wt = wv.x * wv.y * wv.z;
     let m = look_c(i0 + a);
-    if (m == NONE) { continue; }
+    if (m == NONE || (m >> 31u) != 0u) { continue; }
+    wsum += wt;
     let idx = m & 0x7FFFFFFFu;
     var r = 0.0;
     var mm = vec3<f32>(0.0);
@@ -164,8 +174,10 @@ fn fill_ring(@builtin(global_invocation_id) g: vec3<u32>, @builtin(num_workgroup
     rho += wt * r; um += wt * uu;
     for (var i = 0u; i < 19u; i++) { acc[i] += wt * (pp[i] - feq(i, r, uu)); }
   }
+  // a ring cell at the edge of the box has fewer coarse neighbours: renormalise the weights
+  let iw = 1.0 / max(wsum, 1e-6);
   for (var i = 0u; i < 19u; i++) {
-    fout[i * L.cnt.x + c] = feq(i, rho, um) + L.cpl.x * acc[i];
+    fout[i * L.cnt.x + c] = feq(i, rho * iw, um * iw) + L.cpl.x * acc[i] * iw;
   }
 }
 

@@ -17,6 +17,7 @@ from aeroforge.lbm_js_ml_gpu import ml_gpu_js
 from aeroforge.lbm_js_ml_page import page_js
 from aeroforge.lbm_js_ml_view import view_js
 from aeroforge.lbm_js_voxel import VOXEL_JS
+from aeroforge.lbm_js_worker import JOB_JS, worker_source
 from aeroforge.lbm_js_zone import zone_js
 from aeroforge.lbm_lattice import js_lattice
 from aeroforge.lbm_wgsl_ml import ml_wgsl
@@ -36,7 +37,8 @@ KEYS = (
     *("budget_fraction", "u_in", "tau", "smagorinsky", "sponge_cells", "sponge_strength"),
     *("skin_cells", "batch_ms", "max_batch", "refresh_s", "render_scale", "ray_steps"),
     *("cp_range", "opacity", "cp_floor", "vort_threshold", "tracers", "tracer_age"),
-    *("tracer_step_m", "sprite_px", "settle_passes"),
+    *("tracer_step_m", "sprite_px", "settle_passes", "slice_range", "slice_chords", "re"),
+    *("tau_min", "regularised"),
 )
 
 CSS = """
@@ -55,7 +57,9 @@ CSS = """
 """
 
 SIDE = (
-    '<div id="lbm"><h2>Flow simulation (LBM, WebGPU)</h2><div id="lbm-msg" class="note"></div>'
+    '<div id="lbm"><h2>Flow simulation (LBM, WebGPU) '
+    '<small id="lbm-re" style="font-weight:normal"></small></h2>'
+    '<div id="lbm-msg" class="note"></div>'
     '<div id="lbm-body"><div id="lbm-ctl"><button id="lbm-sim" disabled>Simulate</button>'
     '<button id="lbm-run" disabled>Run</button><button id="lbm-pause" disabled>Pause</button>'
     '<button id="lbm-save" disabled>Save flow</button>'
@@ -64,6 +68,8 @@ SIDE = (
     "model</label>"
     '<label><input type="checkbox" id="lbm-showp" checked> pressure volume</label>'
     '<label><input type="checkbox" id="lbm-showv"> vorticity isosurface (tip vortices)</label>'
+    '<label><input type="checkbox" id="lbm-showw"> streamwise vorticity slice, 1 chord behind '
+    "the wing</label>"
     '<label><input type="checkbox" id="lbm-showt" checked> tracer particles (tip seeding)</label>'
     '<label>opacity<input type="range" id="lbm-op" min="0.02" max="0.6" step="0.01" '
     'value="__OP__"></label>'
@@ -72,6 +78,8 @@ SIDE = (
     '<div id="lbm-plan"></div><div id="lbm-sps"></div><div id="lbm-settle"></div>'
     f'<div style="margin:6px 12px 0;font-size:12px">{LEGEND}</div><div id="lbm-leg"></div>'
     '<div id="lbm-legl"><span>low (cold)</span><span>0</span><span>high (hot)</span></div>'
+    '<div style="margin:6px 12px 0;font-size:12px">slice: streamwise vorticity '
+    "&omega;x&middot;c/V&infin;, blue = negative, red = positive</div>"
     '<div style="margin:6px 12px 0;font-size:12px">tracer colour: speed |V| / V&infin;</div>'
     '<div id="lbm-leg2"></div><div id="lbm-legl"><span>0</span><span>0.7</span>'
     "<span>1.4 (free stream = 1)</span></div>"
@@ -95,4 +103,6 @@ def lbm_js() -> str:
     """The page script: shader sources, voxeliser, planner, levels, GPU driver, view and page."""
     shaders = {"solver": ml_wgsl(), "volume": VOLUME, "sprites": SPRITES, "advect": ADVECT}
     pieces = (js_lattice(), VOXEL_JS, levels_js(), zone_js(), ml_gpu_js(), view_js(), page_js())
-    return f"const LBM_WGSL = {json.dumps(shaders)};\n" + "\n".join(pieces)
+    head = f"const LBM_WGSL = {json.dumps(shaders)};\n"
+    head += f"const LBM_WORKER_SRC = {json.dumps(worker_source())};\n"
+    return head + "\n".join((*pieces, JOB_JS))

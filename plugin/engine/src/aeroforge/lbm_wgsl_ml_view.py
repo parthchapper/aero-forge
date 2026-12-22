@@ -15,8 +15,8 @@ struct Tier { org: vec4<f32>, dims: vec4<f32> }  // org.w = cell size; dims.w = 
 struct R {
   inv_proj: mat4x4<f32>, cam: mat4x4<f32>, vp: mat4x4<f32>,
   lo: vec4<f32>, hi: vec4<f32>,
-  a: vec4<f32>,  // cp range, opacity, vorticity level, flags (1 pressure, 2 vorticity)
-  b: vec4<f32>,  // ray steps, cp floor, 0, 0
+  a: vec4<f32>,  // cp range, opacity, vorticity level, flags (1 pressure, 2 vorticity, 4 slice)
+  b: vec4<f32>,  // ray steps, cp floor, slice x, slice range (omega_x c / U at full colour)
   t: array<Tier, 3>,
 }
 @group(0) @binding(0) var<uniform> V: R;
@@ -36,6 +36,49 @@ VOLUME = (
 @group(0) @binding(1) var ta0: texture_3d<f32>;
 @group(0) @binding(2) var ta1: texture_3d<f32>;
 @group(0) @binding(3) var ta2: texture_3d<f32>;
+@group(0) @binding(4) var tv0: texture_3d<f32>;
+@group(0) @binding(5) var tv1: texture_3d<f32>;
+@group(0) @binding(6) var tv2: texture_3d<f32>;
+
+fn vel(p: vec3<f32>) -> vec4<f32> {  // u / U and state, from the finest tier that has the point
+  var c = tier_cell(0, p);
+  if (c.x >= 0) { let s = textureLoad(tv0, c, 0); if (s.w > 0.5) { return s; } }
+  c = tier_cell(1, p);
+  if (c.x >= 0) { let s = textureLoad(tv1, c, 0); if (s.w > 0.5) { return s; } }
+  c = tier_cell(2, p);
+  if (c.x >= 0) { let s = textureLoad(tv2, c, 0); if (s.w > 0.5) { return s; } }
+  return vec4<f32>(0.0);
+}
+
+fn tier_h(p: vec3<f32>) -> f32 {
+  for (var i = 0; i < 3; i++) {
+    let c = tier_cell(i, p);
+    if (c.x >= 0) { return V.t[i].org.w; }
+  }
+  return 0.0;
+}
+
+// streamwise vorticity omega_x c / U = (dw/dy - dv/dz) c / U by central differences of one cell
+fn omega_x(p: vec3<f32>) -> f32 {
+  let h = tier_h(p);
+  if (h <= 0.0) { return 0.0; }
+  let o = vel(p);
+  var yp = vel(p + vec3<f32>(0.0, h, 0.0));
+  var ym = vel(p - vec3<f32>(0.0, h, 0.0));
+  var zp = vel(p + vec3<f32>(0.0, 0.0, h));
+  var zm = vel(p - vec3<f32>(0.0, 0.0, h));
+  if (yp.w != 1.0) { yp = o; }
+  if (ym.w != 1.0) { ym = o; }
+  if (zp.w != 1.0) { zp = o; }
+  if (zm.w != 1.0) { zm = o; }
+  return ((yp.z - ym.z) - (zp.y - zm.y)) / (2.0 * h) * V.lo.w;
+}
+
+fn diverge(v: f32) -> vec3<f32> {  // -1 blue, 0 white, +1 red
+  let t = clamp(v, -1.0, 1.0);
+  return select(mix(vec3<f32>(1.0), vec3<f32>(0.10, 0.30, 0.90), -t),
+    mix(vec3<f32>(1.0), vec3<f32>(0.90, 0.15, 0.10), t), t > 0.0);
+}
 
 fn lookup(p: vec3<f32>) -> vec4<f32> {
   var c = tier_cell(0, p);
@@ -110,6 +153,7 @@ fn fs(fi: VOut) -> FOut {
   var col = vec3<f32>(0.0);
   var alpha = 0.0;
   var prev = -1.0;
+  var pp = ro + rd * hit.x;
   let j = jitter(fi.pos.xy);
   for (var k = 0; k < steps; k++) {
     let p = ro + rd * (hit.x + (f32(k) + j) * dt);
@@ -119,13 +163,24 @@ fn fs(fi: VOut) -> FOut {
       out.depth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
       break;
     }
+    if ((flags & 4u) != 0u && (pp.x - V.b.z) * (p.x - V.b.z) < 0.0) {
+      let w = omega_x(p) / V.b.w;
+      let sa = 0.92 * smoothstep(0.03, 0.25, abs(w));
+      col += (1.0 - alpha) * sa * diverge(w);
+      alpha += (1.0 - alpha) * sa;
+    }
+    pp = p;
+    // the sponge and the inlet are not flow: fade the pressure out towards the box faces
+    let dface = min(min(p.x - V.lo.x, V.hi.x - p.x), min(min(p.y - V.lo.y, V.hi.y - p.y),
+      min(p.z - V.lo.z, V.hi.z - p.z)));
+    let edge = smoothstep(0.0, 1.0, (dface - 2.0 * V.t[2].org.w) / (8.0 * V.t[2].org.w));
     if ((flags & 1u) != 0u) {
-      let v = clamp(s.x / V.a.x, -1.0, 1.0);
+      let v = clamp(s.x / V.a.x, -1.0, 1.0) * edge;
       let sa = 1.0 - exp(-V.a.y * smoothstep(V.b.y, 0.9, abs(v)) * dt / 0.02);
       col += (1.0 - alpha) * sa * heat(v);
       alpha += (1.0 - alpha) * sa;
     }
-    if ((flags & 2u) != 0u && k > 0 && (prev - V.a.z) * (s.y - V.a.z) < 0.0) {
+    if ((flags & 2u) != 0u && k > 0 && edge > 0.5 && (prev - V.a.z) * (s.y - V.a.z) < 0.0) {
       let shade = 0.35 + 0.65 * abs(dot(vort_normal(p), rd));
       col += (1.0 - alpha) * 0.75 * shade * vec3<f32>(0.25, 0.90, 0.45);
       alpha += (1.0 - alpha) * 0.75;

@@ -18,7 +18,7 @@ function lbmMlUniform(B, k, cfg, w) {
   u32.set([l.n, l.nInt, k === L - 1 ? 1 : 0, cfg.sponge], 16);
   f32.set([t(k), cfg.smag, cfg.closed ? 1 : 0, w], 20);
   f32.set([sc, 1 / sc, cfg.cpScale, cfg.vortScale[k]], 24);
-  u32.set([k === 1 ? 1 : 0, l.rest.length, 0, 0], 28);
+  u32.set([k === 1 ? 1 : 0, l.rest.length, cfg.reg ? 1 : 0, 0], 28);
   return buf;
 }
 

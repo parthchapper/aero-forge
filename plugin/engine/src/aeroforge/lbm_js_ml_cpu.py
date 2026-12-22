@@ -81,8 +81,14 @@ function lbmMlCpu(B, cfg) {
       const d = Math.min(nn[0] - 1 - p[0], p[1], nn[1] - 1 - p[1], p[2], nn[2] - 1 - p[2]);
       if (d < cfg.sponge) sw = cfg.spongeK * (1 - d / cfg.sponge) ** 2;
     }
+    const tr = (pd[0] + pd[1] + pd[2]) / 3;
     for (let i = 0; i < Q; i++) {
-      let fo = f[i] - (f[i] - feq(i, rho, v)) / tau;
+      const e = LBM_E[i];
+      // regularised: the non-equilibrium part is rebuilt from its second moment only
+      const neq = cfg.reg ? 4.5 * LBM_W[i] * (e[0] * e[0] * pd[0] + e[1] * e[1] * pd[1]
+        + e[2] * e[2] * pd[2] + 2 * (e[0] * e[1] * po[0] + e[0] * e[2] * po[1]
+        + e[1] * e[2] * po[2]) - tr) : f[i] - feq(i, rho, v);
+      let fo = feq(i, rho, v) + (1 - 1 / tau) * neq;
       if (sw > 0) fo += (feq(i, 1, u) - fo) * sw;
       fout[k][i * n + c] = fo;
     }
