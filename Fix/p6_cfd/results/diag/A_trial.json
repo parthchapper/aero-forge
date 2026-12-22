@@ -1,0 +1,171 @@
+{
+ "slope_per_deg": 0.0390352974323976,
+ "dCm_per_deg": 0.004787272634812898,
+ "np_x_m": 0.3855664544711994,
+ "parts_per_deg": {
+  "body": {
+   "dCL": 0.003329344083248999,
+   "dCm": 0.0025982017002161525
+  },
+  "wing": {
+   "dCL": 0.023766391028632924,
+   "dCm": 0.03808609997891384
+  },
+  "tail": {
+   "dCL": 0.011785375970266113,
+   "dCm": -0.03558852884279033
+  },
+  "fin": {
+   "dCL": 0.0001541863502489307,
+   "dCm": -0.0003085002015267742
+  }
+ },
+ "runs": [
+  {
+   "alpha": 5.099,
+   "shear_sign": -1.0,
+   "CL": 0.14445882360358853,
+   "CD": 0.031013134584170897,
+   "Cm": 0.1273208434175928,
+   "CL_pressure": 0.14496704612858627,
+   "parts": {
+    "body": {
+     "CL": 0.013726836513159323,
+     "CD": 0.005948019041731566,
+     "Cm": 0.013373868317703786,
+     "area_m2": 0.09329424098450169
+    },
+    "wing": {
+     "CL": 0.10737286342770831,
+     "CD": 0.01407109572639646,
+     "Cm": 0.17148214556964914,
+     "area_m2": 0.15612568654935488
+    },
+    "tail": {
+     "CL": 0.02307894951020596,
+     "CD": 0.009471569290458046,
+     "Cm": -0.05767307304188029,
+     "area_m2": 0.13744460827619934
+    },
+    "fin": {
+     "CL": 0.00028017415251338105,
+     "CD": 0.0015224505255845575,
+     "Cm": 0.00013790257212016,
+     "area_m2": 0.018912210836262416
+    }
+   },
+   "separation": {
+    "wing suction": {
+     "separated_area_frac": 0.0017021356020572294,
+     "strips": 25,
+     "strips_separated": 0,
+     "onset_median_xc": null,
+     "onset_min_xc": null,
+     "strips_onset_at_LE": 0
+    },
+    "wing pressure": {
+     "separated_area_frac": 0.0,
+     "strips": 25,
+     "strips_separated": 0,
+     "onset_median_xc": null,
+     "onset_min_xc": null,
+     "strips_onset_at_LE": 0
+    },
+    "tail suction": {
+     "separated_area_frac": 0.0019639802165462203,
+     "strips": 21,
+     "strips_separated": 0,
+     "onset_median_xc": null,
+     "onset_min_xc": null,
+     "strips_onset_at_LE": 0
+    },
+    "tail pressure": {
+     "separated_area_frac": 0.0,
+     "strips": 21,
+     "strips_separated": 0,
+     "onset_median_xc": null,
+     "onset_min_xc": null,
+     "strips_onset_at_LE": 0
+    },
+    "body": {
+     "separated_area_frac": 0.0013477291285694593,
+     "area_share_near_crease": 0.20849775627351896,
+     "separated_share_near_crease": 0.7186765183237652
+    }
+   }
+  },
+  {
+   "alpha": 2.0,
+   "shear_sign": -1.0,
+   "CL": 0.02348843686058835,
+   "CD": 0.02516060903136146,
+   "Cm": 0.11248508552230764,
+   "CL_pressure": 0.02360063390165539,
+   "parts": {
+    "body": {
+     "CL": 0.0034091991991706742,
+     "CD": 0.0048515061580513,
+     "Cm": 0.005322041248733929,
+     "area_m2": 0.09329424098450169
+    },
+    "wing": {
+     "CL": 0.033720817629974885,
+     "CD": 0.01005357759393393,
+     "Cm": 0.053453321734995146,
+     "area_m2": 0.15612568654935488
+    },
+    "tail": {
+     "CL": -0.01344393062164873,
+     "CD": 0.008317667771639564,
+     "Cm": 0.05261577784192695,
+     "area_m2": 0.13744460827619934
+    },
+    "fin": {
+     "CL": -0.0001976493469080552,
+     "CD": 0.0019378575077365942,
+     "Cm": 0.0010939446966516332,
+     "area_m2": 0.018912210836262416
+    }
+   },
+   "separation": {
+    "wing suction": {
+     "separated_area_frac": 0.0,
+     "strips": 25,
+     "strips_separated": 0,
+     "onset_median_xc": null,
+     "onset_min_xc": null,
+     "strips_onset_at_LE": 0
+    },
+    "wing pressure": {
+     "separated_area_frac": 0.0,
+     "strips": 25,
+     "strips_separated": 0,
+     "onset_median_xc": null,
+     "onset_min_xc": null,
+     "strips_onset_at_LE": 0
+    },
+    "tail suction": {
+     "separated_area_frac": 0.00015982763140000208,
+     "strips": 21,
+     "strips_separated": 0,
+     "onset_median_xc": null,
+     "onset_min_xc": null,
+     "strips_onset_at_LE": 0
+    },
+    "tail pressure": {
+     "separated_area_frac": 0.0,
+     "strips": 21,
+     "strips_separated": 0,
+     "onset_median_xc": null,
+     "onset_min_xc": null,
+     "strips_onset_at_LE": 0
+    },
+    "body": {
+     "separated_area_frac": 0.0006291440233253329,
+     "area_share_near_crease": 0.20849775627351896,
+     "separated_share_near_crease": 0.3010853759463252
+    }
+   }
+  }
+ ]
+}

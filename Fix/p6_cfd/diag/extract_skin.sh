@@ -15,8 +15,11 @@ surfaces ( skin { type patch; patches ("airplane.*"); interpolate false; } );
 DICT
 P="mpirun --use-hwthread-cpus -np 16 simpleFoam -parallel -postProcess -latestTime"
 if [ "$2" = viscous ]; then
-  $P -func wallShearStress > log.wss 2>&1 || { echo "wallShearStress failed"; tail -20 log.wss; exit 1; }
+  # the sampler only sees fields loaded in the same pass: compute the shear and sample together
   sed -i 's/^fields (p U);/fields (p wallShearStress);/' system/skin
+  $P -funcs '(wallShearStress skin)' > log.skin 2>&1 || { echo "skin sampling failed"; tail -20 log.skin; exit 1; }
+else
+  $P -func skin > log.skin 2>&1 || { echo "skin sampling failed"; tail -20 log.skin; exit 1; }
 fi
-$P -func skin > log.skin 2>&1 || { echo "skin sampling failed"; tail -20 log.skin; exit 1; }
+grep -q "Cannot find registered field" log.skin && { echo "a field is missing from the skin"; exit 1; }
 find postProcessing/skin -type f | head

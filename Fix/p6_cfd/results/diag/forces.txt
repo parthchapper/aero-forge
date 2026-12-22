@@ -1,0 +1,2 @@
+A trial {"CL": [0.1445, 0.0235], "CD": [0.031, 0.0252], "Cm": [0.12733, 0.11249], "slope_per_deg": 0.03904, "dCm_per_deg": 0.004789, "dCm_per_deg_range": [0.004777, 0.004798], "static_margin": -0.1227, "np_x_m": 0.3856}
+C fixed {"CL": [0.2244, 0.0717], "CD": [0.0325, 0.0222], "Cm": [0.03312, 0.03367], "slope_per_deg": 0.04927, "dCm_per_deg": -0.000177, "dCm_per_deg_range": [-0.001026, 0.000579], "static_margin": 0.0036, "np_x_m": 0.4051}

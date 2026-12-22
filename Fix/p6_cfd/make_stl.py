@@ -5,6 +5,10 @@ usage: python make_stl.py <design dir> <out.stl>
 Fuses the outer solids of the build (body, wings, tail, fin; the propeller is left out), keeps the
 half y >= -EPS (the symmetry plane is y = 0; the 2 mm of overlap keeps the cut face outside the
 domain), tessellates to 0.1 mm, converts mm to m and writes a binary STL. Prints volume, face count, validity.
+
+WARNING: cq.exporters.export meshes with relative=True, so the "0.1 mm" is relative to edge length
+and the STL does not follow the CAD between wing sections (diagnosis.md). Use
+diag/make_stl_fixed.py.
 """
 
 import sys

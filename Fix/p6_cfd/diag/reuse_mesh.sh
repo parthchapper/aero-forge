@@ -1,8 +1,8 @@
 #!/bin/bash
 # Solve a new case on an existing decomposed mesh (copied, the source is not touched).
 # usage: reuse_mesh.sh <mesh case in WSL> <windows case dir as /mnt/...> <name> <iterations>
+. /usr/lib/openfoam/openfoam2606/etc/bashrc  # before set -e: it returns non-zero
 set -e
-. /usr/lib/openfoam/openfoam2606/etc/bashrc
 D=~/p6diag/$3
 [ -e $D ] && { echo "$D exists, not overwriting"; exit 3; }
 mkdir -p $D && cd $D

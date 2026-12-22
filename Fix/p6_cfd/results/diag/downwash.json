@@ -1,0 +1,35 @@
+{
+ "both": {
+  "surface0": {
+   "dCL_per_deg": 0.042833075031809095,
+   "ac_x_m": 0.18508674291676397
+  },
+  "surface1": {
+   "dCL_per_deg": 0.024340525645406588,
+   "ac_x_m": 0.8664174834577705
+  },
+  "surface2": {
+   "dCL_per_deg": 5.007736772782459e-36,
+   "ac_x_m": 0.6319293278348728
+  }
+ },
+ "front only": {
+  "surface0": {
+   "dCL_per_deg": 0.0419828546360319,
+   "ac_x_m": 0.18462907565096995
+  }
+ },
+ "rear only": {
+  "surface1": {
+   "dCL_per_deg": 0.03247737667839379,
+   "ac_x_m": 0.8600947458788107
+  }
+ },
+ "summary": {
+  "vlm_downwash_gradient": 0.2505390479521211,
+  "far_wake_elliptic_downwash_gradient_2a_over_pi_AR": 0.37423562293497453,
+  "rear_over_front_slope": 0.5682647259700734,
+  "ratio_at_neutral_stability": 0.475242618800559,
+  "rear_loss_that_removes_the_margin": 0.16369502261594393
+ }
+}
