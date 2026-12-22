@@ -52,25 +52,39 @@ there was no second round. The protocol is in `PROTOCOL.md` (written before the 
   `cfd_alpha5_wake_slice.png` is the symmetry plane, not a second observation.
 
 ## Why it fails, and what is not known
-- The CFD lift is not lower because of a set-up slip that I could find: Aref is the half area, the
-  directions match the VLM frames (alpha 2 and 5.1 both ordered correctly, CL zero at about 1.4 deg
-  against the VLM's 0.9 deg), the domain is 2.7 half spans wide, and forces are flat.
+- I found no set-up slip: Aref is the half area (checked: CL = lift / (q Aref) with q 127 Pa), the
+  directions match the VLM frames (CL rises from 2 to 5.1 deg; CL is zero at about 1.4 deg against the
+  VLM's 0.9 deg), the forces are flat. That does not rule one out.
 - The lift is about half in **every** solver run this session: LBM at Re 87 (0.166 at 5.1), LBM at
   Re 20,000 (0.071), this OpenFOAM run (0.144). Only the VLM says 0.296. The areas match (CAD wing
   upper-surface area 0.173 m2 + the body sheet 0.033 against the VLM wing's 0.199; tail 0.132
   against 0.144).
-- Front / rear of the centre of reference (the same split applied to the VLM panels): CL front /
-  rear = 0.1242 / -0.1007 (2 deg) and 0.1996 / -0.0551 (5.1 deg) in the CFD; 0.0666 / 0.0114 and
-  0.2023 / 0.0920 in the VLM. Both parts have a CFD slope of about 55 % of the VLM's, so the
-  shortfall is not located in one part by this split.
+- **Pitching moment (one unverified steady-RANS run).** CmPitch about the tunnel file's reference
+  point (positive = nose up, consistent with the VLM sign: the CFD's rear lift is negative, which is
+  nose-up) is 0.1125 at 2 deg and 0.1273 at 5.1 deg, so dCm/dalpha = +0.0048 per deg and
+  dCm/dCL = +0.12: **statically unstable by about 12 % of the chord, neutral point about 44 mm ahead
+  of the reference point's 0.4046 m**. The VLM has cm 0.0668 / 0.0334 at 2 / 5.1 deg, dCm/dalpha
+  -0.0108 per deg, static margin +0.16 and the neutral point 25 mm behind the reference point. The
+  engine's checks rely on that margin, so this matters more than CL. Not shown whether the cause is
+  the loss of lift slope sitting aft, or the real 3D fuselage adding a destabilising moment that the
+  VLM's flat body sheet cannot produce (probably some of both).
+- OpenFOAM's `Cl(f)` / `Cl(r)` in `coefficient.dat` are the front / rear *axle* convention
+  (Cl/2 +- CmPitch), not lift on the geometric front and rear of the airplane; they are not used to
+  place the shortfall. Where the lift is lost is **unknown**; integrating the surface pressure by
+  part (wing, tail, fuselage) from a face-carrying sample would tell, and was not done.
 - Candidate causes, **none tested**: (1) viscous effects at Re 1.5e5 on thick sections with a wall
   function (separation near the trailing edge, laminar bubbles) that an inviscid thin-sheet model
   cannot see; (2) the VLM's blended flat body sheet and thin sheets overstating lift on this
-  swept-forward planform; (3) the 2.5 mm surface cells under-resolving the leading edges. An
-  Euler (inviscid) run on the same mesh would separate (1) from (2) and (3); it was not run because
-  the trial allows no second round.
+  swept-forward planform; (3) 2.5 mm surface cells under-resolving the leading edges; (4) a small
+  domain (2.7 half spans wide, about one span above and below). An Euler (inviscid) run on the same
+  mesh would separate (1) from (2) and (3); it was not run because the trial allows no second round.
 - Limits of this trial: one mesh (no mesh study), wall functions at Re 1.5e5, steady RANS (no
   shedding), propeller and internals left out, nu assumed.
+- Two things changed after I saw results, neither alters the verdict: the omega residual misses the
+  protocol's "3 orders" (disclosed above); and the vortex-core metric was narrowed to y > 0.2 m and
+  |height| < 0.3 m after the first version (whole plane) gave a ratio of 1.9, because the
+  fuselage's boundary-layer vorticity counted as "elsewhere". The picture shows the tip core either
+  way.
 
 ## Reproduce
 `make_stl.py <design> half.stl`, `make_case.py <tunnel/f00.json> half.stl <case> <alpha> 4 16`,
