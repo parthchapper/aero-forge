@@ -1,0 +1,276 @@
+{
+ "id": "f00",
+ "status": "REPAIRED",
+ "reproduces_refined": true,
+ "margin_diffs": {},
+ "nose_x": 0.09055703187102201,
+ "base": {
+  "cg_fwd_x": 0.39167812620918074,
+  "cg_aft_x": 0.404574304676127,
+  "c_ref": 0.15498951969105998,
+  "tier1": {
+   "P1": -0.002523600834924698,
+   "P2": -0.002595922542838565,
+   "P3": -0.008066743848821745,
+   "P4": -0.032348291885829814,
+   "P5": -0.032348291885829814
+  },
+  "tier2": {
+   "P1": 0.12503433420995785,
+   "P2": 0.12502961151661604,
+   "P3": 0.12499578384460278,
+   "P4": 0.12493723119323251,
+   "P5": 0.12493723119323251
+  }
+ },
+ "tunnel": {
+  "sm": 0.16118680589176657,
+  "np_x": 0.429556570301828
+ },
+ "failed_now": [],
+ "limits": {
+  "np1_x": 0.39956065845391603,
+  "np2_x": 0.423938266130297,
+  "aft_limit_x": 0.39181118246936303,
+  "fwd_limit_x": 0.267819566716515,
+  "at_aft_limit": {
+   "stall": 0.08741410082334915,
+   "trim": 0.3195972031241369
+  },
+  "fwd_limit_beyond": true
+ },
+ "shifts": [
+  {
+   "shift_mm": 0.0,
+   "cg_fwd_x": 0.39167812620918074,
+   "cg_aft_x": 0.404574304676127,
+   "tier1": {
+    "margins": {
+     "stall": 0.0874,
+     "trim": 0.3196,
+     "static": -0.549,
+     "lateral": 2.0224,
+     "mass": 0.3051,
+     "power": 0.2625,
+     "energy": 0.0854,
+     "structure": 0.3728,
+     "efficiency": 0.0385,
+     "fit": 0.0,
+     "payload_view": 0.972
+    },
+    "static": [
+     -0.032348291885829814,
+     -0.002523600834924698
+    ],
+    "launch_speed_margin": 0.08741410082334915,
+    "tw_margin": 1.3591168856783566,
+    "max_deflection_deg": 1.3636406235097231,
+    "launch_deflection_deg": 0.86846492271466,
+    "launch_cl": 0.5076814892852287,
+    "clmax": 0.8778217007308,
+    "stall_speed_ms": 8.365370742452633
+   },
+   "tier2": {
+    "margins": {
+     "stall": 0.0874,
+     "trim": 0.3196,
+     "static": 0.4996,
+     "lateral": 0.7495,
+     "stall_order": 0.3952,
+     "mass": 0.3051,
+     "power": 0.3949,
+     "energy": 0.2069,
+     "structure": 0.381,
+     "efficiency": 0.1079,
+     "fit": 0.0,
+     "payload_view": 0.972
+    },
+    "static": [
+     0.12493723119323251,
+     0.12503433420995785
+    ],
+    "launch_speed_margin": 0.08741410082334915,
+    "tw_margin": 1.3591168856783566,
+    "max_deflection_deg": 1.0096065675551897,
+    "launch_deflection_deg": -0.49000647839099154,
+    "launch_cl": 0.5076814892852287,
+    "clmax": 0.8778217007308,
+    "stall_speed_ms": 8.365370742452633
+   },
+   "slide_reaches_mm": 0.0,
+   "ballast_g": 0.0
+  },
+  {
+   "shift_mm": 9.0,
+   "cg_fwd_x": 0.38267812620918074,
+   "cg_aft_x": 0.395574304676127,
+   "tier1": {
+    "margins": {
+     "stall": 0.0874,
+     "trim": 0.3196,
+     "static": -0.1625,
+     "lateral": 2.0973,
+     "mass": 0.3051,
+     "power": 0.2642,
+     "energy": 0.0883,
+     "structure": 0.3607,
+     "efficiency": 0.0412,
+     "fit": 0.0,
+     "payload_view": 0.972
+    },
+    "static": [
+     0.02562905980702699,
+     0.0555036867380305
+    ],
+    "launch_speed_margin": 0.08741410082334915,
+    "tw_margin": 1.3591168856783566,
+    "max_deflection_deg": 1.1823200351431808,
+    "launch_deflection_deg": 0.5475876141020037,
+    "launch_cl": 0.5076814892852287,
+    "clmax": 0.8778217007308,
+    "stall_speed_ms": 8.365370742452633
+   },
+   "tier2": {
+    "margins": {
+     "stall": 0.0874,
+     "trim": 0.3196,
+     "static": 0.1133,
+     "lateral": 0.7878,
+     "stall_order": 0.4255,
+     "mass": 0.3051,
+     "power": 0.3977,
+     "energy": 0.2124,
+     "structure": 0.37,
+     "efficiency": 0.113,
+     "fit": 0.0,
+     "payload_view": 0.972
+    },
+    "static": [
+     0.1828969189680853,
+     0.18300106283791237
+    ],
+    "launch_speed_margin": 0.08741410082334915,
+    "tw_margin": 1.3591168856783566,
+    "max_deflection_deg": 0.9621593424660048,
+    "launch_deflection_deg": -0.9621593424660103,
+    "launch_cl": 0.5076814892852287,
+    "clmax": 0.8778217007308,
+    "stall_speed_ms": 8.365370742452633
+   },
+   "fit_before": 0.0,
+   "fit_after_slide": 0.0,
+   "slide_reaches_mm": 9.000000000000007,
+   "ballast_g": 0.0,
+   "battery_dx_mm": -39.86775715771913,
+   "stack_dx_mm": -1.2711236372940867e-13
+  },
+  {
+   "shift_mm": 21.0,
+   "cg_fwd_x": 0.3706781262091807,
+   "cg_aft_x": 0.38357430467612696,
+   "tier1": {
+    "margins": {
+     "stall": 0.0874,
+     "trim": 0.3196,
+     "static": 0.3529,
+     "lateral": 2.1972,
+     "mass": 0.3051,
+     "power": 0.2666,
+     "energy": 0.0922,
+     "structure": 0.3446,
+     "efficiency": 0.045,
+     "fit": 0.0,
+     "payload_view": 0.972
+    },
+    "static": [
+     0.10293219539750262,
+     0.13287340350197088
+    ],
+    "launch_speed_margin": 0.08741410082334915,
+    "tw_margin": 1.3591168856783566,
+    "max_deflection_deg": 1.048567934019023,
+    "launch_deflection_deg": 0.11967111165287155,
+    "launch_cl": 0.5076814892852287,
+    "clmax": 0.8778217007308,
+    "stall_speed_ms": 8.365370742452633
+   },
+   "tier2": {
+    "margins": {
+     "stall": 0.0874,
+     "trim": 0.3196,
+     "static": -0.4019,
+     "lateral": 0.8389,
+     "stall_order": 0.4644,
+     "mass": 0.3051,
+     "power": 0.4016,
+     "energy": 0.22,
+     "structure": 0.3553,
+     "efficiency": 0.1199,
+     "fit": 0.0,
+     "payload_view": 0.972
+    },
+    "static": [
+     0.2601765026678897,
+     0.26029003434185244
+    ],
+    "launch_speed_margin": 0.08741410082334915,
+    "tw_margin": 1.3591168856783566,
+    "max_deflection_deg": 1.5916440254422082,
+    "launch_deflection_deg": -1.591644025442214,
+    "launch_cl": 0.5076814892852287,
+    "clmax": 0.8778217007308,
+    "stall_speed_ms": 8.365370742452633
+   },
+   "fit_before": 0.0,
+   "fit_after_slide": 0.0,
+   "slide_reaches_mm": 20.92554098541305,
+   "ballast_g": 0.0,
+   "battery_dx_mm": -92.69493182225736,
+   "stack_dx_mm": -1.860828137759243e-12
+  }
+ ],
+ "rule": {
+  "metric": "worst",
+  "history": [
+   {
+    "target": 0.125,
+    "cg_aft_x": 0.404574304676127,
+    "sm1": -0.032348291885829814,
+    "sm2": 0.12493723119323251
+   },
+   {
+    "target": 0.20734829188582982,
+    "cg_aft_x": 0.4181662403163674,
+    "sm1": 0.06403748721823552,
+    "sm2": 0.20727805668166105
+   },
+   {
+    "target": 0.1953552042588387,
+    "cg_aft_x": 0.41619224686628514,
+    "sm1": 0.050266827999555654,
+    "sm2": 0.195286085175509
+   }
+  ],
+  "stop": "met",
+  "margins": {
+   "stall": 0.0863,
+   "trim": 0.3179,
+   "static": 0.0307,
+   "lateral": 0.7579,
+   "stall_order": 0.434,
+   "mass": 0.3034,
+   "power": 0.3922,
+   "energy": 0.1963,
+   "structure": 0.3648,
+   "efficiency": 0.1008,
+   "fit": 0.0,
+   "payload_view": 0.9386
+  },
+  "failed": [],
+  "tier1_trim": 0.3179,
+  "tier1_stall": 0.0863,
+  "body_shift_mm": -22.91396604637531,
+  "nose_x": 0.09055703187102201
+ },
+ "was_repaired": true
+}

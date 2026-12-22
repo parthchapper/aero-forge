@@ -7,6 +7,16 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
+### P6c: stability study, report only (p6c-stability, 2026-12-22; awaiting the user's review)
+
+- No engine change. `Fix/p6c/stability.md`: static margin of all ten refined p1_ref finalists from tier 1,
+  tier 2 and the tunnel; f00 with its CG 9 and 21 mm forward; a proposed CG rule for verify and refine;
+  draft report sections in `Fix/p6c/report_sections.md`.
+- f00: tier 1 -0.8 % at cruise (-3.2 % at 23.4 m/s), tier 2 12.5 %, tunnel 16.1 %. The other nine read at
+  least 4.8 % in every method. f09's tunnel run is refused (lift 6 % off a straight line).
+- Rule (lower of tier 1 and tier 2 at least 5 %), prototyped: 5 of 5 REPAIRED designs stay REPAIRED; no
+  frozen value moves if it is an option used only by verify and refine. `refine` was not re-run.
+
 ### P6 accepted and merged; the CFD trial is parked (2026-12-22)
 
 - The user checked the viewer and accepted P6. origin/main (the unattended self-audit) was merged into
