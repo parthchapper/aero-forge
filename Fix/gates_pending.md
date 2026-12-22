@@ -4,7 +4,7 @@ Steps P6-P12 ran unattended (2026-12-21). Each step was merged when its numeric 
 or close; the user gates below were not waited for. Review them in any order. Commands run from
 `plugin/engine` with the venv's Python (`PY`); `D` is a design folder.
 
-## P6: Wind tunnel tab (plan2 P6 gate)
+## P6: Wind tunnel tab (plan2 P6 gate): PASSED by the user, 2026-12-22
 
 Look at: the pick's `viewer.html`, tab **Wind tunnel**.
 

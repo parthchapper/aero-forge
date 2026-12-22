@@ -7,7 +7,15 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
-### P6 high-Reynolds trial (Re 20,000) and the decision to stop tuning the LBM (user request; p6-lbm, 2026-12-22; awaiting the user gate)
+### P6 accepted and merged; the CFD trial is parked (2026-12-22)
+
+- The user checked the viewer and accepted P6. origin/main (the unattended self-audit) was merged into
+  p6-lbm first; the viewer page is byte-identical before and after that merge. Full standard tier on
+  the merged tree, run once: 884 passed, 2 skipped, 0 failed in 59.5 min.
+- Branch `p6-cfd` (OpenFOAM trial and its diagnosis) is pushed and not merged. No check uses CFD and
+  the viewer does not show it. `Fix/p6_cfd/diagnosis.md` is copied here; see Known issues.
+
+### P6 high-Reynolds trial (Re 20,000) and the decision to stop tuning the LBM (user request; p6-lbm, 2026-12-22; user gate passed 2026-12-22)
 
 **Decision (user, after this trial): stop tuning the LBM.** `viewer_lbm_re` is 0 again (chord Re
 about 90, shown in the page as "qualitative LBM, Re ~ 87"), plain BGK is the default collision
@@ -88,7 +96,7 @@ for the old behaviour: tag `p6-lbm-4d15716` (or set `viewer_lbm_re` to 0).
 - **Not done.** No test-tier run of the whole suite after these changes (the LBM, viewer and frame
   tests were re-run: 45 passed; GPU shader tests pass). Browser checks were headless Chrome.
 
-### P6 tunnel resolution with the user's design: silhouette zone, multi-level LBM, saved flow (user request after the uniform-grid LBM failed the resolution check; p6-lbm, 2026-12-22; awaiting the user gate)
+### P6 tunnel resolution with the user's design: silhouette zone, multi-level LBM, saved flow (user request after the uniform-grid LBM failed the resolution check; p6-lbm, 2026-12-22; user gate passed 2026-12-22)
 
 Defaults taken where the request left a choice (all in `constants.yaml`, marked assumed): **four
 levels, 8x** (fine, 2x, 4x, 8x; three levels cost far more cells); fine cell = thinnest wing
@@ -229,7 +237,7 @@ Branched `p6-lbm` from `p6-wip` (not main: the Wind tunnel tab exists only there
   with a browser and a GPU (slow), the three shaders compile and 60 GPU steps match the CPU
   reference (max difference 4.5e-7).
 
-### P6: Wind tunnel visual (built on p6-wip, 2026-12-21; audit merged unattended)
+### P6: Wind tunnel visual (built on p6-wip, 2026-12-21; audit merged unattended; user gate passed 2026-12-22)
 
 **Unattended run.** P6 has no Decision. The user asked for unattended P6-P12 with visual gates
 reviewed later (`Fix/gates_pending.md`). This session resumed from the crash of the one that
@@ -668,6 +676,7 @@ an own check of a design.yaml no longer overwrites check.json (A4), baseline gua
 every reference at tier 1 plus tier-2 cases from the 1.0 code (A1).
 
 ## Known issues (found in P1 setup)
+- P6: CFD unvalidated: 37% low on NACA 0012 (`Fix/p6_cfd/diagnosis.md`; scripts on branch `p6-cfd`).
 - P3b: `test_candidate_timeout::test_a_timed_out_busy_thread_is_stopped_and_stops_burning_cpu`
   failed once (right after a 6-group parallel test run) and passed 3 of 3 alone: it measures
   process CPU time over 0.5 s of sleep, so a leftover busy thread or a loaded machine can trip it.
