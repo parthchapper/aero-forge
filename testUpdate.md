@@ -9373,6 +9373,14 @@ test_candidate_timeout (passed 3 of 3 alone); slow: test_p3_refine_engine 4, tes
 test_p2_mass 1, test_p4_tunnel_cli 1, test_checks 4 (1 skipped, 1 xfailed), test_physics_cli 2.
 refine on p1_ref: 5/10 repaired.
 
+## P6 (2026-12-21, p6-wip, logged by hand: cloud copy, Linux, 2 cores)
+
+Resumed after a crash (WIP recovered). Standard tier on f02bd42: 851 passed, 2 skipped, 0 failed
+(38.5 min; that run's per-test log was in a scratch worktree and is not kept). After the audit
+commit: smoke `test_p6_viewer` 6 passed. Slow, one at a time: test_p6_tunnel_frames 4 passed
+(21 s), test_p4_tunnel_cli 1 passed (62 s), test_p3_refine_engine + test_p3b_refine_cruise 4
+passed (196 s).
+
 ## run 2026-12-21 14:11:06: pytest -m not slow -q -x
 - 14:11:12 PASSED tests/test_alienness.py::test_alienness_0_half_and_1_match_the_plan_table (0.1 s)
 - 14:11:12 PASSED tests/test_alienness.py::test_the_randomness_floor_is_as_set_at_0_then_0_7_then_1 (0.0 s)

@@ -14,7 +14,7 @@ from aeroforge.lbm_wgsl_ml import ml_wgsl
 from aeroforge.lbm_wgsl_ml_view import ADVECT, SPRITES, VOLUME
 from aeroforge.viewer import viewer_html
 from aeroforge.viewer_lbm import LEGEND, NOTE, lbm_config, lbm_js
-from aeroforge.viewer_tunnel import MAX_PAGE_BYTES, guard_size, tunnel_payload
+from aeroforge.viewer_tunnel import guard_size, max_page_bytes, tunnel_payload
 
 SRC = Path(__file__).parent.parent / "src" / "aeroforge"
 CONSTANTS = SRC / "data" / "constants.yaml"
@@ -94,9 +94,9 @@ def test_every_lbm_constant_is_marked_assumed() -> None:
 def test_the_page_size_limit_still_holds() -> None:
     p = page()
     guard_size(p)
-    assert len(p.encode()) < MAX_PAGE_BYTES
+    assert len(p.encode()) < max_page_bytes()
     with pytest.raises(SpecError, match="MB"):
-        guard_size(p + "x" * MAX_PAGE_BYTES)
+        guard_size(p + "x" * int(max_page_bytes()))
 
 
 @pytest.mark.parametrize("path", LBM_MODULES, ids=lambda p: p.name)

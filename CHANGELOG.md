@@ -229,7 +229,24 @@ Branched `p6-lbm` from `p6-wip` (not main: the Wind tunnel tab exists only there
   with a browser and a GPU (slow), the three shaders compile and 60 GPU steps match the CPU
   reference (max difference 4.5e-7).
 
-### P6: Wind tunnel visual (built on p6-wip, 2026-12-21; awaiting the user gate)
+### P6: Wind tunnel visual (built on p6-wip, 2026-12-21; audit merged unattended)
+
+**Unattended run.** P6 has no Decision. The user asked for unattended P6-P12 with visual gates
+reviewed later (`Fix/gates_pending.md`). This session resumed from the crash of the one that
+built the tab (its CHANGELOG edit committed as "WIP recovered"), worked in a cloud copy of the
+repo (Linux, 2 cores, not the measured machine) and pushed from there.
+
+- **Self-audit fixes:** the page's decimals, the seeds across the plane's height (was a literal
+  5) and the 15 MB page limit moved to `constants.yaml` (`viewer_tunnel_decimals`,
+  `viewer_tunnel_seeds_z`, `viewer_page_max_mb`, all assumed); `report_cmd` split under 50 lines
+  (`_write_viewer`). Files <= 400 lines, functions <= 50 lines, no test loosened (the carry-over
+  tightened one).
+- **Tests (Linux, 2 cores):** standard tier 851 passed, 2 skipped, 0 failed (38.5 min, on the
+  commit before the audit); slow: `test_p6_tunnel_frames` 4 passed, `test_p4_tunnel_cli` 1
+  passed (three finalists under the runtime target with the frames), `test_p3_refine_engine` +
+  `test_p3b_refine_cruise` 4 passed (the restored strict re-run test: a refined finalist refines
+  to itself with 0 evaluations, real engine).
+- **Deviation kept:** three.js still loads from cdn.jsdelivr.net (not offline, see below).
 
 - **Tunnel file gains `frames`** (optional, so P4 files still validate): per sweep alpha, delta_cp
   per panel and the velocity on the same grid as `field`, one VLM solve each (about 10 more solves,
@@ -250,8 +267,8 @@ Branched `p6-lbm` from `p6-wip` (not main: the Wind tunnel tab exists only there
   refused, size limit), `test_p6_tunnel_frames.py` (slow, real f00: every alpha's arrays match the
   panel list, lift rises with alpha, page of the pick under 15 MB).
 
-- **Gate run (p1_ref finalists, refined):** 4 REPAIRED, 1 REPAIRED (LOOK ADJUSTED), 2 PARTIAL, 3 CANNOT REPAIR; 5,729 s wall, 10 workers. f00 passes verify; tunnel, build and report on f00 give a 3.1 MB viewer.html.
-- **Tests:** standard tier 851 passed, 2 skipped (27 min); slow: p4_tunnel 31, p4_tunnel_cli 10, gate_u8 10, deliver 20, p3_refine_engine 4, p6_tunnel_frames 4, all passed.
+- **Gate run, measured machine (p1_ref finalists, refined):** 4 REPAIRED, 1 REPAIRED (LOOK ADJUSTED), 2 PARTIAL, 3 CANNOT REPAIR; 5,729 s wall, 10 workers. f00 passes verify; tunnel, build and report on f00 give a 3.1 MB viewer.html.
+- **Tests, measured machine:** standard tier 851 passed, 2 skipped (27 min); slow: p4_tunnel 31, p4_tunnel_cli 10, gate_u8 10, deliver 20, p3_refine_engine 4, p6_tunnel_frames 4, all passed.
 - **Browser check not done by me:** Chrome tools failed, so the tab's rendering (streamlines, tip flow, slider, plots) is untested until the user gate.
 
 ### P3b carry-over: refine is idempotent (p6-wip, 2026-12-21)

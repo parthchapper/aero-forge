@@ -13,12 +13,19 @@ from aeroforge.errors import SpecError
 from aeroforge.viewer_lbm import CSS as LBM_CSS
 from aeroforge.viewer_lbm import lbm_config, lbm_js, lbm_side
 
-DATA_DECIMALS = 3  # velocity [m/s] and delta Cp as written in the page (the file keeps 5)
-MAX_PAGE_BYTES = 15_000_000  # assumed (P6): viewer.html of the pick stays under this
+
+def _decimals() -> int:
+    """Decimals of velocity [m/s] and delta Cp as written in the page (the file keeps 5)."""
+    return int(number("viewer_tunnel_decimals"))
+
+
+def max_page_bytes() -> float:
+    """Size limit of viewer.html (`viewer_page_max_mb`, assumed)."""
+    return number("viewer_page_max_mb") * 1e6
 
 
 def _flat(rows: list) -> list[float]:
-    """Nested lists of numbers flattened, rounded to DATA_DECIMALS."""
+    """Nested lists of numbers flattened, rounded to viewer_tunnel_decimals."""
     out: list[float] = []
     stack = [rows]
     while stack:
@@ -26,7 +33,7 @@ def _flat(rows: list) -> list[float]:
         if isinstance(item, (list, tuple)):
             stack.extend(reversed(item))
         else:
-            out.append(round(float(item), DATA_DECIMALS))
+            out.append(round(float(item), _decimals()))
     return out
 
 
@@ -44,7 +51,7 @@ def tunnel_payload(res: dict) -> dict[str, object]:
         {
             "alpha": f["alpha_deg"],
             "cruise": False,
-            "cp": [round(c, DATA_DECIMALS) for c in f["delta_cp"]],
+            "cp": [round(c, _decimals()) for c in f["delta_cp"]],
             "v": _flat(f["velocity_ms"]),
             "fs": _direction(f["freestream_ms"]),
         }
@@ -54,7 +61,7 @@ def tunnel_payload(res: dict) -> dict[str, object]:
         {
             "alpha": pn["alpha_deg"],
             "cruise": True,
-            "cp": [round(c, DATA_DECIMALS) for c in pn["delta_cp"]],
+            "cp": [round(c, _decimals()) for c in pn["delta_cp"]],
             "v": _flat(field["velocity_ms"]),
             "fs": _direction(field["freestream_ms"]),
         }
@@ -80,7 +87,7 @@ def tunnel_payload(res: dict) -> dict[str, object]:
         "derived": res["derived"],
         "frames": frames,
         "seed_back_chords": number("viewer_tunnel_seed_chords"),
-        "seed_grid": [int(n) for n in (number("viewer_tunnel_seeds_y"), 5)],
+        "seed_grid": [int(number(k)) for k in ("viewer_tunnel_seeds_y", "viewer_tunnel_seeds_z")],
         "step_cells": number("viewer_tunnel_step_cells"),
         "max_steps": int(number("viewer_tunnel_max_steps")),
         **{k: number(f"viewer_tunnel_{k}") for k in ("speed_clamp", "cp_quantile")},
@@ -116,10 +123,10 @@ def tunnel_pieces(res: dict) -> dict[str, str]:
 
 
 def guard_size(page: str) -> None:
-    """SpecError when the page is over MAX_PAGE_BYTES."""
-    size = len(page.encode("utf-8"))
-    if size > MAX_PAGE_BYTES:
-        raise SpecError(f"viewer.html is {size / 1e6:.1f} MB, over {MAX_PAGE_BYTES / 1e6:.0f} MB")
+    """SpecError when the page is over viewer_page_max_mb."""
+    size, limit = len(page.encode("utf-8")), max_page_bytes()
+    if size > limit:
+        raise SpecError(f"viewer.html is {size / 1e6:.1f} MB, over {limit / 1e6:.0f} MB")
 
 
 CSS = (

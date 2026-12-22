@@ -6,7 +6,7 @@ import pytest
 
 from aeroforge.errors import SpecError
 from aeroforge.viewer import viewer_html
-from aeroforge.viewer_tunnel import MAX_PAGE_BYTES, check_payload, tunnel_payload
+from aeroforge.viewer_tunnel import check_payload, max_page_bytes, tunnel_payload
 
 SNAPSHOT = Path(__file__).parent / "fixtures" / "viewer_p5_snapshot.html"
 TABLE = {"a_L": {"kind": "surface", "instance": "left", "fields": {"x": 1}}}
@@ -105,6 +105,6 @@ def test_a_ragged_frame_is_refused() -> None:
 
 
 def test_a_page_over_the_size_limit_is_refused() -> None:
-    big = b"x" * (MAX_PAGE_BYTES + 1)
+    big = b"x" * (int(max_page_bytes()) + 1)
     with pytest.raises(SpecError, match="MB"):
         viewer_html("big", big, TABLE)

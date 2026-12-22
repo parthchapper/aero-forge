@@ -366,6 +366,9 @@ refine_cruise_decodes: {value: 40, unit: count, source: "assumed (P3b, carry-ove
 viewer_tunnel_seed_chords: {value: 0.5, unit: chords, source: "plan2 P6: streamlines are seeded on a plane at least this many reference chords upstream of the nose (or the velocity grid's upstream edge when that is nearer)"}
 viewer_tunnel_seeds_y: {value: 15, unit: count, source: "assumed (P6): streamline seeds across the span (a plane of 15 x 5 seeds, reaching 15 % beyond the tips so the flow turning round them shows)"}
 viewer_tunnel_step_cells: {value: 0.5, unit: cells, source: "assumed (P6): fixed RK4 step of a streamline, in the smallest cell of the velocity grid"}
+viewer_tunnel_seeds_z: {value: 5, unit: count, source: "assumed (P6): streamline seeds across the height of the seed plane (with viewer_tunnel_seeds_y)"}
+viewer_tunnel_decimals: {value: 3, unit: count, source: "assumed (P6): decimals of velocity [m/s] and delta Cp inlined in viewer.html (the tunnel file keeps 5)"}
+viewer_page_max_mb: {value: 15, unit: MB, source: "assumed (plan2 P6): viewer.html of the pick stays under this size"}
 viewer_tunnel_max_steps: {value: 400, unit: count, source: "assumed (P6): most RK4 steps of one streamline"}
 viewer_tunnel_speed_clamp: {value: 3.0, unit: "-", source: "plan2 P6: velocity used by the streamlines is clamped at this multiple of the freestream"}
 viewer_tunnel_cp_quantile: {value: 0.95, unit: "-", source: "assumed (user review of the P6 gate): the delta-Cp colour scale saturates at this quantile of |delta Cp| over the whole sweep, so a cruise-point wing is not almost white because of a leading-edge peak at 14 deg"}
