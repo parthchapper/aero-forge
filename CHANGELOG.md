@@ -7,6 +7,54 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
+### P6 high-Reynolds attempt: tau anchored at the fine level, regularised collision, worker planning (user request; p6-lbm, 2026-12-22; awaiting the user gate)
+
+**The user's two asks conflict, and I chose the Re target.** "Clamp coarse tau >= 0.51" and "chord Re
+>= 5,000" cannot both hold: with tau anchored at the fine level the coarse level has tau - 1/2 =
+(fine tau - 1/2) / 8, so a 0.51 floor means a fine tau - 1/2 of 0.08, which is the old Re of about
+90. The floor is `viewer_lbm_tau_min` = 0.50001 (it only stops tau reaching 1/2). Fallback commit
+for the old behaviour: tag `p6-lbm-4d15716` (or set `viewer_lbm_re` to 0).
+
+- **Solver changes.** Fine-level anchoring (`viewer_lbm_re`, default 20,000: tau_f - 1/2 = 3 u
+  (c / h_f) / Re, coarsest tau = 1/2 + that / 8); regularised BGK (`viewer_lbm_regularised` = 1: the
+  non-equilibrium part is rebuilt from its second moment), **Smagorinsky kept** (Cs 0.12). GPU
+  against the CPU reference, plain and regularised: both pass `test_p6_lbm_ml_gpu`.
+- **Re reached.** Nominal molecular Re on the chord = 20,000 (tau0 = 0.500044, floor not active),
+  shown in the page as "qualitative LBM, Re ~ 20000", computed from the real tau and cell size.
+  The Smagorinsky term adds viscosity of the same order in shear layers, so the effective Re is
+  lower and not measured; a 5,000 and a 20,000 stability run looked the same.
+- **Stability (alpha 8, the impulsive start, real airplane, 100 to 250 s each, health read every
+  20 s: NaN, max |u|/u_in, density range):** Re 5,000 (3,040 fine steps) and Re 20,000 (5,136
+  steps, 0.28 of a flow pass): no NaN, max |u| 1.3 to 1.7 u_in, density 0.99 to 1.01. Max stable Re
+  = 20,000, the highest tried; full runs at 20,000 also ended finite (max |u| 1.5, density 0.99 to
+  1.01 at all four levels).
+- **Bug found and fixed on the way.** Ring cells at the edge of the box lost part of their
+  interpolation weights (a coarse neighbour outside the box), giving density 0.75 on the edge cells
+  of level 1; the weights are now renormalised. This was the "inlet pressure slab" in the old
+  pictures; it is gone (the view also fades pressure out towards the box faces).
+- **Planning in a Web Worker** (Blob worker built from the page's own source; typed arrays
+  transferred; main-thread fallback if no worker): the page reports path = worker, planning 4.2 s,
+  longest gap between animation frames 66 ms (it was 18 s of frozen page). The slider cancels a
+  running plan.
+- **Full runs, Re 20,000, one pass count of 2, 13.6 to 15.0 min each** (fine cell 4.19 / 3.99 /
+  3.99 mm). CL is not steady (the wake sheds), so each was sampled 5 to 6 times over the last 45 %
+  of the run: mean +- sd: alpha 2.0: -0.005 +- 0.018 (first half -0.022, second +0.006, still
+  rising a little); alpha 5.1: 0.071 +- 0.011 (0.065, 0.076); alpha 8.0: 0.160 +- 0.016 (0.167,
+  0.153, flat). CD about 0.17 to 0.22. Lift slope 2 to 8 deg: **0.028 per deg, against 0.070 for
+  VLM and 0.037 for the Re 90 run: it moved away from VLM, not towards it.**
+- **Tip vortices.** The omega_x slice (new: a plane 1 chord behind the outer wing tip's trailing
+  edge, blue negative, red positive, computed in the shader from the saved velocity) shows noisy
+  red/blue patches near the wing tips, not two clean opposite-sign cores. They are not clearly
+  visible at this resolution (display cells of 8 mm, velocity stored in 8 bits, shedding flow).
+  Pictures: `Fix/p6_gate/v2_alpha5_{persp,top,side,vorticity,slice_face,slice_oblique}.png`
+  (alpha 5.1); the older `alpha5_*.png` are the Re 90 flow.
+- **Verdict against the keep rule.** Stable: yes. Tip vortices clearly visible: no. Lift slope
+  towards VLM: no. By that rule the Re 20,000 setting should not be kept as the default; it is
+  left in place (`viewer_lbm_re` 20000) only because the request asked for it. Set it to 0 to get
+  the Re 90 behaviour back (old cached flows are keyed without Re, new ones with it).
+- **Not done.** No test-tier run of the whole suite after these changes (the LBM, viewer and frame
+  tests were re-run: 45 passed; GPU shader tests pass). Browser checks were headless Chrome.
+
 ### P6 tunnel resolution with the user's design: silhouette zone, multi-level LBM, saved flow (user request after the uniform-grid LBM failed the resolution check; p6-lbm, 2026-12-22; awaiting the user gate)
 
 Defaults taken where the request left a choice (all in `constants.yaml`, marked assumed): **four

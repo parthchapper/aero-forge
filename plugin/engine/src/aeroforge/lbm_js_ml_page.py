@@ -131,7 +131,7 @@ function lbmReLabel(re) {
   lbmEl("lbm-re").textContent = re > 0 ? "qualitative LBM, Re \u2248 " + Math.round(re)
     : "qualitative LBM, Re unknown";
 }
-async function lbmHealth() {  // per level: NaN count, max |u| / u_in, density range (debug and tests)
+async function lbmHealth() {  // per level: NaN count, max |u| / u_in, density range (debug)
   await lbm.gpu.fields(); const out = [];
   for (let k = 0; k < lbm.R.B.L; k++) {
     const m = await lbm.gpu.macro(k); let nan = 0, mu = 0, r0 = 9, r1 = 0;
@@ -143,8 +143,10 @@ async function lbmHealth() {  // per level: NaN count, max |u| / u_in, density r
     const lv = lbm.R.B.levels[k], low = [];
     for (let i = 0; i < m.length && low.length < 400; i += 4) if (m[i + 3] < 0.9) low.push(i / 4);
     out.push({k, nan, maxU: mu / LBMCFG.u_in, rho: [r0, r1], nLow: low.length,
-      lowRing: low.filter(c => c >= lv.nInt).length, lowSolid: low.filter(c => lv.coord[c] >>> 31).length,
-      first: low.slice(0, 3).map(c => [lv.coord[c] & 1023, (lv.coord[c] >> 10) & 1023, (lv.coord[c] >> 20) & 1023])});
+      lowRing: low.filter(c => c >= lv.nInt).length,
+      lowSolid: low.filter(c => lv.coord[c] >>> 31).length,
+      first: low.slice(0, 3).map(c => [lv.coord[c] & 1023, (lv.coord[c] >> 10) & 1023,
+        (lv.coord[c] >> 20) & 1023])});
   }
   return out;
 }
