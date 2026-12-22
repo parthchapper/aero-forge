@@ -166,13 +166,14 @@ function lbmZoneBuild(rot, plan, cfg) {
   const hf = plan.hf, n0 = plan.nc.map(v => v * 2 ** (plan.L - 1)), bb = plan.bb, span = plan.span;
   const cell = (v, a) => (v - plan.lo[a]) / hf;
   const sil = lbmRaster(rot, [plan.lo[1], plan.lo[2]], hf, [n0[1], n0[2]]);
-  const D = lbmDistance(sil, n0[1], n0[2]), rb = cfg.buffer_m / hf;
+  // the buffer plus the ring (2 cells) and 1 more: solid never sits in the ring
+  const D = lbmDistance(sil, n0[1], n0[2]), rb = cfg.buffer_m / hf + 3;
   const i0 = Math.floor(cell(bb.lo[0] - cfg.zone_ahead_chords * cfg.c_ref, 0));
   const i1 = Math.ceil(cell(bb.hi[0] + cfg.zone_behind_spans * span, 0));
   const tEnd = Math.ceil(cell(bb.hi[0] + cfg.tube_behind_spans * span, 0));
   const tubes = plan.tips.map(t => ({y: cell(t.y, 1), z: cell(t.z, 2),
     x0: Math.floor(cell(t.x0, 0)),
-    r: (cfg.tip_chord_frac * t.chord + cfg.buffer_m) / hf}));
+    r: (cfg.tip_chord_frac * t.chord + cfg.buffer_m) / hf + 3}));
   const inTube = (j, k, T) => (j + 0.5 - T.y) ** 2 + (k + 0.5 - T.z) ** 2 <= T.r * T.r;
   const lo = [i0, n0[1], n0[2]], hi = [tEnd, 0, 0];
   for (let k = 0; k < n0[2]; k++) for (let j = 0; j < n0[1]; j++) {

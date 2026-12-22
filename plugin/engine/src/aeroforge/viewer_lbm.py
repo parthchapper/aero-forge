@@ -67,7 +67,7 @@ SIDE = (
     '<label><input type="checkbox" id="lbm-showt" checked> tracer particles (tip seeding)</label>'
     '<label>opacity<input type="range" id="lbm-op" min="0.02" max="0.6" step="0.01" '
     'value="__OP__"></label>'
-    '<label>vorticity level<input type="range" id="lbm-vt" min="0.1" max="10" step="0.05" '
+    '<label>vorticity level<input type="range" id="lbm-vt" min="0.5" max="30" step="0.1" '
     'value="__VT__"></label></div>'
     '<div id="lbm-plan"></div><div id="lbm-sps"></div><div id="lbm-settle"></div>'
     f'<div style="margin:6px 12px 0;font-size:12px">{LEGEND}</div><div id="lbm-leg"></div>'

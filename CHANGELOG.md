@@ -7,7 +7,74 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
-### P6 scope change: live LBM flow view replaces the streamlines (user request after gate 6 failed; p6-lbm, 2026-12-22; awaiting the user gate)
+### P6 tunnel resolution with the user's design: silhouette zone, multi-level LBM, saved flow (user request after the uniform-grid LBM failed the resolution check; p6-lbm, 2026-12-22; awaiting the user gate)
+
+Defaults taken where the request left a choice (all in `constants.yaml`, marked assumed): **four
+levels, 8x** (fine, 2x, 4x, 8x; three levels cost far more cells); fine cell = thinnest wing
+section / 4, coarsened in 4 % steps until the memory budget (1,500 MB) and the 60 min settle time
+both hold, never coarser than section / 3; **saved result = IndexedDB in the browser, plus a
+"Save flow" download and a "Load flow" file picker** (the guaranteed route; IndexedDB worked on
+`file://` in headless Chrome); the **alpha = 5 deg shots are alpha = 5.1 deg**, because the tunnel
+frames are even degrees plus the cruise point 5.099 and there is no 5.0 frame.
+
+- **Zone.** The aircraft's frontal silhouette on the plane normal to the wind (the lattice is wind
+  aligned: the geometry is rotated by -alpha, the inlet stays +x), grown by 1 cm, extruded from
+  0.2 chord ahead of the nose to 1 span behind the trailing edge; tubes of radius 0.1 tip chord +
+  1 cm round each of the 5 tips (wing tips and fin top), running on to 1.5 spans. The zone is
+  grown 3 more fine cells so that no solid cell sits in the interface ring (found by a rest-state
+  force check: before the fix the closed-surface force at rest was -731 lattice units).
+- **Solver.** Nested 2:1 levels with sparse cell lists, interface ring filled by space and time
+  interpolation, non-equilibrium parts rescaled by (tau_f - 1) / (2 (tau_c - 1)), restriction back
+  to the coarse level, fine-level sub-stepping (acoustic scaling). GPU against the JS CPU
+  reference: 5e-7 after 12 steps (`test_p6_lbm_ml_gpu`). Cylinder wake against an all-fine run:
+  10 % relative L2 at 100 coarse steps, 19 % at 200 (the error grows with time; this is the
+  coupling's accuracy, measured, not tuned away).
+- **Budget (f00, alpha 5.1, adapter = Intel Xe-LPG).** Wanted t/4 = 3.3 mm (6.9 M cells by the
+  quick estimate, but 9.6 M cells / 1,856 MB exact), so the plan coarsened to **3.99 mm = 3.3
+  cells through the 13.1 mm section**: cells per level 4.63 / 1.62 / 0.53 / 0.44 M (7.2 M), 1,386
+  MB of 1,500, planned in 18 s in the page. The quick estimate undercounts by about 30 %, so the
+  plan builds the real levels and counts them (`lbmExact`) before it accepts a fine cell. The UI
+  shows cells per level, fine cell with the reason when coarsened, memory, tip tubes, fine
+  steps/s, cell-updates/s, progress and minutes left.
+- **Speed and settle.** 25 fine steps/s = 141 M cell-updates/s on this PC; **settled (two passes
+  of the flow past the airplane, 18,370 fine steps) in 13.0 min**; the estimate shown before the
+  first step (100 M cell-updates/s, assumed) said 17 min.
+- **Saved result.** After settling, pressure, speed, vorticity and velocity are quantised (7 bytes
+  per cell), gzipped and stored under finalist | alpha | levels. Reopening the page loads it
+  instantly with no simulation (checked after a browser restart); changing the slider loads a
+  saved flow for that alpha or plans a new one. A slider moved during a load used to leave the
+  wrong flow on screen; fixed with a sequence number.
+- **View.** The lit GLB (opaque) under the flow; tracers (400, 60 % seeded at the tips) coloured
+  by |V|/V_inf with their own legend, hidden behind the airplane by depth; pressure as a heat-scale
+  volume; vorticity isosurface (default level 8 so the body shear layer is mostly not drawn). A
+  checkbox restores the VLM delta-Cp panels. **At this resolution the vorticity isosurface shows
+  the wing shear layers, not clear tip vortices; the tracers show the tip flow only roughly.**
+  The pressure volume has a visible slab at the inlet face (coarsest level next to the sponge).
+- **Validation.** Sphere at Re 20, 12 fine cells across, multi-level, force by momentum exchange
+  (`test_p6_lbm_drag`, slow): Cd 2.94 against 2.61 published (Schiller-Naumann), **+12 %, inside
+  the 20 % limit**; all cells fine gives the same 2.94 (the coupling adds under 1 %); a box half
+  as wide with the sphere 2.3 diameters from the inlet gave 3.15 (+21 %), so the excess is the open
+  boundaries. A flat plate was not run. **Lift slope against VLM (reported, no pass/fail):** LBM
+  CL 0.039 / 0.166 / 0.261 at 2.0 / 5.1 / 8.0 deg, slope 0.037 per deg over 2 to 8 deg, against
+  VLM 0.0781 / 0.296 / 0.4987, slope 0.070 per deg: the LBM lift slope is 53 % of the VLM one, and
+  its CD (0.56 to 0.61) is dominated by viscous drag at the lattice Reynolds number (about 1,500
+  on the chord against the real ~3e5), as the page note says. Three settled runs took 13 min each.
+- **Screenshots.** `Fix/p6_gate/alpha5_persp.png`, `alpha5_top.png`, `alpha5_side.png` (alpha 5.1,
+  from the saved flow; headless Chrome on the Intel GPU, so the pictures are real renders).
+- **Files.** New: `lbm_js_zone.py` (planner), `lbm_js_levels.py`, `lbm_js_ml_cpu.py`,
+  `lbm_wgsl_ml.py`, `lbm_js_ml_gpu.py`, `lbm_wgsl_ml_view.py`, `lbm_js_ml_view.py`,
+  `lbm_js_ml_page.py`; removed `lbm_js_gpu.py`, `lbm_js_ui.py`. The uniform-grid `lbm_wgsl.py`,
+  `lbm_js_cpu.py`, `lbm_wgsl_view.py` stay only as the single-level reference used by the older
+  numeric tests (not in the page).
+- **Tests.** Standard tier, one process, 47 min: 882 passed, 2 skipped, 1 failed:
+  `test_candidate_timeout` (a CPU-time test that also fails on the clean commit `5533a76`, so not
+  caused by this work). Slow: `test_p6_lbm_drag` and `test_p6_lbm_ml_gpu` pass.
+- **Not done / honest limits.** The browser checks used headless Chrome, not a hand-driven
+  window; no flat-plate run; the
+  fine cell is 3.3 cells through the section, below the t/4 target, because of the 1.5 GB budget
+  (raise `viewer_lbm_mem_mb` for a finer run, at about 1.5x the time per 10 % finer cell).
+
+### P6 scope change: live LBM flow view replaces the streamlines (user request after gate 6 failed; p6-lbm, 2026-12-22; superseded in resolution by the entry above)
 
 Branched `p6-lbm` from `p6-wip` (not main: the Wind tunnel tab exists only there). Nothing merged or pushed.
 

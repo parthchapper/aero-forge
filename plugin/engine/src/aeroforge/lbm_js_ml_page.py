@@ -12,7 +12,7 @@ const LBMCFG = T.lbm;
 const lbm = {ok: false, tried: false, visible: false, running: false, state: "idle", steps: 0,
   sps: 0, K: 1, showP: true, showV: false, showT: true, opacity: LBMCFG.opacity,
   vortThr: LBMCFG.vort_threshold, dirty: true, frame: 0, alpha: null, haveField: false,
-  busy: false};
+  busy: false, seq: 0};
 window.__lbm = lbm;  // debug handle: state, camera, controls
 lbm.camera = camera; lbm.controls = controls;
 const lbmEl = id => document.getElementById(id);
@@ -127,10 +127,11 @@ function lbmPlanText(R) {
     + LBMCFG.mem_mb + " · tip tubes " + p.tips.length + " · estimated settle "
     + R.ex.minutes.toFixed(0) + " min (at " + LBMCFG.mlups + " M cell-updates/s, assumed)";
 }
-async function lbmPrepare() {  // plan the grid for the current alpha; no GPU memory yet
+async function lbmPrepare(seq) {  // plan the grid for the current alpha; no GPU memory yet
   lbmDispose(); lbm.state = "planning"; lbm.R = null; lbm.haveAlpha = lbm.alpha;
   lbmNote("planning the grid for alpha " + lbm.alpha.toFixed(1) + " deg (zone, levels, budget)…");
   await lbmWait(30);
+  if (seq !== undefined && seq !== lbm.seq) return;
   try {
     const rot = lbmAlign(lbm.meshes, lbm.alpha), R = lbmResolve(rot, lbmCfg());
     lbm.R = R; lbm.state = "ready"; lbm.target = R.ex.fineSteps; lbm.info = lbmPlanText(R);
@@ -228,9 +229,14 @@ function lbmButtons() {
   on("lbm-pause", lbm.state === "running" && lbm.running);
   on("lbm-save", lbm.haveField && lbm.tiers && lbm.state !== "running");
 }
-async function lbmLoadBuffer(gz, how) {  // a saved flow: no solver, no planning
+async function lbmLoadBuffer(gz, how, seq) {  // a saved flow: no solver, no planning
   lbmDispose(); lbm.state = "loading";
-  const f = await lbmUnpack(gz); lbm.alpha = lbm.haveAlpha = f.geo.alpha; lbm.info = f.info || "";
+  const f = await lbmUnpack(gz);
+  if (seq !== undefined && seq !== lbm.seq) {  // the slider moved on while this was decoding
+    for (const t of f.tiers) { t.A.destroy(); t.V.destroy(); }
+    return;
+  }
+  lbm.alpha = lbm.haveAlpha = f.geo.alpha; lbm.info = f.info || "";
   lbm.steps = f.steps; lbm.target = f.steps; lbm.R = null; lbm.sps = 0;
   lbmShowTiers(f.tiers, f.geo); lbm.state = "cached";
   lbmEl("lbm-plan").textContent = lbm.info; lbmEl("lbm-sps").textContent = how
@@ -246,12 +252,14 @@ async function lbmSaveFile() {
 }
 async function lbmAlphaChanged() {  // the slider moved: a saved flow for it, or a new plan
   if (!lbm.ok || (lbm.haveAlpha === lbm.alpha && lbm.state !== "idle")) return;
+  const seq = ++lbm.seq, alpha = lbm.alpha;  // a newer move cancels this one at each await
   lbm.running = false;
   while (lbm.busy) await lbmWait(50);
   let hit = null;
-  try { hit = await lbmIdbGet(lbmKey(lbm.alpha)); } catch (e) { hit = null; }
-  if (hit) { await lbmLoadBuffer(hit, "loaded the saved flow for alpha " + lbm.alpha.toFixed(1)); }
-  else { lbm.haveField = false; await lbmPrepare(); }
+  try { hit = await lbmIdbGet(lbmKey(alpha)); } catch (e) { hit = null; }
+  if (seq !== lbm.seq) return;
+  if (hit) await lbmLoadBuffer(hit, "loaded the saved flow for alpha " + alpha.toFixed(1), seq);
+  else { lbm.haveField = false; await lbmPrepare(seq); }
 }
 function lbmControls() {
   const on = (id, ev, fn) => lbmEl(id).addEventListener(ev, fn);

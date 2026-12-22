@@ -383,7 +383,7 @@ viewer_lbm_ray_steps: {value: 192, unit: "count", source: "assumed (P6 LBM): sam
 viewer_lbm_cp_range: {value: 0.5, unit: "-", source: "assumed (P6 LBM): pressure coefficient that saturates the heat scale"}
 viewer_lbm_opacity: {value: 0.25, unit: "-", source: "assumed (P6 LBM): default opacity of the pressure volume (slider)"}
 viewer_lbm_cp_floor: {value: 0.25, unit: "-", source: "assumed (P6 LBM): share of the heat scale around zero left clear, so the far field is not a haze"}
-viewer_lbm_vort_threshold: {value: 3.0, unit: "omega c / U", source: "assumed (P6 LBM): default level of the vorticity isosurface (slider); at this resolution the shear layer on the body is far higher, tip vortices around it"}
+viewer_lbm_vort_threshold: {value: 8.0, unit: "omega c / U", source: "assumed (P6 LBM): default level of the vorticity isosurface (slider); at this resolution the shear layer on the body is far higher, tip vortices around it"}
 viewer_lbm_tracers: {value: 400, unit: "count", source: "assumed (P6 LBM): tracer particles advected through the LBM velocity (a few, as a hint of the flow)"}
 viewer_lbm_tracer_age: {value: 600, unit: "frames", source: "assumed (P6 LBM): frames before a tracer is re-seeded at the inlet"}
 viewer_lbm_sprite_px: {value: 3, unit: "px", source: "assumed (P6 LBM): tracer sprite size"}
