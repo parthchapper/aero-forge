@@ -116,3 +116,16 @@ inclined inflow. The trial's f00 case has the same patches (same script).
 criteria. Consequences as written above: the trial's f00 runs come from an invalid setup, f00 is
 rerun with the fixed case. Step 3's run B (Euler on the trial's mesh) is **dropped**: that mesh
 carries the wrong boundary patches, so it could not settle anything.
+
+### Step 2, run 2: FAIL. Step 3 (Euler) is SKIPPED
+Patches correct, mesh checks pass (1.32 M cells), converged: CL 0.2504 against VLM 0.3944 and
+lifting line 0.4150 (-37 % / -40 %), CD 0.0297. No further NACA run (one re-run allowed). The setup
+is **not validated**: no lift or moment from it decides between the solvers.
+
+### f00 rerun with both bugs fixed (run C; registered before it ran)
+Fixed STL, fixed symmetry patch, the trial's mesh and solver settings, alpha 5.099 and 2.0. It is
+**descriptive**. Readings fixed now:
+- dCm/dalpha negative: the trial's instability came from the setup errors. Positive: the two bugs
+  do not explain the sign (the remaining setup deficit or the physics still could).
+- CFD/VLM lift ratio of f00 within 10 points of the NACA's (0.63): f00 shows no lift deficit of its
+  own beyond the setup's, so no sign that the faceted shape costs lift.

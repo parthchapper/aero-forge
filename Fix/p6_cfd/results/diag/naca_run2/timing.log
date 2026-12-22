@@ -1,0 +1,12 @@
+0 s  start blockMesh
+1 s  start features
+1 s  start decompose
+2 s  start snappy
+107 s  fields copied to the processor directories
+107 s  start checkMesh
+110 s  start solve
+942 s  solver done
+942 s  start post
+944 s  start vort
+946 s  start sample
+949 s  all done
