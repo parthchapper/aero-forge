@@ -1,0 +1,381 @@
+{
+ "golden": [
+  {
+   "entry": "golden tier2/conventional",
+   "stored_vs_now": {},
+   "now_vs_rule": {},
+   "sm1": 0.0879775193316753,
+   "sm2": 0.12496675840863232,
+   "rule_stop": "met"
+  },
+  {
+   "entry": "golden tier2/flying_wing",
+   "stored_vs_now": {},
+   "now_vs_rule": {},
+   "sm1": 0.1405954003074736,
+   "sm2": 0.12493730165274505,
+   "rule_stop": "met"
+  },
+  {
+   "entry": "golden tier2/canard",
+   "stored_vs_now": {},
+   "now_vs_rule": {},
+   "sm1": 0.14164857449016335,
+   "sm2": 0.12497183808432544,
+   "rule_stop": "met"
+  },
+  {
+   "entry": "golden p1_tier2/f00",
+   "stored_vs_now": {},
+   "now_vs_rule": {
+    "static": [
+     0.4306,
+     -0.0337
+    ],
+    "lateral": [
+     0.7614,
+     0.7565
+    ],
+    "stall_order": [
+     0.4418,
+     0.4803
+    ],
+    "mass": [
+     0.1207,
+     0.1159
+    ],
+    "power": [
+     0.1366,
+     0.1286
+    ],
+    "energy": [
+     0.0774,
+     0.0679
+    ],
+    "structure": [
+     0.8087,
+     0.8038
+    ],
+    "efficiency": [
+     -0.3231,
+     -0.3359
+    ],
+    "body_shift_m": [
+     -0.5206,
+     -0.5814
+    ]
+   },
+   "sm1": -0.029088676241338964,
+   "sm2": 0.13536926381736014,
+   "rule_stop": "met"
+  },
+  {
+   "entry": "golden p1_tier2/f01",
+   "stored_vs_now": {},
+   "now_vs_rule": {
+    "static": [
+     0.4244,
+     0.4426
+    ],
+    "lateral": [
+     2.445,
+     2.4507
+    ],
+    "structure": [
+     0.1537,
+     0.1519
+    ],
+    "body_shift_m": [
+     0.047,
+     0.0447
+    ]
+   },
+   "sm1": 0.04712108550620767,
+   "sm2": 0.11365675543260853,
+   "rule_stop": "met"
+  },
+  {
+   "entry": "golden p1_tier2/f02",
+   "stored_vs_now": {},
+   "now_vs_rule": {
+    "body_shift_m": [
+     -1.9307,
+     -1.9639
+    ]
+   },
+   "sm1": 0.10183239371343926,
+   "sm2": -0.01781553871571806,
+   "rule_stop": "the balance cannot move the CG further"
+  }
+ ],
+ "verified": [
+  {
+   "entry": "verified f00",
+   "stored": [
+    "mass",
+    "efficiency"
+   ],
+   "now": [
+    "efficiency"
+   ],
+   "rule": [
+    "static",
+    "efficiency"
+   ],
+   "passable": [
+    true,
+    true,
+    false
+   ],
+   "sm1": -0.03632799652293241,
+   "sm2": 0.13126208609834555,
+   "rule_moves_cg": true,
+   "rule_stop": "met"
+  },
+  {
+   "entry": "verified f01",
+   "stored": [
+    "mass",
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "now": [
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "rule": [
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "passable": [
+    true,
+    true,
+    true
+   ],
+   "sm1": 0.04808033527204388,
+   "sm2": 0.11152634648088161,
+   "rule_moves_cg": true,
+   "rule_stop": "met"
+  },
+  {
+   "entry": "verified f02",
+   "stored": [
+    "static",
+    "lateral",
+    "stall_order",
+    "mass",
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "now": [
+    "lateral",
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "rule": [
+    "lateral",
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "passable": [
+    false,
+    false,
+    false
+   ],
+   "sm1": 0.1889597009437537,
+   "sm2": 0.06494030276538926,
+   "rule_moves_cg": false,
+   "rule_stop": "met"
+  },
+  {
+   "entry": "verified f03",
+   "stored": [
+    "mass",
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "now": [
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "rule": [
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "passable": [
+    true,
+    true,
+    true
+   ],
+   "sm1": 0.12887802798914716,
+   "sm2": 0.12493042752308678,
+   "rule_moves_cg": false,
+   "rule_stop": "met"
+  },
+  {
+   "entry": "verified f04",
+   "stored": [
+    "mass",
+    "energy",
+    "efficiency"
+   ],
+   "now": [
+    "efficiency"
+   ],
+   "rule": [
+    "efficiency"
+   ],
+   "passable": [
+    true,
+    true,
+    true
+   ],
+   "sm1": 0.03145308384347674,
+   "sm2": 0.12498036259111169,
+   "rule_moves_cg": true,
+   "rule_stop": "met"
+  },
+  {
+   "entry": "verified f05",
+   "stored": [
+    "mass",
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "now": [
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "rule": [
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "passable": [
+    true,
+    true,
+    true
+   ],
+   "sm1": 0.1964044981661718,
+   "sm2": 0.13481522416900346,
+   "rule_moves_cg": false,
+   "rule_stop": "met"
+  },
+  {
+   "entry": "verified f06",
+   "stored": [
+    "mass",
+    "efficiency"
+   ],
+   "now": [
+    "efficiency"
+   ],
+   "rule": [
+    "efficiency"
+   ],
+   "passable": [
+    true,
+    true,
+    true
+   ],
+   "sm1": 0.2928360552261049,
+   "sm2": 0.12383004307491283,
+   "rule_moves_cg": false,
+   "rule_stop": "met"
+  },
+  {
+   "entry": "verified f07",
+   "stored": [
+    "lateral",
+    "mass",
+    "efficiency"
+   ],
+   "now": [
+    "lateral",
+    "energy",
+    "efficiency"
+   ],
+   "rule": [
+    "lateral",
+    "energy",
+    "efficiency"
+   ],
+   "passable": [
+    false,
+    false,
+    false
+   ],
+   "sm1": 0.14330894370664074,
+   "sm2": 0.12499689111085405,
+   "rule_moves_cg": false,
+   "rule_stop": "met"
+  },
+  {
+   "entry": "verified f08",
+   "stored": [
+    "stall_order",
+    "mass",
+    "efficiency"
+   ],
+   "now": [
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "rule": [
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "passable": [
+    true,
+    true,
+    true
+   ],
+   "sm1": 0.16854862030254442,
+   "sm2": 0.12499987033343016,
+   "rule_moves_cg": false,
+   "rule_stop": "met"
+  },
+  {
+   "entry": "verified f09",
+   "stored": [
+    "static",
+    "mass",
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "now": [
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "rule": [
+    "power",
+    "energy",
+    "efficiency"
+   ],
+   "passable": [
+    false,
+    true,
+    true
+   ],
+   "sm1": 0.541149200024835,
+   "sm2": 0.12497826350371485,
+   "rule_moves_cg": false,
+   "rule_stop": "met"
+  }
+ ]
+}

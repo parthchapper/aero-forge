@@ -1,0 +1,82 @@
+{
+ "id": "f09",
+ "status": "CANNOT REPAIR",
+ "reproduces_refined": true,
+ "margin_diffs": {},
+ "nose_x": 0.11021826836870606,
+ "base": {
+  "cg_fwd_x": 1.2029718745139601,
+  "cg_aft_x": 1.2475034573353778,
+  "c_ref": 0.4098556588088104,
+  "tier1": {
+   "P1": 0.5529893248358648,
+   "P2": 0.5504511935417594,
+   "P3": 0.5388516250843294,
+   "P4": 0.5464895566963885,
+   "P5": 0.5464895566963885
+  },
+  "tier2": {
+   "P1": 0.1250060369342812,
+   "P2": 0.12500528739022637,
+   "P3": 0.1249900103999488,
+   "P4": 0.12497820383942616,
+   "P5": 0.12497820383942616
+  }
+ },
+ "tunnel": {
+  "sm": null,
+  "np_x": null,
+  "refused": "VLM lift is 6 % off a straight line over the sweep"
+ },
+ "failed_now": [
+  "mass",
+  "power",
+  "energy"
+ ],
+ "limits": {
+  "np1_x": 1.4683548451345136,
+  "np2_x": 1.2987264814067276,
+  "aft_limit_x": 1.2782336984662872,
+  "fwd_limit_x": 0.9503491714192389,
+  "at_aft_limit": {
+   "stall": 0.38112117517404936,
+   "trim": 0.6870825164886032
+  },
+  "fwd_limit_beyond": true
+ },
+ "rule": {
+  "history": [
+   {
+    "target": 0.125,
+    "cg_aft_x": 1.2475034573353778,
+    "sm1": 0.5388516250843294,
+    "sm2": 0.12497820383942616
+   }
+  ],
+  "stop": "met",
+  "margins": {
+   "stall": 0.3811,
+   "trim": 0.6871,
+   "static": 0.4999,
+   "lateral": 1.9026,
+   "stall_order": 0.9196,
+   "mass": -0.3213,
+   "power": -1.8727,
+   "energy": -0.7664,
+   "structure": 0.1307,
+   "efficiency": -0.4903,
+   "fit": 0.0,
+   "payload_view": 0.9429
+  },
+  "failed": [
+   "mass",
+   "power",
+   "energy"
+  ],
+  "tier1_trim": 0.6871,
+  "tier1_stall": 0.3811,
+  "body_shift_mm": 0.0,
+  "nose_x": 0.11021826836870606
+ },
+ "was_repaired": false
+}

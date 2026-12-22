@@ -14187,3 +14187,7 @@ py tests\test_tune.py tests\test_u2_followups.py tests\test_vec3.py
 - 21:21:33 PASSED tests/test_vec3.py::test_cross3_is_bit_identical_to_np_cross[shape3] (0.0 s)
 - 21:21:33 PASSED tests/test_vec3.py::test_cross3_broadcasts_like_np_cross (0.0 s)
 - 21:21:33 PASSED tests/test_vec3.py::test_next_row_is_np_roll_by_minus_one (0.0 s)
+
+## p6c-stability study (2026-12-22, no pytest run: no engine change)
+- `Fix/p6c/run.py`: 10 of 10 refined finalists reproduce their refined margins within 0.002.
+- `Fix/p6c/frozen.py`: 6 of 6 golden tier-2 entries reproduce within 0.001 before the rule is applied.
