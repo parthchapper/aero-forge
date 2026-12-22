@@ -7,7 +7,7 @@ import numpy as np
 from aeroforge.constants import number, numbers
 from aeroforge.lazy import LazyModule
 from aeroforge.tier2 import new_vlm, panel_counts
-from aeroforge.tunnel_model import AlphaFrame, Field, Panels, PanelSurface
+from aeroforge.tunnel_model import AlphaFrame, Field, Panels, PanelSurface, Vortices
 from aeroforge.tunnel_solver import Tunnel
 
 asb = LazyModule("aerosandbox")  # imported on first use (about 3 s)
@@ -48,6 +48,24 @@ def panels(vlm: asb.VortexLatticeMethod, q_pa: float, alpha_deg: float) -> Panel
         corners_m=_rounded(corners),
         area_m2=_rounded(vlm.areas),
         delta_cp=_rounded(normal_n / (q_pa * vlm.areas)),
+        gamma=_rounded(np.asarray(vlm.vortex_strengths, dtype=float)),
+        trailing=tuple(_rounded(trailing_direction(vlm))),
+    )
+
+
+def trailing_direction(vlm: asb.VortexLatticeMethod) -> np.ndarray:
+    """The direction asb runs the trailing legs in (the wind, or the x axis)."""
+    if vlm.align_trailing_vortices_with_wind:
+        return np.asarray(vlm.steady_freestream_direction, dtype=float)
+    return np.array([1.0, 0.0, 0.0])
+
+
+def vortices(vlm: asb.VortexLatticeMethod, c_ref_m: float) -> Vortices:
+    """The horseshoe geometry of a solved VLM (the same at every alpha) and the field's core."""
+    return Vortices(
+        left_m=_rounded(np.asarray(vlm.left_vortex_vertices, dtype=float)),
+        right_m=_rounded(np.asarray(vlm.right_vortex_vertices, dtype=float)),
+        core_m=number("tunnel_core_chord_frac") * c_ref_m,
     )
 
 
@@ -68,6 +86,8 @@ def alpha_frames(
                 freestream_ms=f.freestream_ms,
                 delta_cp=pn.delta_cp,
                 velocity_ms=f.velocity_ms,
+                gamma=pn.gamma,
+                trailing=pn.trailing,
             )
         )
     return tuple(frames)

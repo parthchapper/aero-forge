@@ -8,8 +8,16 @@ own (same importmap); the data is inline, so the tab needs nothing else."""
 
 import json
 
-from aeroforge.constants import number
+from aeroforge.constants import number, numbers
 from aeroforge.errors import SpecError
+from aeroforge.viewer_flow import FLOW_JS
+
+
+VIEW_NOTE = (
+    "streamlines: freestream plus the induced flow of the VLM's horseshoe vortices; the wake is "
+    "flat (it does not roll up into tip vortices), and above x1 the induced part is drawn "
+    "exaggerated for display"
+)
 
 
 def _decimals() -> int:
@@ -35,32 +43,54 @@ def _flat(rows: list) -> list[float]:
     return out
 
 
+def _frame(alpha: float, cruise: bool, cp: list, grid_v: list, f: dict, exact: bool) -> dict:
+    """One alpha of the page: delta Cp, and the horseshoe strengths, trailing direction and
+    freestream (exact field) or the grid velocity (a file without vortices)."""
+    out: dict[str, object] = {
+        "alpha": alpha,
+        "cruise": cruise,
+        "cp": [round(c, _decimals()) for c in cp],
+    }
+    if exact:
+        out |= {"g": list(f["gamma"]), "tr": list(f["trailing"]), "vinf": list(f["vinf"])}
+    else:
+        out["v"] = _flat(grid_v)
+    return out
+
+
 def tunnel_payload(res: dict) -> dict[str, object]:
-    """What the page needs of a tunnel file (its dict): panels, grid, one frame per alpha (the
-    sweep's, plus the cruise point's own), the sweep rows, limitations and numbers to show."""
-    pn, field = res["panels"], res["field"]
+    """What the page needs of a tunnel file (its dict): panels, the horseshoe vortices (or the
+    grid of an older file), one frame per alpha (the sweep's, plus the cruise point's own), the
+    sweep rows, limitations and numbers to show."""
+    pn, field, vort = res["panels"], res["field"], res.get("vortices")
+    sweep = res.get("frames", [])
+    exact = bool(vort) and bool(pn.get("gamma")) and all(f.get("gamma") for f in sweep)
     frames = [
-        {
-            "alpha": f["alpha_deg"],
-            "cruise": False,
-            "cp": [round(c, _decimals()) for c in f["delta_cp"]],
-            "v": _flat(f["velocity_ms"]),
-        }
-        for f in res.get("frames", [])
+        _frame(
+            f["alpha_deg"],
+            False,
+            f["delta_cp"],
+            f["velocity_ms"],
+            {**f, "vinf": f["freestream_ms"]},
+            exact,
+        )
+        for f in sweep
     ]
     frames.append(
-        {
-            "alpha": pn["alpha_deg"],
-            "cruise": True,
-            "cp": [round(c, _decimals()) for c in pn["delta_cp"]],
-            "v": _flat(field["velocity_ms"]),
-        }
+        _frame(
+            pn["alpha_deg"],
+            True,
+            pn["delta_cp"],
+            field["velocity_ms"],
+            {**pn, "vinf": field["freestream_ms"]},
+            exact,
+        )
     )
     frames.sort(key=lambda f: float(f["alpha"]))  # type: ignore[arg-type]
     dp, flow = res["design_point"], res["flow"]
     return {
         "finalist": res["finalist"],
-        "limitations": res["limitations"],
+        "limitations": [*res["limitations"], VIEW_NOTE] if exact else res["limitations"],
         "swept": bool(res.get("frames")),
         "corners": [_flat(c) for c in pn["corners_m"]],
         "grid": {"x": field["x_m"], "y": field["y_m"], "z": field["z_m"]},
@@ -75,6 +105,14 @@ def tunnel_payload(res: dict) -> dict[str, object]:
         "cruise": {k: dp[k] for k in ("alpha_deg", "cl", "cd", "cm", "l_over_d")},
         "derived": res["derived"],
         "frames": frames,
+        "vort": {"l": _flat(vort["left_m"]), "r": _flat(vort["right_m"]), "core": vort["core_m"]}
+        if exact
+        else None,
+        "seed_z_chords": number("viewer_tunnel_seed_z_chords"),
+        "tip_seeds": int(number("viewer_tunnel_tip_seeds")),
+        "tip_ring_chords": number("viewer_tunnel_tip_ring_chords"),
+        "step_chords": number("viewer_tunnel_step_chords"),
+        "wake_spans": number("viewer_tunnel_wake_spans"),
         "seed_back_chords": number("viewer_tunnel_seed_chords"),
         "seed_grid": [int(number(k)) for k in ("viewer_tunnel_seeds_y", "viewer_tunnel_seeds_z")],
         "step_cells": number("viewer_tunnel_step_cells"),
@@ -84,16 +122,21 @@ def tunnel_payload(res: dict) -> dict[str, object]:
 
 
 def check_payload(p: dict) -> None:
-    """Every frame holds its arrays, of the lengths the panel list and the grid fix (SpecError
-    otherwise): the page would draw nonsense from a ragged file."""
+    """Every frame holds its arrays, of the lengths the panel list and the grid (or the vortex
+    list) fix (SpecError otherwise): the page would draw nonsense from a ragged file."""
     n, g = len(p["corners"]), p["grid"]  # type: ignore[arg-type]
     cells = len(g["x"]) * len(g["y"]) * len(g["z"])
     if not p["frames"]:
         raise SpecError("tunnel file has no frames")
+    vort = p.get("vort")
+    if vort and not (len(vort["l"]) == len(vort["r"]) == 3 * n):
+        raise SpecError(f"tunnel vortices: {len(vort['l']) // 3} horseshoes for {n} panels")
     for f in p["frames"]:  # type: ignore[attr-defined]
         if len(f["cp"]) != n:
             raise SpecError(f"tunnel frame {f['alpha']}: {len(f['cp'])} delta_cp for {n} panels")
-        if len(f["v"]) != 3 * cells:
+        if vort and (len(f["g"]) != n or len(f["tr"]) != 3):
+            raise SpecError(f"tunnel frame {f['alpha']}: {len(f['g'])} strengths for {n} panels")
+        if not vort and len(f["v"]) != 3 * cells:
             raise SpecError(f"tunnel frame {f['alpha']}: velocity grid is not {cells} cells")
 
 
@@ -104,10 +147,20 @@ def tunnel_pieces(res: dict) -> dict[str, str]:
     data = json.dumps(p, separators=(",", ":")).replace("</", "<\\/")
     return {
         "tabs": TABS,
-        "side": SIDE,
+        "side": SIDE.replace("__GAINS__", _gain_options()),
         "data": f'<script id="tunnel" type="application/json">{data}</script>',
-        "js": TUNNEL_JS,
+        "js": TUNNEL_JS.replace("__FLOW__", FLOW_JS),
     }
+
+
+def _gain_options() -> str:
+    """The <option>s of the streamline exaggeration selector (viewer_tunnel_gains), the default
+    (viewer_tunnel_gain_default) selected."""
+    default = number("viewer_tunnel_gain_default")
+    return "".join(
+        f'<option value="{g:g}"{" selected" if g == default else ""}>x{g:g}</option>'
+        for g in numbers("viewer_tunnel_gains")
+    )
 
 
 def guard_size(page: str) -> None:
@@ -139,6 +192,10 @@ TABS = (
 SIDE = (
     '<div id="tside"><h2>Wind tunnel</h2><div id="tinfo" style="margin:0 12px"></div>'
     '<input id="alpha" type="range" min="0" max="0" step="1" value="0">'
+    '<h2>Streamlines</h2><div style="margin:0 12px">induced flow drawn '
+    '<select id="gain">__GAINS__</select> (x1 = the computed flow; more exaggerates the '
+    "turning for display). Colour: red up-wash, blue down-wash, largest "
+    '<span id="washmax"></span> m/s at true scale.</div>'
     '<h2>Delta Cp (lower minus upper, over q)</h2><div id="legend"></div>'
     '<div><span id="lo"></span><span>0</span><span id="hi"></span></div>'
     '<canvas id="plot-cl" width="330" height="130"></canvas>'
@@ -149,6 +206,7 @@ SIDE = (
 
 TUNNEL_JS = r"""
 const T = JSON.parse(document.getElementById("tunnel").textContent);
+__FLOW__
 const tunnelGroup = new THREE.Group(); tunnelGroup.visible = false; scene.add(tunnelGroup);
 const sideEl = document.getElementById("side");
 const NP = T.corners.length, cpMax = Math.max(0.05,
@@ -224,73 +282,34 @@ function nearPanel(p) {  // true within the vortex core radius of any panel
   }
   return false;
 }
-// velocity grid: trilinear interpolation, speed clamped at speed_clamp x freestream
-const gx = T.grid.x, gy = T.grid.y, gz = T.grid.z, NX = gx.length, NY = gy.length, NZ = gz.length;
-const vinf = Math.hypot(...T.freestream_ms), vmax = T.speed_clamp * vinf;
-function cell(g, v) {
-  if (v < g[0] || v > g[g.length - 1]) return null;
-  let lo = 0, hi = g.length - 1;
-  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (g[m] <= v) lo = m; else hi = m; }
-  return [lo, (v - g[lo]) / (g[lo + 1] - g[lo])];
-}
-function velocity(V, p) {  // null outside the grid
-  const cx = cell(gx, p[0]), cy = cell(gy, p[1]), cz = cell(gz, p[2]);
-  if (!cx || !cy || !cz) return null;
-  const out = [0, 0, 0];
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let k = 0; k < 2; k++) {
-    const w = (i ? cx[1] : 1 - cx[1]) * (j ? cy[1] : 1 - cy[1]) * (k ? cz[1] : 1 - cz[1]);
-    const o = (((cx[0] + i) * NY + cy[0] + j) * NZ + cz[0] + k) * 3;
-    for (let a = 0; a < 3; a++) out[a] += w * V[o + a];
-  }
-  const s = Math.hypot(...out);
-  if (s > vmax) for (let a = 0; a < 3; a++) out[a] *= vmax / s;
-  return out;
-}
-const stepLen = T.step_cells * Math.min((gx[1] - gx[0]), (gy[1] - gy[0]), (gz[1] - gz[0]));
-function rk4(V, p) {  // one step of dp/ds = v/|v|, fixed length; null when the flow leaves the grid
-  const dir = q => { const v = velocity(V, q); if (!v) return null;
-    const s = Math.hypot(...v); return s < 1e-9 ? null : v.map(c => c / s); };
-  const add = (q, d, h) => [q[0] + h * d[0], q[1] + h * d[1], q[2] + h * d[2]];
-  const k1 = dir(p); if (!k1) return null;
-  const k2 = dir(add(p, k1, stepLen / 2)); if (!k2) return null;
-  const k3 = dir(add(p, k2, stepLen / 2)); if (!k3) return null;
-  const k4 = dir(add(p, k3, stepLen)); if (!k4) return null;
-  return [0, 1, 2].map(a => p[a] + stepLen / 6 * (k1[a] + 2 * k2[a] + 2 * k3[a] + k4[a]));
-}
-// seeds: a plane upstream of the aircraft (at least seed_back_chords chords ahead of its nose, or
-// the grid's edge when that is nearer), across the span and a little beyond the tips
-const lo3 = [0, 1, 2].map(a => Math.min(...T.corners.map(c => Math.min(c[a], c[3 + a], c[6 + a],
-  c[9 + a]))));
-const hi3 = [0, 1, 2].map(a => Math.max(...T.corners.map(c => Math.max(c[a], c[3 + a], c[6 + a],
-  c[9 + a]))));
-const seedX = Math.max(gx[0] + stepLen, lo3[0] - T.seed_back_chords * T.c_ref_m);
-const halfSpan = (hi3[1] - lo3[1]) / 2, midY = (hi3[1] + lo3[1]) / 2, midZ = (hi3[2] + lo3[2]) / 2;
-const seeds = [];
-const [nY, nZ] = T.seed_grid, zHalf = Math.max(0.06 * halfSpan, (hi3[2] - lo3[2]) / 2 + 0.02);
-for (let i = 0; i < nY; i++) for (let j = 0; j < nZ; j++)
-  seeds.push([seedX, midY + (i / (nY - 1) * 2 - 1) * 1.15 * halfSpan,
-    midZ + (j / (nZ - 1) * 2 - 1) * zHalf]);
 const lines = new THREE.Group(); tunnelGroup.add(lines);
-function streamlines(f) {
+const traced = new Map();  // "frame|gain" -> traced lines (each integrates once)
+const gainEl = document.getElementById("gain");
+function streamlines(f, i) {
   lines.children.forEach(o => { o.geometry.dispose(); o.material.dispose(); });
   lines.clear();
+  const k = +gainEl.value, key = i + "|" + k;
+  if (!traced.has(key)) traced.set(key, traceLines(f, nearPanel, k));
+  const found = traced.get(key);
+  // colour: up-wash (red) and down-wash (blue) across the freestream, true scale, scaled to this
+  // alpha's largest, so the turning shows even where it is a few per cent of the speed
+  const big = Math.max(1e-6, ...found.flatMap(([, up]) => up.map(Math.abs)));
   const pts = [], cols = [];
-  for (const s of seeds) {
-    let p = s, prev = null;
-    for (let n = 0; n < T.max_steps; n++) {
-      const q = rk4(f.v, p);
-      if (!q || nearPanel(q)) break;
-      const sp = Math.hypot(...velocity(f.v, q)) / vinf;
-      const c = Math.min(1, Math.max(0, (sp - 0.8) / 0.6));
-      const rgb = [0.25 + 0.7 * c, 0.45, 0.8 - 0.6 * c];
-      pts.push(...p, ...q); cols.push(...(prev || rgb), ...rgb); prev = rgb; p = q;
+  for (const [line, up] of found) for (let n = 1; n < line.length; n++) {
+    for (const j of [n - 1, n]) {
+      const t = Math.max(-1, Math.min(1, up[j] / big));
+      const a = Math.abs(t), end = t < 0 ? [0.12, 0.32, 0.95] : [0.9, 0.18, 0.12];
+      cols.push(...[0.42, 0.45, 0.52].map((c, m) => c + a * (end[m] - c)));
+      pts.push(...line[j]);
     }
   }
+  document.getElementById("washmax").textContent = big.toFixed(2);
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
   lines.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({vertexColors: true})));
 }
+gainEl.addEventListener("change", () => show(+slider.value));
 // plots of the sweep
 function plot(id, title, ys, ys2, a0) {
   const cv = document.getElementById(id), g = cv.getContext("2d"), W = cv.width, H = cv.height;
@@ -326,7 +345,7 @@ function show(i) {
     for (let j = 0; j < 6; j++) for (let a = 0; a < 3; a++) col[(p * 6 + j) * 3 + a] = c[a];
   }
   pgeo.attributes.color.needsUpdate = true;
-  streamlines(f);
+  streamlines(f, i);
   const row = f.cruise ? T.cruise : T.sweep.find(r => r.alpha_deg === f.alpha);
   document.getElementById("tinfo").textContent = "alpha " + f.alpha.toFixed(1) + " deg"
     + (f.cruise ? " (cruise point)" : "") + " · CL " + row.cl.toFixed(3) + " · CD "

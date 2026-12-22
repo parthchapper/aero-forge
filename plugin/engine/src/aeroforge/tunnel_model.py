@@ -91,6 +91,10 @@ class Panels(Frozen):
     ]  # front left, front right, back right, back left
     area_m2: tuple[float, ...]
     delta_cp: tuple[float, ...]
+    # P6 fix: strength [m^2/s] of each panel's horseshoe vortex and the direction its trailing
+    # legs run (empty / None in a P4 file); with `vortices` they give the exact velocity anywhere
+    gamma: tuple[float, ...] = ()
+    trailing: Vec3 | None = None
 
 
 class Field(Frozen):
@@ -106,6 +110,16 @@ class Field(Frozen):
     velocity_ms: tuple[tuple[tuple[Vec3, ...], ...], ...]
 
 
+class Vortices(Frozen):
+    """The VLM's horseshoe vortices (P6 fix): bound leg of panel i from left_m[i] to right_m[i],
+    trailing legs to infinity; core_m is the finite core radius of the induced velocity. With
+    the strengths of a frame the page computes the velocity exactly instead of from the grid."""
+
+    left_m: tuple[Vec3, ...]
+    right_m: tuple[Vec3, ...]
+    core_m: float
+
+
 class AlphaFrame(Frozen):
     """The flow at one alpha of the sweep (P6): delta_cp per panel (the panel list of `panels`) and
     the velocity [m/s] on the grid of `field`, for the viewer's alpha slider."""
@@ -114,6 +128,8 @@ class AlphaFrame(Frozen):
     freestream_ms: Vec3
     delta_cp: tuple[float, ...]
     velocity_ms: tuple[tuple[tuple[Vec3, ...], ...], ...]
+    gamma: tuple[float, ...] = ()  # P6 fix: horseshoe strengths at this alpha
+    trailing: Vec3 | None = None  # P6 fix: direction of the trailing legs at this alpha
 
 
 class GapRow(Frozen):
@@ -153,3 +169,4 @@ class TunnelResult(Frozen):
     field: Field
     comparison: tuple[GapRow, ...]
     frames: tuple[AlphaFrame, ...] = ()  # one per sweep alpha (P6); empty in a P4 file
+    vortices: Vortices | None = None  # P6 fix: the horseshoes of every frame (None in older files)

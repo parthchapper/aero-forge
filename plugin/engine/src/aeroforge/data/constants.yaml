@@ -366,10 +366,10 @@ refine_cruise_decodes: {value: 40, unit: count, source: "assumed (P3b, carry-ove
 viewer_tunnel_seed_chords: {value: 0.5, unit: chords, source: "plan2 P6: streamlines are seeded on a plane at least this many reference chords upstream of the nose (or the velocity grid's upstream edge when that is nearer)"}
 viewer_tunnel_seeds_y: {value: 15, unit: count, source: "assumed (P6): streamline seeds across the span (a plane of 15 x 5 seeds, reaching 15 % beyond the tips so the flow turning round them shows)"}
 viewer_tunnel_step_cells: {value: 0.5, unit: cells, source: "assumed (P6): fixed RK4 step of a streamline, in the smallest cell of the velocity grid"}
-viewer_tunnel_seeds_z: {value: 5, unit: count, source: "assumed (P6): streamline seeds across the height of the seed plane (with viewer_tunnel_seeds_y)"}
+viewer_tunnel_seeds_z: {value: 3, unit: count, source: "assumed (P6): streamline seeds across the height of the seed plane (with viewer_tunnel_seeds_y)"}
 viewer_tunnel_decimals: {value: 3, unit: count, source: "assumed (P6): decimals of velocity [m/s] and delta Cp inlined in viewer.html (the tunnel file keeps 5)"}
 viewer_page_max_mb: {value: 15, unit: MB, source: "assumed (plan2 P6): viewer.html of the pick stays under this size"}
-viewer_tunnel_max_steps: {value: 400, unit: count, source: "assumed (P6): most RK4 steps of one streamline"}
+viewer_tunnel_max_steps: {value: 1500, unit: count, source: "assumed (P6): most RK4 steps of one streamline"}
 viewer_tunnel_speed_clamp: {value: 3.0, unit: "-", source: "plan2 P6: velocity used by the streamlines is clamped at this multiple of the freestream"}
 refine_cruise_min_move: {value: 0.01, unit: "-", source: "assumed (P3b, carry-over): a shrink or speed move under this relative size counts as no move, so a converged finalist refines to itself (a second refine spends 0 evaluations)"}
 refine_stall_area_margin: {value: 1.03, unit: "-", source: "assumed (P3b): the wing shrinks no closer than this to the area that just meets stall and hand launch"}
@@ -393,3 +393,10 @@ tunnel_runtime_target_s: {value: 120.0, unit: s, source: "plan2 P4: target run t
 tunnel_design_cl_tol: {value: 0.001, unit: "-", source: "assumed (P4): the design-point solve stops when the VLM's CL is within this share of the cruise CL the weight needs"}
 tunnel_design_iterations: {value: 4, unit: count, source: "assumed (P4): most VLM solves the design point may take (the lift line is nearly exact, so one correction is normally enough)"}
 tunnel_linearity_tol: {value: 0.05, unit: "-", source: "assumed (P4): largest departure of the VLM's CL(alpha) from its fitted line, as a share of the CL range of the sweep, before the tunnel refuses the answer as non-physical (a clean design is under 1 %)"}
+viewer_tunnel_seed_z_chords: {value: 0.6, unit: chords, source: "assumed (P6 fix): the seed plane reaches this many reference chords above and below the airplane, so the lines pass close enough to the wing to turn"}
+viewer_tunnel_tip_seeds: {value: 10, unit: count, source: "assumed (P6 fix): seeds on a ring upstream of each tip, to show the flow wrapping round the tip vortex"}
+viewer_tunnel_tip_ring_chords: {value: 0.3, unit: chords, source: "assumed (P6 fix): radius of each tip's seed ring"}
+viewer_tunnel_step_chords: {value: 0.04, unit: chords, source: "assumed (P6 fix): fixed RK4 step of a streamline in the exact field"}
+viewer_tunnel_wake_spans: {value: 1.0, unit: spans, source: "assumed (P6 fix): the lines run this many spans behind the airplane, long enough for the tip vortices to roll the flow"}
+viewer_tunnel_gains: {value: [1, 5, 10, 20], unit: "-", source: "assumed (P6 fix): choices of how many times the induced flow is drawn in the streamlines (x1 = the computed flow)"}
+viewer_tunnel_gain_default: {value: 10, unit: "-", source: "assumed (P6 fix): the selected exaggeration; at cruise the induced flow is a few per cent of the freestream, invisible at x1"}

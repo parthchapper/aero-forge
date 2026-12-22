@@ -26,7 +26,7 @@ from aeroforge.tunnel_compare import (
     engine_numbers,
     tunnel_numbers,
 )
-from aeroforge.tunnel_field import alpha_frames, panels, velocity_field
+from aeroforge.tunnel_field import alpha_frames, panels, velocity_field, vortices
 from aeroforge.tunnel_model import (
     BodyEntry,
     Derived,
@@ -188,4 +188,5 @@ def analyse(
         field=field,
         comparison=table,
         frames=frames,
+        vortices=vortices(full.vlm, aero2.flight.c_ref_m),
     )
