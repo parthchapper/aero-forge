@@ -45,6 +45,8 @@ Use when the plugin behaves like an old version (a stale copy is cached by versi
 3. `PY -m aeroforge search D`, in the background. It reads the brief's `seed` and `randomness`;
    with no `seed` it draws a fresh one. Add `--seed S` or `--randomness R` only when the user
    asked for that value in this request. The JSON reports the `seed` and `randomness` used.
+   If the JSON of `search`, `refine` or `verify` has a `warning`, or its `wall_clock_cutoffs` are
+   not 0, tell the user in one line: the PC gave the engine too little processor time.
 4. `PY -m aeroforge refine D`, in the background, then `PY -m aeroforge verify D`, in the
    background. `refine` repairs finalists that fail mass, power, energy, stall, stall order, static
    or trim (battery, wing area, aspect ratio, cruise speed, box layout; then sweep, twist and tail

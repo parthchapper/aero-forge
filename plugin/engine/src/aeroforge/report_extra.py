@@ -1,7 +1,9 @@
-"""report.md sections added in P7: Limits, Wind tunnel (the pick's tunnel file) and Timings."""
+"""report.md sections added in P7: Limits, Wind tunnel (the pick's file), Cut-offs, Timings."""
 
+import json
 from pathlib import Path
 
+from aeroforge.constants import number
 from aeroforge.timings import read_timings, totals
 
 TUNNEL_TAB = "viewer.html, Wind tunnel tab"
@@ -55,6 +57,61 @@ def tunnel_section(res: dict | None, finalist: str) -> str:
     lines += ["Gaps over the flag limit against the engine's tiers:", ""]
     lines += flagged or ["- none"]
     lines += ["", "Limitations:", ""] + [f"- {s}" for s in res.get("limitations", [])]
+    return "\n".join(lines) + "\n"
+
+
+CUTOFF_FILES = (
+    ("search", "finalists.json"),
+    ("refine", "refined.json"),
+    ("verify", "verified.json"),
+)
+
+
+def _cutoffs_of(folder: Path, name: str) -> str | None:
+    """The wall-clock cut-offs a stage's file records, as text (None: no file, or an older one)."""
+    path = folder / name
+    if not path.is_file():
+        return None
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    count = payload.get(
+        "wall_clock_cutoffs", (payload.get("funnel") or {}).get("wall_clock_cutoffs")
+    )
+    if isinstance(count, dict):
+        return f"{count['candidates']} designs, {count['grid_samples']} grid samples"
+    return None if count is None else str(count)
+
+
+def cutoffs_section(folder: Path) -> str:
+    """What the wall-clock safety limit dropped in each stage, and the CPU its workers got; empty
+    for a run that recorded neither."""
+    share = {r["stage"]: r["cpu_share"] for r in read_timings(folder) if "cpu_share" in r}
+    rows = []
+    for stage, name in CUTOFF_FILES:
+        cut = _cutoffs_of(folder, name)
+        if cut is None and stage not in share:
+            continue
+        cpu = f"{share[stage]:.0%}" if stage in share else "not recorded"
+        rows.append(f"| {stage} | {cut or 'not recorded'} | {cpu} |")
+    if not rows:
+        return ""
+    lines = [
+        "",
+        "## Cut-offs",
+        "",
+        "Work dropped by the wall-clock safety limit. It says the PC gave the engine too little"
+        " processor time, not that a design was bad; with any cut-off the same seed can give other"
+        " finalists.",
+        "",
+        "| stage | dropped by the wall clock | processor share of a busy worker |",
+        "|---|---|---|",
+        *rows,
+    ]
+    low = [s for s, v in share.items() if v < number("worker_cpu_share_min")]
+    if low:
+        lines += [
+            "",
+            f"**The workers got far less processor time than expected: {', '.join(low)}.**",
+        ]
     return "\n".join(lines) + "\n"
 
 

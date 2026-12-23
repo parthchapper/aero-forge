@@ -166,6 +166,7 @@ def test_a_no_report_candidate_is_counted_with_its_reason() -> None:
         return stage_failures(Scored(1, gone, 0.0, "x"), D_MIN, 0.6, k, None)
 
     assert stage("timed out after 120 s") == ("evaluation:timeout",)
+    assert stage("timed out on the wall clock after 360 s") == ("evaluation:wall_clock",)
     assert stage("genome does not decode") == ("evaluation:decode",)
     assert stage("DecodeError: nope") == ("evaluation:error",)
     assert stage("body_top_share over bomb_cap 0.45") == (BOMB_CAP,)

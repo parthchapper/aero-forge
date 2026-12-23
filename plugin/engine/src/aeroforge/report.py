@@ -87,6 +87,9 @@ def funnel_rows(funnel: dict | None) -> list[str]:
         f"| {n} | {v['removed']} | {v['sole']} | {v['why']} | {v['control'] or '-'} |"
         for n, v in funnel["stages"].items()
     ]
+    cut = sum((funnel.get("wall_clock_cutoffs") or {}).values())
+    if cut:
+        rows += ["", f"**{cut} dropped by the wall-clock limit, not on merit: see Cut-offs.**"]
     if funnel.get("shortfall"):
         rows += ["", f"**{funnel['shortfall']}**"]
     return rows

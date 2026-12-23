@@ -219,6 +219,8 @@ shaft_samples: {value: 41, unit: count, source: "samples along each propeller sh
 search_budget: {value: 1500, unit: count, source: "user, P7: sized so a whole default /forge new takes about 45 min on the dev laptop (was 4000, U9)"}
 search_batch_size: {value: 32, unit: count, source: "solutions per emitter per iteration (3 emitters: 96 per batch, ~6 per worker at 16 workers)"}
 search_cells: {value: 300, unit: count, source: "CVT cells; centroids from k-means on descriptors of random decodes + references (probe: 266/300 occupied by 1,000 random designs vs 25 with uniform samples)"}
+worker_throttling_off: {value: 1, unit: "-", source: "1 = each search worker opts itself out of Windows power throttling (no effect on other systems), 0 = leaves it on; measured: 16 busy workers got 1-4 cores with another window in front of the terminal, 15 with the opt-out"}
+worker_cpu_share_min: {value: 0.5, unit: "-", source: "assumed: warn when busy workers get less than this share of the CPU expected (1 processor each, less with more workers than processors)"}
 search_centroid_samples: {value: 2000, unit: count, source: "random genomes decoded for the CVT centroid samples"}
 search_refine_sigma: {value: 0.05, unit: "-", source: "assumed genome-space mutation around elites (refine emitter, seeded with the references)"}
 search_iso_sigma: {value: 0.05, unit: "-", source: "assumed isotropic part of the iso+line crossover emitter"}

@@ -24,6 +24,11 @@ _RULES: tuple[tuple[str, str, str], ...] = (
         "run again with a new seed; if every design fails, widen span_max or lower the speed",
     ),
     (
+        "timed out on the wall clock",
+        "The PC gave a design too little processor time, so the wall-clock limit dropped it.",
+        "close other heavy programs, keep the terminal in front, and run again with the same seed",
+    ),
+    (
         "timed out",
         "One design took longer than the per-design time limit and was dropped.",
         "nothing needed for a few; if many, lower body_panel_count or set facet_coarseness to low",

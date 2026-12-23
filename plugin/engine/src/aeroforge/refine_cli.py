@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from aeroforge.bounds import Bounds
-from aeroforge.candidate import Candidate, verify_candidate
+from aeroforge.candidate import Candidate, verify_candidate, wall_cuts
 from aeroforge.constants import number
 from aeroforge.mass import BASIS_OWN
 from aeroforge.models import Brief, Design, Requirements
@@ -55,10 +55,10 @@ from aeroforge.search_cli import (
     FINALISTS_FILE,
     Summary,
     load_folder,
-    worker_pool,
     write_json,
 )
 from aeroforge.style import wing_surfaces
+from aeroforge.workers import last_load, worker_pool
 
 REFINED_MD = "refined.md"
 SHRINK_FIRST = (
@@ -285,6 +285,13 @@ def _has_tail(design: Design | None) -> bool:
     return design is not None and len(wing_surfaces(design)) >= 2
 
 
+def _refine_task(genome: np.ndarray, brief: Brief, req: Requirements) -> dict[str, object]:
+    """refine_finalist, with the evaluations the wall-clock limit dropped on the way counted."""
+    before = wall_cuts()
+    row = refine_finalist(genome, brief, req)
+    return {**row, "wall_clock_cutoffs": wall_cuts() - before}
+
+
 def run_refine(folder: Path, workers: int) -> tuple[dict[str, object], float]:
     """Refine every finalist of a design dir on the worker pool; writes refined.json and
     refined.md; returns the payload and the wall time [s]."""
@@ -294,7 +301,7 @@ def run_refine(folder: Path, workers: int) -> tuple[dict[str, object], float]:
     genomes = np.array([f["genome"] for f in finalists]).reshape(len(finalists), -1)
     start = time.perf_counter()
     with worker_pool(workers) as pool:
-        fn = functools.partial(refine_finalist, brief=b, req=req)
+        fn = functools.partial(_refine_task, brief=b, req=req)
         rows = list(pool.map(fn, genomes, chunksize=1))
     wall = time.perf_counter() - start
     payload = refined_payload(finalists, rows, source)
@@ -313,6 +320,7 @@ def refined_payload(finalists: list[dict], rows: list[dict], source: dict) -> di
         "seed": source.get("seed"),
         "counts": counts,
         "repaired": sum(n for s, n in counts.items() if s in REPAIRED_STATUSES),
+        "wall_clock_cutoffs": sum(int(r.get("wall_clock_cutoffs", 0)) for r in rows),
         "finalists": [{"id": f["id"], **r} for f, r in zip(finalists, rows, strict=True)],
     }
 
@@ -330,7 +338,9 @@ def refine_cmd(folder: Path, workers: int) -> Summary:
             for f in payload["finalists"]  # type: ignore[union-attr]
             if f["blocking_check"]
         },
+        "wall_clock_cutoffs": payload["wall_clock_cutoffs"],
         "wall_time_s": round(wall, 1),
         "workers": workers,
+        **last_load(),
         "refined_file": str(folder / REFINED_FILE),
     }

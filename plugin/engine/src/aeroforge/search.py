@@ -52,6 +52,7 @@ class Run:
     randomness: float
     knobs: Knobs | None = None  # resolved controls; None = the knobs of `randomness` alone
     refs: References | None = None  # known aircraft for the family filters (U6)
+    sample_cutoffs: int = 0  # centroid samples the wall-clock limit dropped
 
 
 @dataclass(frozen=True)
@@ -68,6 +69,7 @@ class SearchResult:
     randomness: float
     knobs: Knobs | None = None
     qualifiers: int = 0  # designs that passed every check and filter, before the spread
+    sample_cutoffs: int = 0  # centroid samples the wall-clock limit dropped
 
 
 def objective(c: Candidate) -> float:
@@ -350,4 +352,5 @@ def search(run: Run, evaluate: BatchFn) -> SearchResult:
         run.randomness,
         r,
         len(qualifiers(evaluated, *args)),
+        run.sample_cutoffs,
     )

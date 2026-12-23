@@ -261,6 +261,8 @@ def _time_stage(args: argparse.Namespace, summary: dict[str, object], wall_s: fl
     extra: dict[str, object] = {"finalist": finalist} if finalist else {}
     if args.cmd == "search":
         extra["budget"] = summary.get("budget_used")
+    if "cpu_share" in summary:
+        extra["cpu_share"] = summary["cpu_share"]
     record(args.folder, stage_of(args.cmd, getattr(args, "full", False), finalist), wall_s, **extra)
     if args.cmd == "report":
         append_history(args.history.parent, args.folder)
