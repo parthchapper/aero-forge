@@ -9,13 +9,35 @@ BASIS_OF = {  # which mass each check reads when a design is judged at its own m
     "static": "n/a",
     "lateral": "n/a",
     "stall_order": BASIS_OWN,
-    "mass": "both (component sum vs baseline MTOW)",
+    "mass": "own (component sum vs the mass target)",
     "power": BASIS_OWN,
     "energy": BASIS_OWN,
     "structure": BASIS_OWN,
     "efficiency": BASIS_OWN,
     "fit": "n/a",
 }
+
+
+def mass_target_kg(req: Requirements, own: bool) -> float:
+    """What the mass check holds the component sum to [kg]: the derived MTOW, or on the own basis
+    the target closed on the same itemized masses (P7; files without one: the derived MTOW)."""
+    return req.mass_target_kg or req.mtow_kg if own else req.mtow_kg
+
+
+def mass_margins(
+    total_kg: float, req: Requirements, mass_max_kg: float | None, own: bool
+) -> tuple[dict[str, float], dict[str, float | str]]:
+    """(margins, detail) of the mass check. A mass limit the user sets is hard: the derived MTOW
+    must meet it, and on the own basis so must the design's own mass."""
+    target = mass_target_kg(req, own)
+    margins = {"closure": (target - total_kg) / target}
+    detail: dict[str, float | str] = {"component_sum_kg": total_kg, "mtow_kg": req.mtow_kg}
+    if mass_max_kg is not None:
+        heaviest = max(req.mtow_kg, total_kg) if target != req.mtow_kg else req.mtow_kg
+        margins["mass_max"] = (mass_max_kg - heaviest) / mass_max_kg
+    if target != req.mtow_kg:
+        detail["mass_target_kg"] = target
+    return margins, detail
 
 
 def tag_basis(results: list) -> list:
@@ -35,5 +57,5 @@ def basis_note(items: tuple[MassItem, ...], req: Requirements) -> str:
         f" power {installed_power_w(req):.0f} W as built (a motor scaled to own mass would be"
         f" {installed_power_w(req, own):.0f} W; constants.yaml own_installed_power); battery"
         f" {req.battery_wh:.1f} Wh in both; energy sized at cruise P3; mass compares the component"
-        " sum with the baseline MTOW in both bases"
+        f" sum with the {mass_target_kg(req, True):.3f} kg mass target"
     )

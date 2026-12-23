@@ -7,7 +7,8 @@ import numpy as np
 from aeroforge.brief import launch_speed_ms, resolve
 from aeroforge.constants import number
 from aeroforge.genome import DecodeError, decode
-from aeroforge.mass import installed_power_w, total_mass_kg
+from aeroforge.mass import BASIS_BASELINE, BASIS_OWN, installed_power_w, total_mass_kg
+from aeroforge.missing_mass import missing_items
 from aeroforge.mission_checks import effective_span_max_m
 from aeroforge.models import Brief, Design, FlightPoint, Requirements
 from aeroforge.prepare import Prepared, prepare, prepare_tier2
@@ -138,17 +139,19 @@ def baseline_design(req: Requirements) -> Design:
         raise InfeasibleError("fit", f"baseline does not decode: {exc}") from exc
 
 
-def _iterate(b: Brief, g: Guess, vs_ms: float) -> Guess:
-    """Next closure iterate from the baseline decoded under the current one.
+def _iterate(b: Brief, g: Guess, vs_ms: float, mass_basis: str = BASIS_BASELINE) -> Guess:
+    """Next closure iterate from the baseline decoded under the current one (mass_basis "own":
+    its masses include the P5 lines, as a design judged at its own mass carries them).
 
     The new battery's mass replaces the current one's in the MTOW sum (Gauss-Seidel): MTOW lagging
     the battery by a step made the closure oscillate and take 9 of its 10 iterations.
     """
     candidates = _loiter_candidates(b, vs_ms)
     req = _requirements(b, g, vs_ms, candidates)
-    items, aero = prepared_aero(
-        baseline_prepared(req, b.payload_mass_kg), req, b.payload_mass_kg, 1
-    )
+    baseline = baseline_prepared(req, b.payload_mass_kg)
+    items, aero = prepared_aero(baseline, req, b.payload_mass_kg, 1)
+    if mass_basis == BASIS_OWN:
+        items = (*items, *missing_items(baseline.design, items, req.recovery))
     loiter = min(candidates, key=lambda v: electric_w(aero, LOITER_POINT, v))
     battery = _battery_wh(b, aero, loiter)
     swap_kg = (battery - g.battery_wh) / number("battery_specific_energy_wh_per_kg")
@@ -192,26 +195,47 @@ def derive(brief: Brief) -> Requirements:
     """
     b = resolve(brief)
     vs = stall_target_ms(b)
+    ceiling = min(number("derive_mtow_ceiling_kg"), b.mass_max_kg or np.inf)
+    g, loiter_ms = _closure(b, vs, ceiling)
+    final = _requirements(b, g, vs, (loiter_ms,))
+    first = baseline_prepared(final, b.payload_mass_kg)
+    aero = prepared_aero(first, final, b.payload_mass_kg, 1)[1]
+    warn = _require_dash_power(b, final, aero)
+    if warn:
+        final = final.model_copy(update={"notes": (*final.notes, warn)})
+    return _with_baselines(final, b.payload_mass_kg, aero)
+
+
+def own_mass_target_kg(brief: Brief) -> float | None:
+    """The mass a design judged at its own mass is held to [kg]: the same closure as `derive`
+    with the P5 lines (glue, wiring, linkages, gear) in the baseline's masses, never above the
+    brief's mass_max_kg. None when that heavier baseline does not close (the derived MTOW then
+    stays the target)."""
+    b = resolve(brief)
+    try:
+        g, _ = _closure(b, stall_target_ms(b), number("derive_mtow_ceiling_kg"), BASIS_OWN)
+    except InfeasibleError:
+        return None
+    return min(g.mtow_kg, b.mass_max_kg or np.inf)
+
+
+def _closure(
+    b: Brief, vs: float, ceiling: float, mass_basis: str = BASIS_BASELINE
+) -> tuple[Guess, float]:
+    """(converged iterate, loiter speed) of the MTOW / battery / CLmax fixed point."""
     mtow0 = number("derive_mtow_payload_ratio") * b.payload_mass_kg
     g = Guess(
         mtow0, number("derive_battery_wh_per_kg") * mtow0, number("derive_clmax_initial"), 0.0
     )
-    ceiling = min(number("derive_mtow_ceiling_kg"), b.mass_max_kg or np.inf)
     chain = [g]
     for _ in range(int(number("derive_max_iter"))):
-        nxt = _iterate(b, g, vs)
+        nxt = _iterate(b, g, vs, mass_basis)
         if nxt.mtow_kg > ceiling:
             raise InfeasibleError(
                 "mass", f"closure MTOW {nxt.mtow_kg:.2f} kg exceeds {ceiling:.2f} kg"
             )
         if _converged(g, nxt):
-            final = _requirements(b, g, vs, (nxt.loiter_ms,))
-            first = baseline_prepared(final, b.payload_mass_kg)
-            aero = prepared_aero(first, final, b.payload_mass_kg, 1)[1]
-            warn = _require_dash_power(b, final, aero)
-            if warn:
-                final = final.model_copy(update={"notes": (*final.notes, warn)})
-            return _with_baselines(final, b.payload_mass_kg, aero)
+            return g, nxt.loiter_ms
         chain.append(nxt)
         g = _accelerate(*chain) if len(chain) == 3 else nxt
         chain = [g] if len(chain) == 3 else chain

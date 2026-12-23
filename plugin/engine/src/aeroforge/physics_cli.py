@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from aeroforge.brief import BriefError, load_brief
 from aeroforge.controls import ControlError
-from aeroforge.derive import InfeasibleError, derive
+from aeroforge.derive import InfeasibleError, derive, own_mass_target_kg
 from aeroforge.errors import SpecError
 from aeroforge.mass import BASIS_BASELINE, require_mass_basis
 from aeroforge.models import Adjust, Brief, Design, Requirements
@@ -71,12 +71,14 @@ def derive_cmd(brief_path: Path, out: Path | None) -> tuple[Summary, int]:
             "error": str(exc),
             **_plain_fields(exc),
         }, EXIT_CHECK_FAILED
+    req = req.model_copy(update={"mass_target_kg": own_mass_target_kg(b)})
     target = out or brief_path.with_name(REQUIREMENTS_FILE)
     target.write_text(req.model_dump_json(indent=1), encoding="utf-8", newline="\n")
     return {
         "cmd": "derive",
         "feasible": True,
         "mtow_kg": round(req.mtow_kg, 4),
+        "mass_target_kg": round(req.mass_target_kg or req.mtow_kg, 4),
         "lifting_area_min_m2": round(req.lifting_area_min_m2, 4),
         "battery_wh": round(req.battery_wh, 3),
         "ref_length_m": round(req.ref_length_m, 4),

@@ -58,8 +58,9 @@ sheet to cut: part, area, edge lengths, bevel angles) and `panels/panels.svg` (e
 flat and numbered). `panels.csv` is the authority for what to cut: the STEP file keeps the
 triangulated faces of a merged sheet.
 - `report.md`: each check PASS or FAIL with margin, the controls table, the funnel (what each
-  filter removed), novelty, seed, assumed constants. Designs that fail mass, power or efficiency
-  carry a LOOKS-ONLY banner.
+  filter removed), novelty, seed, assumed constants. A design that `refine` did not repair and that fails
+  any check carries a LOOKS-ONLY banner naming every failed check. When no finalist passes, the one
+  closest to passing is delivered and the report says so.
 - `refined.md`: what `refine` changed per finalist (REPAIRED, REPAIRED (LOOK ADJUSTED), PARTIAL, CANNOT REPAIR with its blocking check), before and after checks, gene changes. Repaired finalists rank first in `verify`. `finalists.json` is never edited.
 - `report.md` also has Limits, Balance and stability (CG range in mm behind the nose, static margin
   by each method), Refine (status and gene changes), Wind tunnel (lift slope, static margin,

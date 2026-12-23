@@ -9,6 +9,8 @@ from pydantic import (
     NonNegativeFloat,
     NonNegativeInt,
     PositiveFloat,
+    SerializerFunctionWrapHandler,
+    model_serializer,
     model_validator,
 )
 
@@ -106,6 +108,17 @@ class Requirements(Frozen):
     baseline_cruise_ld_tier1: PositiveFloat | None = None
     baseline_cruise_ld_tier2: PositiveFloat | None = None
     notes: tuple[str, ...] = ()  # what derive changed from the brief (U6: stowage lowers the span)
+    # the MTOW closure on the mass model that judges a design at its own mass (P5 lines
+    # included): refine and verify hold the own mass to it; None (older files) = mtow_kg
+    mass_target_kg: PositiveFloat | None = None
+
+    @model_serializer(mode="wrap")
+    def _without_unset_target(self, handler: SerializerFunctionWrapHandler) -> dict:
+        """An unset mass target is left out, so files written without one keep their bytes."""
+        out = handler(self)
+        if self.mass_target_kg is None:
+            out.pop("mass_target_kg", None)
+        return out
 
 
 class SparTube(Frozen):

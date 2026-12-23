@@ -349,7 +349,6 @@ mission_controls_max: {value: 15, unit: count, source: "user, U8 (Fix/plan.md): 
 plan_decode_count: {value: 20, unit: count, source: "user, U8: genomes the `plan` dry run decodes inside the controls' bounds"}
 plan_decode_seed: {value: 1, unit: "-", source: "U8 ASSUMED: seed of the `plan` dry run's genomes, so the same brief gives the same dry run"}
 sample_leaves_max: {value: 5.0e+6, unit: count, source: "U8 ASSUMED: most sample triangles one faceted body may need (area / spacing^2); more is an absurd body (a 92-million-triangle one asked for 6 GiB and crashed a search): the candidate fails instead"}
-looks_only_checks: {value: ["mass", "power", "efficiency"], unit: "-", source: "user, U8 gate: a delivered design that fails any of these is labelled LOOKS-ONLY - NOT FLYABLE in report.md and viewer.html"}
 prior_body_width_share: {value: 0.3, unit: "-", source: "U9 assumed: the search's random start draws body_width_ratio from the lower 30 % of its range (study: width ratio and wing area scale drive body_top_share)"}
 prior_wing_area_floor: {value: 0.6, unit: "-", source: "U9 assumed: the search's random start draws wing_area_scale from the upper 40 % of its range"}
 # --- P3 refine stage (plan2.md P3); every value here is assumed (no measurement yet) ---
@@ -423,6 +422,7 @@ refine_battery_frac: {value: [0.6, 4.0], unit: "-", source: "assumed: battery Wh
 refine_sweep_delta_deg: {value: 5.0, unit: deg, source: "plan2 P3 tier 2 (assumed): family sweep moves at most this far either way"}
 refine_twist_delta_deg: {value: 3.0, unit: deg, source: "plan2 P3 tier 2 (assumed): washout/twist of every surface moves at most this far either way"}
 refine_tail_volume_scale: {value: [0.8, 1.3], unit: "-", source: "plan2 P3 tier 2 (assumed): the area share of the surfaces behind the first scales within this range"}
+pick_tie_shortfall: {value: 0.02, unit: "-", source: "assumed (P7): when no finalist passes every required check, those whose summed shortfall is within this of the smallest count as equally close, and looks choose among them"}
 refine_required_checks: {value: ["mass", "power", "energy", "stall", "stall_order", "static", "trim"], unit: "-", source: "plan2 P3: checks refine repairs (with the run's passable bar); efficiency stays reported, not required (P3 decision B, recommended option taken unattended: it fails on all 10 reference finalists before refine)"}
 # --- P4 wind tunnel (plan2.md P4) ---
 tunnel_alpha_deg: {value: [-4.0, 14.0, 2.0], unit: deg, source: "plan2 P4: alpha sweep start, stop and step at cruise speed"}

@@ -4,9 +4,10 @@ Pure helpers of `verify`, split out of search_cli.py (400-line rule). search_cli
 
 from pathlib import Path
 
-from aeroforge.constants import knob
+from aeroforge.checks import CheckReport
+from aeroforge.constants import knob, number
 from aeroforge.errors import SpecError
-from aeroforge.refine_search import REPAIRED_STATUSES
+from aeroforge.refine_search import REPAIRED_STATUSES, required_checks
 
 
 def accept_other_failures_max(r: float) -> int:
@@ -37,9 +38,52 @@ def feasible_first(order: list[str], rows: list[dict], by_feasible: bool = True)
     return sorted(order, key=lambda i: (i not in fixed, i not in ok))
 
 
+def required_shortfalls(report: CheckReport) -> dict[str, float]:
+    """How far each failing required check is from passing (its margin below 0), worst first."""
+    need = required_checks(report.bar)
+    short = {c.id: -c.margin for c in report.checks if c.id in need and not c.passed}
+    return dict(sorted(short.items(), key=lambda kv: -kv[1]))
+
+
+def _gap(row: dict) -> float:
+    """Summed shortfall of a refined finalist (inf when it did not evaluate)."""
+    return sum(row["short"].values()) if row.get("short") is not None else float("inf")
+
+
+def none_pass(rows: list[dict]) -> bool:
+    """True when the finalists were refined and not one passes every required check."""
+    refined = [r for r in rows if "short" in r]
+    return bool(refined) and all(_gap(r) > 0.0 for r in refined)
+
+
+def closest_first(rows: list[dict]) -> list[str]:
+    """Every evaluated finalist, closest to passing first (P7, user), then by style."""
+    ok = [r for r in rows if _gap(r) < float("inf")]
+    return [r["id"] for r in sorted(ok, key=lambda r: (_gap(r), -(r["style"] or 0.0), r["id"]))]
+
+
+def pick_note(rows: list[dict]) -> str:
+    """The line verify and report.md carry when no finalist passes; '' otherwise."""
+    if not none_pass(rows):
+        return ""
+    first = next((r for r in rows if r["id"] in closest_first(rows)[:1]), None)
+    if first is None:
+        return "No finalist passes every required check, and none could be evaluated."
+    gaps = ", ".join(f"{k} {-v:+.2f}" for k, v in first["short"].items())
+    return (
+        "No finalist passes every required check. The pick comes from those closest to passing:"
+        f" {first['id']} ({gaps}); looks only choose between those within a tie of it."
+    )
+
+
 def critic_ids(preferred: list[str], rows: list[dict], n: int) -> list[str]:
     """The finalists to build, tunnel and show the critic (P7): only REPAIRED ones (either kind)
-    when any exist, else the first of `preferred` as in 1.0; at most n."""
+    when any exist; when none passes, only the closest to passing and those that tie with it;
+    else (not refined) the first of `preferred` as in 1.0; at most n."""
+    if none_pass(rows):
+        best = min(_gap(r) for r in rows if "short" in r)
+        near = {r["id"] for r in rows if _gap(r) <= best + number("pick_tie_shortfall")}
+        return [i for i in preferred if i in near][:n]
     fixed = {r["id"] for r in rows if r.get("refine") in REPAIRED_STATUSES}
     pool = [i for i in preferred if i in fixed] or preferred
     return pool[:n]

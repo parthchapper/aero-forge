@@ -51,8 +51,9 @@ def test_a_design_failing_mass_power_or_efficiency_gets_the_looks_only_banner() 
     assert looks_only_banner(_report(("mass", "efficiency"))) == f"{LABEL}: mass, efficiency"
 
 
-def test_a_design_failing_only_other_checks_gets_no_banner() -> None:
-    assert looks_only_banner(_report(("trim",))) == ""
+def test_a_design_failing_only_other_checks_gets_the_banner_too() -> None:
+    """User, P7: every failed check is named (U8 named only mass, power and efficiency)."""
+    assert looks_only_banner(_report(("trim",))) == f"{LABEL}: trim"
     assert looks_only_banner(_report(())) == ""
 
 

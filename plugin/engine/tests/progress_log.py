@@ -26,9 +26,22 @@ def _append(text: str) -> None:
         os.fsync(f.fileno())
 
 
+def relative_arg(arg: str) -> str:
+    """A command-line argument with any absolute path shortened: relative to the repo when inside
+    it, else only its last part (testUpdate.md is public: no user or temp folders)."""
+    head, eq, value = arg.partition("=") if arg.startswith("-") else ("", "", arg)
+    slashed = value.replace("\\", "/")
+    if not (slashed.startswith("/") or slashed[1:3] == ":/"):
+        return arg
+    repo = LOG.parent.as_posix() + "/"
+    inside = slashed.lower().startswith(repo.lower())
+    short = slashed[len(repo) :] if inside else f"<outside>/{slashed.rstrip('/').split('/')[-1]}"
+    return f"{head}{eq}{short}"
+
+
 def pytest_sessionstart(session: pytest.Session) -> None:
     if getattr(session.config, "workerinput", None) is None:  # not an xdist worker
-        args = " ".join(session.config.invocation_params.args)
+        args = " ".join(relative_arg(str(a)) for a in session.config.invocation_params.args)
         _append(f"\n## run {time.strftime('%Y-%m-%d %H:%M:%S')}: pytest {args}\n")
 
 

@@ -54,8 +54,9 @@ Use when the plugin behaves like an old version (a stale copy is cached by versi
    designs. Without `refined.json`, `verify` works as before. After a new `search`, run
    `refine` again: `verify` stops on a `refined.json` made from older finalists.
 5. Read `D/verified.json`: the finalists to show = `critic_ids` (up to 3: only REPAIRED
-   finalists when any exist, else the first of `preferred`; `fallback` is true when none was
-   accepted). For each id F: `PY -m aeroforge tunnel D --finalist F` (virtual wind tunnel, about
+   finalists when any exist; when none passes, only the one closest to passing and any that tie
+   with it; `fallback` is true when none was accepted). `pick_note` is not empty when no finalist
+   passes: give the user that line. For each id F: `PY -m aeroforge tunnel D --finalist F` (virtual wind tunnel, about
    30 s; a failure here is a warning, not a stop), then `PY -m aeroforge build D --finalist F`,
    then `PY -m aeroforge render D --finalist F`. If a build exits 1, replace F with the next id in
    `preferred` that is not already shown, keeping to REPAIRED ids while any are left.
@@ -70,11 +71,12 @@ Use when the plugin behaves like an old version (a stale copy is cached by versi
    `PY -m aeroforge report D`. report.md has Refine, Wind tunnel and Timings sections, and
    viewer.html a Wind tunnel tab when the pick was tunnelled in step 5. A build exit 1 lists missing or uncontained internals: report it.
 8. Reply: the absolute path of `D/viewer.html`, then a 5-line summary from the JSON you have:
-   (1) picked finalist + the critic's reason; (2) MTOW and battery (derive JSON);
+   (1) picked finalist + the critic's reason; (2) own mass against the mass target (derive JSON
+   `mass_target_kg`) and battery;
    (3) failed checks of the pick (verify JSON `failed`, "all PASS" if none) and, when the pick
    was refined, its refine status with what changed (verify JSON `refine`, `D/refined.md`);
    (4) nearest reference and nearest past design with distances (report JSON);
-   (5) warnings: fallback, CAD errors, missing internals — or "no warnings". If the report JSON
+   (5) warnings: `pick_note`, fallback, CAD errors, missing internals — or "no warnings". If the report JSON
    has a `looks_only` text, start the whole reply with it (report.md and viewer.html start with it).
    Then three more lines: panel count of the pick's body (`D/panels/panels.csv`, "none" for a smooth
    body), the `alienness` used, and the funnel's top filter (finalists.json `funnel`: the filter
