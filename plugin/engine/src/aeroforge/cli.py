@@ -4,6 +4,7 @@ import argparse
 import json
 import logging
 import sys
+import time
 from dataclasses import asdict
 from datetime import date
 from importlib.resources import files
@@ -24,10 +25,12 @@ from aeroforge.paths import DEFAULT_HISTORY, HOME_DIR
 from aeroforge.plain import explain
 from aeroforge.plan_cli import BRIEF_COMMANDS, add_plan_parser, brief_run
 from aeroforge.repair import DecodeError
+from aeroforge.timings import append_history, record, stage_of
 
 COMPUTE_ERRORS = (FacetError, AeroError, GeometryError, MeshError, DecodeError, InfeasibleError)
 EXIT_FAILED, EXIT_BAD_INPUT, EXIT_ENVIRONMENT = 1, 2, 3
 HISTORY_COMMANDS = ("search", "verify", "demo", "report")
+TIMED_COMMANDS = ("search", "refine", "verify", "tunnel", "build", "render", "report")
 log = logging.getLogger("aeroforge")
 
 
@@ -136,7 +139,7 @@ def _search_parsers(sub: argparse._SubParsersAction) -> None:
     search.add_argument(
         "--randomness", type=float, default=None, help="0 safe .. 1 wild; overrides the brief"
     )
-    search.add_argument("--budget", type=int, default=None, help="default: the brief, else 4,000")
+    search.add_argument("--budget", type=int, default=None, help="default: the brief, else 1,500")
     search.add_argument("--history", type=Path, default=DEFAULT_HISTORY)
     search.add_argument("--workers", type=int, default=workers)
     refine = sub.add_parser(
@@ -249,6 +252,22 @@ def _migrate(args: argparse.Namespace) -> list:
     return moved + (migrate_marks(history.parent, day) if history.parent == HOME_DIR else [])
 
 
+def _time_stage(args: argparse.Namespace, summary: dict[str, object], wall_s: float) -> None:
+    """Record a pipeline command's wall time in D/timings.json (P7); `report` also copies the
+    run's stages beside the history, for the next run's estimate."""
+    if args.cmd not in TIMED_COMMANDS:
+        return
+    finalist = getattr(args, "finalist", None)
+    extra: dict[str, object] = {"finalist": finalist} if finalist else {}
+    if args.cmd == "search":
+        extra["budget"] = summary.get("budget_used")
+    if "cpu_share" in summary:
+        extra["cpu_share"] = summary["cpu_share"]
+    record(args.folder, stage_of(args.cmd, getattr(args, "full", False), finalist), wall_s, **extra)
+    if args.cmd == "report":
+        append_history(args.history.parent, args.folder)
+
+
 def _failure(cmd: str, exc: BaseException, code: int) -> int:
     """Print a failure as JSON (raw error, one-line message, suggested fix) and return its code."""
     plain = explain(exc)
@@ -263,7 +282,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         moved = _migrate(args)
         with threadpool_limits(limits=int(number("blas_threads")), user_api="blas"):
+            start = time.perf_counter()
             summary, code = _run(args)
+            _time_stage(args, summary, time.perf_counter() - start)
     except InputError as exc:
         return _failure(args.cmd, exc, EXIT_BAD_INPUT)
     except ImportError as exc:

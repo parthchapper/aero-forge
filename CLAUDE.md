@@ -79,13 +79,15 @@ after each write, and `scripts/` holds setup and cache refresh.
 
 ## Status
 
-P5 gate passed, P3b done, P6 gate passed (2026-12-22), P7 next. The OpenFOAM trial is parked on branch
+v1.1.0: P1-P7 done (`plan2.md`). P8-P12 are a separate later build (`Fix/plan3.md`; WIP on `p8-wip` and
+`p9-wip`, not merged). `cg_rule.py` places the CG in refine, verify, tunnel and check, never in the
+search. The OpenFOAM trial is parked on branch
 `p6-cfd`; no check or viewer uses it. `Fix/validation.md` lists the known biases against real
 aircraft. `missing_mass.py` adds itemized masses on the own-mass basis only.
 
 ## Project rules
 
-From `plan2.md` (the active plan, steps P1-P12) and the README:
+From `plan2.md` (finished at P7), `Fix/plan3.md` (P8-P12, the next build) and the README:
 
 - Branch `pN-wip` from main, commit after each build item (`pN: …`), and log progress in
   `CHANGELOG.md` and `testUpdate.md`. Merge and push only after the user's gate passes.
@@ -102,7 +104,7 @@ From `plan2.md` (the active plan, steps P1-P12) and the README:
 
 ## Missing documents
 
-`plan2.md` sits at the repo root although it calls itself `Fix/plan2.md`. `RULES.md`,
+`plan2.md` sits at the repo root, although older text calls it `Fix/plan2.md`. `RULES.md`,
 `Fix/plan.md`, `Fix/SYSTEM_BAREBONES.md` and `Fix/design_eval_coastline.md` are not in this repo;
 the SPEC cited in docstrings as `SPEC §N` is `SPEC.md`. For current status and known failures, read
 "Unreleased" and "Known issues" in `CHANGELOG.md`.

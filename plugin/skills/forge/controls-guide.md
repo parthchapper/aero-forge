@@ -21,7 +21,7 @@ PY and the engine-call rules are in SKILL.md. Read this file once per run.
    - `over_limit`, or names in `untagged` → fix the brief first.
    - `warnings` not empty (feasible but risky: for example the dash power needs several times the installed power) → show each warning in full, with its needed power and its 2-3 fixes, **above the table** and again in the go question. The user may still say go; the delivered design is then labelled LOOKS-ONLY if it fails mass, power or efficiency.
    - `derive_notes` / `span_max_m` below the brief's: say it (the stowage box lowers the span limit).
-7. Show the user the table (one AskUserQuestion call, at most 4 questions): columns **control | value or range | words it came from**, then the mission figures (MTOW, span limit, any note). One option is always **go**; the others are "edit a control" and "change the mission". An edit is another round of steps 5–6, then ask again. Nothing runs until the user says go.
+7. Show the user the table (one AskUserQuestion call, at most 4 questions): columns **control | value or range | words it came from**, then the mission figures (MTOW, span limit, any note), then **expected run time**: `time_estimate.total_min` with its `source` (measured on this machine, or assumed when no run is recorded yet) and the slowest stages. When `total_min` is over `target_min`, add that `--budget <budget_for_target>` would fit it; the user chooses. One option is always **go**; the others are "edit a control" and "change the mission". An edit is another round of steps 5–6, then ask again. Nothing runs until the user says go.
 
 ## C. Modes
 - `new`: A, B, then the run in SKILL.md.

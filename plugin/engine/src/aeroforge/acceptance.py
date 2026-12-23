@@ -35,3 +35,11 @@ def feasible_first(order: list[str], rows: list[dict], by_feasible: bool = True)
     ok = {r["id"] for r in rows if r["feasible"] and by_feasible}
     fixed = {r["id"] for r in rows if r.get("refine") in REPAIRED_STATUSES}
     return sorted(order, key=lambda i: (i not in fixed, i not in ok))
+
+
+def critic_ids(preferred: list[str], rows: list[dict], n: int) -> list[str]:
+    """The finalists to build, tunnel and show the critic (P7): only REPAIRED ones (either kind)
+    when any exist, else the first of `preferred` as in 1.0; at most n."""
+    fixed = {r["id"] for r in rows if r.get("refine") in REPAIRED_STATUSES}
+    pool = [i for i in preferred if i in fixed] or preferred
+    return pool[:n]

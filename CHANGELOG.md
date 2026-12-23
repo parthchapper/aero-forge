@@ -7,6 +7,48 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
+### P7: Integrate and release 1.1.0 (p7-wip, 2026-12-21 to 2026-12-24; not tagged)
+
+**Decisions taken.** User, 2026-12-23: the refine idempotence test asks for an unchanged design, not for
+zero extra evaluations (approved); workers opt out of Windows power throttling; wall-clock cut-offs are
+counted and shown. Taken as recommended, unanswered: the CG rule is used by refine, verify, `tunnel` and
+tier-2 `check` only, never by the search; when it would break another required check the CG stays and the
+report says "static margin disputed".
+
+- **Built.** `verify` lists `critic_ids` (up to 3 finalists shown; only REPAIRED ones when there are any); stage timings
+  in `timings.json`; expected run time in `plan`; report.md sections Limits, Balance and stability, Wind
+  tunnel, Cut-offs and Timings; an end-to-end slow test; version 1.1.0 in the three manifests.
+- **Merge of main.** One conflict, `tests/conftest.py`, purely textual: both sides' smoke modules kept. The
+  P6 viewer is main's. P6c was a report only, so its CG rule was not in the engine: `cg_rule.py` is new here.
+- **CG rule.** The lower of the tier-1 and tier-2 static margins at the aft CG must reach 5 %. Refined f00:
+  -3.2 / 12.5 % before, 5.1 / 19.6 % after; f01 4.8 / 11.2 to 5.1 / 11.4; f06 already met it.
+- **m11 dash (10.1x against a limit of 10): caused by P2 alone**, not P3 to P5. P2's lighter foam sheet
+  (0.18 kg/m2) takes the plan from 1.258 to 0.879 kg, which cuts the installed power (189 to 132 W) faster than
+  the dash power (1595 to 1329 W): 8.45x to 10.08x. With the old skin densities main reads 8.45x again. The
+  limit stays at 10; m11 is now expected to be refused for power.
+- **Windows was slowing the engine.** With another window in front of the terminal, 16 busy workers got 0.2 to
+  1.6 cores in total; with power throttling switched off by each worker for itself, 9.5 to 15.3 in the same
+  samples (15 to 16 with the terminal in front). No job object CPU cap was found. `workers.py` does this at
+  worker start (Windows only, this process only, no admin; switch `worker_throttling_off`).
+- **Nothing is dropped silently.** A candidate or grid sample cut off by the wall-clock limit has its own
+  reason and funnel stage, apart from a CPU timeout; counts are in finalists.json (`funnel`), refined.json,
+  verified.json and report.md. Commands and report.md warn when busy workers get under half the CPU expected
+  (`worker_cpu_share_min`, assumed).
+- **Idempotence test, user-approved.** A refined finalist assessed again must come back ALREADY PASSES with
+  the same genome and the same cruise. The second pass of f00 now spends 4 extra cruise evaluations (0
+  before) and changes nothing.
+- P8 to P12 moved to `Fix/plan3.md`; `plan2.md` is closed at P7.
+- **Timed run, inside a session: 44 min 14 s** for a whole `/forge new` on the P1 coastline brief at the new
+  default budget of 1,500 (was 4,000), nothing else running: search 15.1 min, refine 24.3 (the estimate said
+  14.7), verify 1.1, tunnel 1.1, the rest under 2. Workers got 97 to 99 % of a core; no wall-clock cut-off. The
+  default stays at 1,500. Seed 238084385325587653981596063502856986487.
+- **That run delivered no feasible design.** 0 of 10 finalists were fully repaired (7 PARTIAL, 3 CANNOT REPAIR;
+  mass blocks 8). The pick f00 is 1.22 kg against 0.925 (mass -0.319, power -0.081, energy -0.011) and
+  carries the LOOKS-ONLY banner.
+- **Tests.** Standard tier 911 passed, 2 skipped. Every slow file has passed; the ones touched by the worker
+  change were run again after it (determinism, end to end, deliver, internals, P2 mass, P3 refine,
+  randomness, search), the last seven in four parallel lanes at the user's request.
+
 ### P6c: stability study, report only (p6c-stability, 2026-12-22; awaiting the user's review)
 
 - No engine change. `Fix/p6c/stability.md`: static margin of all ten refined p1_ref finalists from tier 1,
@@ -686,6 +728,11 @@ an own check of a design.yaml no longer overwrites check.json (A4), baseline gua
 every reference at tier 1 plus tier-2 cases from the 1.0 code (A1).
 
 ## Known issues (found in P1 setup)
+- P7: f00's best L/D is tied between 6 and 8 deg (13.167 and 13.166) in the tunnel's 2 deg sweep, so a 1.2 %
+  change of area flips its best-L/D CL from 0.346 to 0.485. The sweep is too coarse to rank such ties; not
+  changed, because it would change refined designs.
+- P7: only the search, refine and verify workers opt out of Windows power throttling. The single-process stages
+  (tunnel, build, render, report) are still slowed when another window is in front of the terminal.
 - P6: CFD unvalidated: 37% low on NACA 0012 (`Fix/p6_cfd/diagnosis.md`; scripts on branch `p6-cfd`).
 - P3b: `test_candidate_timeout::test_a_timed_out_busy_thread_is_stopped_and_stops_burning_cpu`
   failed once (right after a 6-group parallel test run) and passed 3 of 3 alone: it measures

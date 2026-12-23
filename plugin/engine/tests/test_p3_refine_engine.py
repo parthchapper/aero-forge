@@ -14,6 +14,7 @@ from aeroforge.constants import number
 from aeroforge.genetable import gene_table
 from aeroforge.models import Requirements
 from aeroforge.refine_cli import REFINED_MD, refine_finalist, run_refine
+from aeroforge.refine_cruise import LADDER
 from aeroforge.refine_search import ALREADY_PASSES, REPAIRED
 from aeroforge.refined import REFINED_FILE, finalist_inputs, read_refined
 from aeroforge.search_cli import load_folder
@@ -84,7 +85,8 @@ def test_a_refined_finalist_assessed_again_is_already_passing_and_unchanged(
     refined_dir: tuple[Path, str],
 ) -> None:
     """Refine is idempotent: the wing shrink runs to convergence in the first pass, so a second
-    run changes no gene and spends no evaluation."""
+    run changes no gene and no cruise number. It may look down the ladder once more: f00 stops just
+    under the target share, where the 2 deg alpha sweep ties two best-L/D angles (CHANGELOG, P7)."""
     folder, _ = refined_dir
     brief, base_req = load_folder(folder)
     entry = json.loads((folder / "finalists.json").read_text("utf-8"))["finalists"][0]
@@ -93,4 +95,5 @@ def test_a_refined_finalist_assessed_again_is_already_passing_and_unchanged(
     again = refine_finalist(np.array(genome), brief, req)
     assert again["status"] == ALREADY_PASSES and again["decodes"] == 0
     assert again["changes"] == [] and list(again["genome"]) == list(genome)
-    assert again["cruise"]["decodes"] == 0
+    assert again["cruise"]["after"] == again["cruise"]["before"]
+    assert again["cruise"]["decodes"] <= len(LADDER)

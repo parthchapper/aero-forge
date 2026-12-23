@@ -11,6 +11,7 @@ from aeroforge.fit_report import fit_rows
 from aeroforge.flyable import looks_only_banner
 from aeroforge.mass_report import mass_breakdown_rows
 from aeroforge.models import Brief, Design, Requirements
+from aeroforge.report_extra import LIMITS
 
 ASSUMED_TABLES = ("constants", "checks")
 
@@ -86,6 +87,9 @@ def funnel_rows(funnel: dict | None) -> list[str]:
         f"| {n} | {v['removed']} | {v['sole']} | {v['why']} | {v['control'] or '-'} |"
         for n, v in funnel["stages"].items()
     ]
+    cut = sum((funnel.get("wall_clock_cutoffs") or {}).values())
+    if cut:
+        rows += ["", f"**{cut} dropped by the wall-clock limit, not on merit: see Cut-offs.**"]
     if funnel.get("shortfall"):
         rows += ["", f"**{funnel['shortfall']}**"]
     return rows
@@ -227,6 +231,8 @@ def _opening_rows(
         f"Tier-{report.tier} checks: {verdict}; total violation {report.violation:.4f}."
         f" Search seed {seed}, randomness {randomness:g}"
         f"{'' if b.alienness is None else f', alienness {b.alienness:g}'}.",
+        "",
+        *LIMITS.splitlines(),
         "",
         "## Brief",
         *_brief_rows(b, req),

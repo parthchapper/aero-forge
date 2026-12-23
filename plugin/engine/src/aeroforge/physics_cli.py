@@ -197,12 +197,16 @@ def check_cmd(
     folder = spec_path if in_dir else spec_path.parent
     b = load_brief(folder / BRIEF_FILE)
     from aeroforge.aero import AeroError
+    from aeroforge.cg_rule import evaluate_placed
     from aeroforge.checks import evaluate
 
     req = requirements(folder / REQUIREMENTS_FILE)
     genome, fid, req = check_genome(spec_path, finalist, req, b)
     try:
-        _, report = evaluate(genome, b, req, tier, mass_basis, size_spars=True)
+        if in_dir and tier == 2:  # the design verify delivers: CG rule on
+            _, report = evaluate_placed(genome, b, req, mass_basis)
+        else:
+            _, report = evaluate(genome, b, req, tier, mass_basis, size_spars=True)
     except AeroError as exc:
         return {
             "cmd": "check",

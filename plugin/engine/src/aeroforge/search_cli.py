@@ -7,20 +7,17 @@ import functools
 import hashlib
 import json
 import logging
-import multiprocessing
 import time
-from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
-from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
-from threadpoolctl import threadpool_limits
 
 from aeroforge.acceptance import (
     accept_other_failures_max,
     accepted,
+    critic_ids,
     feasible_first,
     payload_randomness,
 )
@@ -28,6 +25,8 @@ from aeroforge.areas import areas
 from aeroforge.bounds import Bounds
 from aeroforge.brief import effective_randomness, load_brief
 from aeroforge.candidate import (
+    WALL_CLOCK,
+    WALL_CUT,
     Candidate,
     decoded_desc,
     evaluate_candidate,
@@ -54,27 +53,12 @@ from aeroforge.reference import reference_genome, reference_names
 from aeroforge.refined import REFINED_BASIS, finalist_inputs, read_refined
 from aeroforge.resolve import ResolvedControls, controls_payload, resolve_controls
 from aeroforge.search import BatchFn, Run, Scored, SearchResult, search
+from aeroforge.workers import last_load, worker_pool
 
 log = logging.getLogger(__name__)
 FINALISTS_FILE, VERIFIED_FILE = "finalists.json", "verified.json"
-_LIMITS: list[threadpool_limits] = []
 
 Summary = dict[str, object]
-
-
-def _init_worker() -> None:
-    """Worker start: one BLAS thread (numpy is loaded first, else the limit does nothing)."""
-    import numpy  # noqa: F401  (load the BLAS libraries the limit applies to)
-
-    _LIMITS.append(threadpool_limits(limits=int(number("blas_threads")), user_api="blas"))
-
-
-@contextmanager
-def worker_pool(workers: int) -> Iterator[ProcessPoolExecutor]:
-    """Spawned worker processes, each limited to one BLAS thread."""
-    ctx = multiprocessing.get_context("spawn")
-    with ProcessPoolExecutor(workers, mp_context=ctx, initializer=_init_worker) as pool:
-        yield pool
 
 
 def history_rows(path: Path) -> list[dict[str, object]]:
@@ -157,12 +141,15 @@ def make_run(
     raw = np.array([reference_genome(n) for n in names])
     seeds = np.array([project(g, bounds) for g in raw])
     refs = _descs(pool, raw, req)
+    if WALL_CUT in refs:
+        raise SpecError(f"a reference configuration {WALL_CLOCK}: the PC is overloaded, run again")
     if any(r is None for r in refs):
         raise SpecError("a reference configuration does not decode under these requirements")
     ref_arr = np.array(refs)
     rng = np.random.default_rng(seed)
     pool_genomes = random_genomes(rng, int(number("search_centroid_samples")))
-    samples = [x for x in _descs(pool, pool_genomes, req, bounds) if x is not None]
+    drawn = _descs(pool, pool_genomes, req, bounds)
+    samples = [x for x in drawn if x is not None and x != WALL_CUT]
     return Run(
         seeds=seeds,
         seed_names=names,
@@ -174,6 +161,7 @@ def make_run(
         randomness=randomness,
         knobs=rc.knobs if rc is not None else None,
         refs=References(names, ref_arr),
+        sample_cutoffs=drawn.count(WALL_CUT),
     )
 
 
@@ -301,6 +289,7 @@ def search_cmd(
         "finalists": [(f["id"], round(f["novelty"], 4)) for f in payload["finalists"]],
         "wall_time_s": round(wall, 1),
         "workers": workers,
+        **last_load(),
         "finalists_file": str(folder / FINALISTS_FILE),
     }
 
@@ -375,7 +364,9 @@ def run_verify(
         "order": order,
         "preferred": feasible_first(order, rows),
         "fallback": not passing,
+        "wall_clock_cutoffs": sum(str(r["reason"] or "").startswith(WALL_CLOCK) for r in rows),
     }
+    payload["critic_ids"] = critic_ids(payload["preferred"], rows, int(number("critic_finalists")))
     write_json(folder / VERIFIED_FILE, payload)
     return payload, out
 
@@ -388,7 +379,10 @@ def verify_cmd(folder: Path, history: Path, workers: int) -> Summary:
         "cmd": "verify",
         "passing": payload["passing"],
         "preferred": payload["preferred"],
+        "critic_ids": payload["critic_ids"],
         "fallback": payload["fallback"],
         "failed": {r["id"]: r["failed"] for r in payload["finalists"]},
+        "wall_clock_cutoffs": payload["wall_clock_cutoffs"],
+        **last_load(),
         "verified": str(folder / VERIFIED_FILE),
     }

@@ -93,6 +93,11 @@ def neutral_point_x_m(sm: Samples, req: Requirements, d: Design, cg_m: np.ndarra
     return float(cg_m[0] + c * np.mean(margins))
 
 
+def target_margin(sm_target: float | None) -> float:
+    """The aft-CG static margin a balance aims at: sm_target, or static_margin_target when None."""
+    return number("static_margin_target", "checks") if sm_target is None else sm_target
+
+
 def _outcome(target_x_m: float, aft_x_m: float, np_x_m: float, c_m: float) -> str:
     """Target hit, clamped but inside the static band, or out of it."""
     lo, hi = numbers("static_margin_band", "checks")
@@ -115,21 +120,28 @@ def _slide(
 
 
 def balance(
-    d: Design, req: Requirements, payload_mass_kg: float, sampler: SampleFn, sm: Samples
+    d: Design,
+    req: Requirements,
+    payload_mass_kg: float,
+    sampler: SampleFn,
+    sm: Samples,
+    sm_target: float | None = None,
 ) -> Balance:
-    """Box slide (battery, then stack, cumulative) toward the mid-band static margin; sm are the
-    sampler's samples of d at its aft CG (resampled only if the pitch surface changes).
+    """Box slide (battery, then stack, cumulative) toward the target static margin (sm_target, None:
+    static_margin_target, mid-band); sm are the sampler's samples of d at its aft CG (resampled only
+    if the pitch surface changes).
 
     The neutral point x_cg - M'/L' drifts slightly with the CG (moment transfer uses the normal
     force, the slope uses lift), so the slide repeats from the same samples until on target.
     """
     speeds = point_speeds(req)
+    margin = target_margin(sm_target)
     cruise = next(p.speed_ms for p in req.points if p.id == CRUISE_POINT)
     aft = cg_range(mass_items(d, req, payload_mass_kg))[1]
     c = flight_state(d, req).c_ref_m
     shifts = np.zeros(2)
     for _ in range(int(number("balance_np_iter"))):
-        target = neutral_point_x_m(sm, req, d, aft) - number("static_margin_target", "checks") * c
+        target = neutral_point_x_m(sm, req, d, aft) - margin * c
         if abs(aft[0] - target) / c <= number("balance_target_tol"):
             break
         d, battery_dx, stack_dx = _slide(d, req, payload_mass_kg, target)
@@ -139,7 +151,7 @@ def balance(
             break
         aft = moved_aft
     np_x = neutral_point_x_m(sm, req, d, aft)
-    target = np_x - number("static_margin_target", "checks") * c
+    target = np_x - margin * c
     pitch = pitch_surface(d, float(aft[0]))
     if (pitch.name if pitch else None) != sm.pitch_control:
         sm = sampler(d, req, speeds, cruise, aft)

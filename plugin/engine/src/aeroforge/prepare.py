@@ -17,7 +17,7 @@ from aeroforge.aero import (
     point_speeds,
 )
 from aeroforge.airplane import quarter_mac_x_m
-from aeroforge.balance import Balance, balance, neutral_point_x_m
+from aeroforge.balance import Balance, balance, neutral_point_x_m, target_margin
 from aeroforge.bounds import Bounds
 from aeroforge.constants import number, numbers
 from aeroforge.genome import decode
@@ -144,19 +144,27 @@ def _solve_shift(
     return s, SHIFT_ON_TARGET if abs(miss) <= tol else SHIFT_CAPPED
 
 
-def _target_m(d: Design, req: Requirements, payload_mass_kg: float, sm: Samples) -> float:
-    """Aft-CG x behind surface0's root that gives static_margin_target [m]."""
+def _target_m(
+    d: Design, req: Requirements, payload_mass_kg: float, sm: Samples, margin: float
+) -> float:
+    """Aft-CG x behind surface0's root that gives the static margin `margin` [m]."""
     np_x = neutral_point_x_m(sm, req, d, _aft(d, req, payload_mass_kg))
     c = flight_state(d, req).c_ref_m
-    return np_x - _ref_x(d) - number("static_margin_target", "checks") * c
+    return np_x - _ref_x(d) - margin * c
 
 
 def _shifted(
-    genome: np.ndarray, req: Requirements, payload_mass_kg: float, adjust: Adjust, sampler: SampleFn
+    genome: np.ndarray,
+    req: Requirements,
+    payload_mass_kg: float,
+    adjust: Adjust,
+    sampler: SampleFn,
+    sm_target: float | None = None,
 ) -> tuple[Adjust, str]:
     """adjust with the body shift re-solved on the sampler's NP of the design it builds."""
     d = build(genome, req, adjust, payload_mass_kg)
-    target = _target_m(d, req, payload_mass_kg, _samples(d, req, payload_mass_kg, sampler))
+    sm = _samples(d, req, payload_mass_kg, sampler)
+    target = _target_m(d, req, payload_mass_kg, sm, target_margin(sm_target))
     shift, outcome = _solve_shift(genome, req, payload_mass_kg, adjust, target)
     return adjust.model_copy(update={"body_shift_m": shift}), outcome
 
@@ -273,6 +281,7 @@ def _finish(
     adjust: Adjust,
     outcomes: tuple[str, bool],
     sampler: SampleFn,
+    sm_target: float | None = None,
 ) -> Prepared:
     """Build and slide the boxes on the sampler's NP; then drive the measured cruise deflection
     at the mid CG to zero with the pitch surface's incidence (linear first step, then secant),
@@ -280,7 +289,8 @@ def _finish(
     smallest measured deflection is kept (zero incidence included), so a diverging or
     untrimmable step never replaces a better one."""
     d = build(genome, req, adjust.model_copy(update={"incidence_deg": 0.0}), payload_mass_kg)
-    bal = balance(d, req, payload_mass_kg, sampler, _samples(d, req, payload_mass_kg, sampler))
+    sm = _samples(d, req, payload_mass_kg, sampler)
+    bal = balance(d, req, payload_mass_kg, sampler, sm, sm_target)
     rule = _incidence_rule(bal.design, bal.samples.pitch_control)
     rounds: list[tuple[float, float, Balance, np.ndarray]] = []
     slides, incidence = np.array([bal.battery_shift_m, bal.stack_shift_m]), 0.0
@@ -296,9 +306,8 @@ def _finish(
         if not np.isfinite(incidence):
             break
         tilted = _tilted(bal.design, str(bal.samples.pitch_control), incidence)
-        bal = balance(
-            tilted, req, payload_mass_kg, sampler, _samples(tilted, req, payload_mass_kg, sampler)
-        )
+        sm = _samples(tilted, req, payload_mass_kg, sampler)
+        bal = balance(tilted, req, payload_mass_kg, sampler, sm, sm_target)
         slides = np.add(slides, (bal.battery_shift_m, bal.stack_shift_m))
     _, incidence, bal, slides = min(rounds, key=lambda r: r[0])
     final = adjust.model_copy(update={"incidence_deg": incidence})
@@ -366,14 +375,16 @@ def _tier2_memo(
     payload_mass_kg: float,
     bounds_json: str,
     tubes: tuple[SparTube, ...],
+    sm_target: float | None,
 ) -> Prepared:
     """prepare_tier2() keyed on hashable inputs."""
     genome = np.frombuffer(genome_bytes)
     req = Requirements.model_validate_json(req_json)
     first = _prepare_memo(genome_bytes, req_json, payload_mass_kg, bounds_json, tubes)
     start = first.adjust.model_copy(update={"incidence_deg": 0.0})
-    adjust, outcome = _shifted(genome, req, payload_mass_kg, start, _vlm_sampler)
-    return _finish(genome, req, payload_mass_kg, adjust, (outcome, first.fin_capped), _vlm_sampler)
+    adjust, outcome = _shifted(genome, req, payload_mass_kg, start, _vlm_sampler, sm_target)
+    outcomes = (outcome, first.fin_capped)
+    return _finish(genome, req, payload_mass_kg, adjust, outcomes, _vlm_sampler, sm_target)
 
 
 def prepare_tier2(
@@ -382,7 +393,8 @@ def prepare_tier2(
     payload_mass_kg: float,
     bounds: Bounds | None = None,
     tubes: tuple[SparTube, ...] = (),
+    sm_target: float | None = None,
 ) -> Prepared:
-    """Re-balance on the tier-2 NP (shift, box slide, incidence; tier-1 vertical scaling kept)."""
+    """Re-balance on the tier-2 NP to sm_target (None: static_margin_target), tier-1 fins kept."""
     g, r, bj = _key(genome, req, bounds)
-    return _tier2_memo(g, r, payload_mass_kg, bj, tubes)
+    return _tier2_memo(g, r, payload_mass_kg, bj, tubes, sm_target)

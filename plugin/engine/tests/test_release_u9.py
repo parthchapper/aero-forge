@@ -50,8 +50,8 @@ def test_all_manifests_carry_the_same_version() -> None:
     market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
     pyproject = (PLUGIN / "engine" / "pyproject.toml").read_text(encoding="utf-8")
     versions = {plugin["version"], market["plugins"][0]["version"], market["metadata"]["version"]}
-    assert versions == {"1.0.0"}
-    assert 'version = "1.0.0"' in pyproject
+    assert versions == {"1.1.0"}
+    assert 'version = "1.1.0"' in pyproject
 
 
 def test_descriptions_name_the_1_0_features() -> None:
@@ -125,7 +125,7 @@ def test_a_version_mismatch_plans_a_reinstall_without_changing_anything() -> Non
     setup.engine_version = lambda _py: "0.3.0"  # the venv holds an older engine
     decided = setup.plan(dev=False)
     assert decided["action"] == "reinstall"
-    assert decided["plugin_version"] == "1.0.0"
+    assert decided["plugin_version"] == "1.1.0"
     assert decided["engine_version"] == "0.3.0"
 
 

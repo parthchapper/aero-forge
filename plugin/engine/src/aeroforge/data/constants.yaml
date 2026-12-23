@@ -216,9 +216,11 @@ desc_surface_count_max: {value: 4, unit: count, source: "genome surface slots (S
 desc_joined_count_max: {value: 3, unit: count, source: "surfaces that can join a tip (slots 1-3)"}
 desc_body_count_max: {value: 3, unit: count, source: "centre body + pod pair"}
 shaft_samples: {value: 41, unit: count, source: "samples along each propeller shaft (attach to hub) for the shaft check (~2 mm apart on a 0.1 m shaft)"}
-search_budget: {value: 4000, unit: count, source: "user, U9: sized so a default run takes about 40 min on the dev laptop (700 evaluations took 7.5 min)"}
+search_budget: {value: 1500, unit: count, source: "user, P7: sized so a whole default /forge new takes about 45 min on the dev laptop (was 4000, U9)"}
 search_batch_size: {value: 32, unit: count, source: "solutions per emitter per iteration (3 emitters: 96 per batch, ~6 per worker at 16 workers)"}
 search_cells: {value: 300, unit: count, source: "CVT cells; centroids from k-means on descriptors of random decodes + references (probe: 266/300 occupied by 1,000 random designs vs 25 with uniform samples)"}
+worker_throttling_off: {value: 1, unit: "-", source: "1 = each search worker opts itself out of Windows power throttling (no effect on other systems), 0 = leaves it on; measured: 16 busy workers got 1-4 cores with another window in front of the terminal, 15 with the opt-out"}
+worker_cpu_share_min: {value: 0.5, unit: "-", source: "assumed: warn when busy workers get less than this share of the CPU expected (1 processor each, less with more workers than processors)"}
 search_centroid_samples: {value: 2000, unit: count, source: "random genomes decoded for the CVT centroid samples"}
 search_refine_sigma: {value: 0.05, unit: "-", source: "assumed genome-space mutation around elites (refine emitter, seeded with the references)"}
 search_iso_sigma: {value: 0.05, unit: "-", source: "assumed isotropic part of the iso+line crossover emitter"}
@@ -437,3 +439,15 @@ tunnel_runtime_target_s: {value: 120.0, unit: s, source: "plan2 P4: target run t
 tunnel_design_cl_tol: {value: 0.001, unit: "-", source: "assumed (P4): the design-point solve stops when the VLM's CL is within this share of the cruise CL the weight needs"}
 tunnel_design_iterations: {value: 4, unit: count, source: "assumed (P4): most VLM solves the design point may take (the lift line is nearly exact, so one correction is normally enough)"}
 tunnel_linearity_tol: {value: 0.05, unit: "-", source: "assumed (P4): largest departure of the VLM's CL(alpha) from its fitted line, as a share of the CL range of the sweep, before the tunnel refuses the answer as non-physical (a clean design is under 1 %)"}
+time_search_s_per_eval: {value: 0.643, unit: s, source: "measured (U9, dev laptop, 10 workers): 700 search evaluations took 7.5 min; the P7 estimate uses it until a run is recorded on this machine"}
+time_refine_s: {value: 883.0, unit: s, source: "measured (P3b, dev laptop, 10 workers, idle): refine of the 10 p1_ref finalists"}
+time_verify_s: {value: 120.0, unit: s, source: "assumed (P7): tier-2 verify of 10 finalists"}
+time_tunnel_s: {value: 24.0, unit: s, source: "measured (P4): three finalists in 70.9 s; P6 frames add a few seconds each"}
+time_build_s: {value: 60.0, unit: s, source: "assumed (P7): CAD preview of one finalist"}
+time_render_s: {value: 30.0, unit: s, source: "assumed (P7): four views of one finalist"}
+time_critic_s: {value: 180.0, unit: s, source: "assumed (P7): the visual critic agent on three finalists"}
+time_build_full_s: {value: 120.0, unit: s, source: "assumed (P7): full build of the pick with internals and panels"}
+time_render_full_s: {value: 30.0, unit: s, source: "assumed (P7): four views of the pick"}
+time_report_s: {value: 30.0, unit: s, source: "assumed (P7): report.md and viewer.html"}
+run_target_min: {value: 45.0, unit: min, source: "plan2 P7: a default /forge new should take about this long on the measured machine"}
+critic_finalists: {value: 3, unit: count, source: "SKILL top 3: finalists built, tunnelled and shown to the visual critic (P7: only REPAIRED ones when any exist)"}

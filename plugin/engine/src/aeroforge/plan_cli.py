@@ -18,9 +18,11 @@ from aeroforge.derive import InfeasibleError, derive
 from aeroforge.errors import SpecError
 from aeroforge.genome import DecodeError, decode, random_genomes
 from aeroforge.models import Adjust, Brief, Requirements
+from aeroforge.paths import HOME_DIR
 from aeroforge.physics_cli import _plain_fields, validate_cmd
 from aeroforge.project import project
 from aeroforge.resolve import ResolvedControls, resolve_controls
+from aeroforge.timings import estimate, record_critic
 
 Summary = dict[str, object]
 EXIT_OK, EXIT_INFEASIBLE = 0, 1
@@ -130,6 +132,7 @@ def plan_cmd(path: Path, decode_n: int | None, seed: int | None) -> tuple[Summar
         "span_max_m": round(req.span_max_m, 3),
         "derive_notes": list(req.notes),
         "warnings": [n for n in req.notes if n.startswith(WARN_PREFIXES)],
+        "time_estimate": estimate(int(rc.knobs.budget), HOME_DIR),
     }
     n = decode_n if decode_n is not None else int(number("plan_decode_count"))
     if n > 0:
@@ -147,6 +150,7 @@ def check_critique_cmd(folder: Path, ids: list[str]) -> Summary:
         raise SpecError(str(exc)) from exc
     if sorted(c.scores) != sorted(ids):
         raise SpecError(f"{CRITIQUE_FILE} scores {sorted(c.scores)}, expected {sorted(ids)}")
+    record_critic(folder)
     return {"cmd": "check-critique", "valid": True, "pick": c.pick}
 
 

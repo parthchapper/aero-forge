@@ -15,6 +15,7 @@ import numpy as np
 
 from aeroforge.aero import AeroError
 from aeroforge.bounds import Bounds
+from aeroforge.cg_rule import evaluate_placed
 from aeroforge.checks import CheckError, CheckReport, evaluate
 from aeroforge.constants import constant, number
 from aeroforge.descriptor import DescriptorError, body_top_share, desc
@@ -25,6 +26,7 @@ from aeroforge.mission_fit import fit_unit
 from aeroforge.models import Adjust, Brief, Design, Requirements
 from aeroforge.resolve import bomb_cap_of, bounds_of
 from aeroforge.style import features, packaged_model, score
+from aeroforge.workers import note_load
 
 _T = TypeVar("_T")
 
@@ -101,10 +103,11 @@ def _checked(
     req: Requirements,
     tier: int,
     mass_basis: str = BASIS_BASELINE,
-    size_spars: bool = False,
+    placed: bool = False,
 ) -> tuple[Candidate, Design | None]:
     """Candidate and the delivered (prepared) design at the tier, judged at the baseline MTOW (the
-    search) or at its own component mass (P1: refine and `check --mass-basis own`)."""
+    search) or at its own component mass (P1: refine and `check --mass-basis own`). placed: tier 2
+    with sized spars and the CG rule (verify and refine, never the search)."""
     g = tuple(float(v) for v in genome)
     bounds = bounds_of(brief)
     try:
@@ -117,8 +120,11 @@ def _checked(
     if share > cap:  # early reject: no checks are spent on a bomb
         return Candidate(g, x, 0.0, None, None, f"{OVER_CAP} {cap:.2f}", share - cap), None
     try:
-        design, report = evaluate(
-            np.asarray(genome, float), brief, req, tier, mass_basis, size_spars
+        x_in = np.asarray(genome, float)
+        design, report = (
+            evaluate_placed(x_in, brief, req, mass_basis)
+            if placed
+            else evaluate(x_in, brief, req, tier, mass_basis)
         )
     except CANDIDATE_ERRORS as exc:
         return Candidate(g, x, 0.0, None, None, f"{type(exc).__name__}: {exc}"), None
@@ -131,6 +137,16 @@ def _checked(
     )
     style = score(features(design), packaged_model())
     return Candidate(g, x, style, report, adjust, None, fit=fit_unit(brief, design)), design
+
+
+WALL_CLOCK = "timed out on the wall clock"  # reason of a candidate the wall-clock limit dropped
+WALL_CUT: tuple[float, ...] = ()  # pool_desc of a genome the wall-clock limit dropped
+_WALL_CUTS = [0]  # wall-clock cut-offs in this process so far
+
+
+def wall_cuts() -> int:
+    """How many tasks the wall-clock safety limit has dropped in this process."""
+    return _WALL_CUTS[0]
 
 
 class Abandoned(BaseException):
@@ -155,11 +171,12 @@ def run_limited(
     limit_s: float,
     on_timeout: Callable[[], _T],
     wall_factor: float | None = None,
+    on_wall: Callable[[], _T] | None = None,
 ) -> _T:
     """work() in a daemon thread; on_timeout() when it has used more than limit_s seconds of
     process CPU time (P1: CPU time, not wall-clock, so a machine under load drops the same
     candidates as an idle one) or, as a safety net, wall_factor x limit_s of wall time
-    (default candidate_wall_factor).
+    (default candidate_wall_factor): on_wall() then, when given, since the task was not at fault.
     A spawned worker runs one candidate at a time, so its process CPU time is the candidate's.
     The stuck thread cannot be killed, but it is asked to stop (`_abort`): left burning CPU it
     would count against the worker's next candidates; its stack goes to stderr."""
@@ -180,10 +197,15 @@ def run_limited(
         if time.process_time() - cpu0 > limit_s or time.monotonic() - wall0 > wall_limit_s:
             break
     thread.join(0)
+    cpu_s = time.process_time() - cpu0
+    note_load(cpu_s, time.monotonic() - wall0)
     if not box:
         faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
         _abort(thread)
-        return on_timeout()
+        if cpu_s > limit_s:
+            return on_timeout()
+        _WALL_CUTS[0] += 1
+        return (on_wall or on_timeout)()
     ok, value = box[0]
     if not ok:
         assert isinstance(value, BaseException)
@@ -191,31 +213,40 @@ def run_limited(
     return value  # type: ignore[return-value]
 
 
-def _timed_out(genome: np.ndarray, limit_s: float | None = None) -> Candidate:
-    """The candidate of a genome that took over limit_s CPU seconds (default
-    candidate_timeout_s; dropped, with a reason)."""
-    limit = number("candidate_timeout_s") if limit_s is None else limit_s
+def _timed_out(genome: np.ndarray, limit_s: float, wall_factor: float | None = None) -> Candidate:
+    """The candidate of a genome that took over limit_s CPU seconds or, with wall_factor, over
+    wall_factor x limit_s of wall time (dropped, with a reason that says which)."""
+    reason = f"timed out after {limit_s:g} s"
+    if wall_factor is not None:
+        reason = f"{WALL_CLOCK} after {wall_factor * limit_s:g} s (CPU limit {limit_s:g} s)"
     g = tuple(float(v) for v in genome)
-    sys.stderr.write(f"candidate timed out after {limit:g} s, genome {list(g)}\n")
-    return Candidate(g, None, 0.0, None, None, f"timed out after {limit:g} s")
+    sys.stderr.write(f"candidate {reason}, genome {list(g)}\n")
+    return Candidate(g, None, 0.0, None, None, reason)
 
 
 def evaluate_candidate(genome: np.ndarray, brief: Brief, req: Requirements, tier: int) -> Candidate:
     """Descriptor of the decoded genome, then the prepared design's checks and style score
     (a candidate over candidate_timeout_s CPU seconds is dropped with a reason)."""
+    limit, factor = number("candidate_timeout_s"), number("candidate_wall_factor")
     return run_limited(
         lambda: _checked(genome, brief, req, tier)[0],
-        number("candidate_timeout_s"),
-        lambda: _timed_out(genome),
+        limit,
+        lambda: _timed_out(genome, limit),
+        factor,
+        lambda: _timed_out(genome, limit, factor),
     )
 
 
 def pool_desc(
     genome: np.ndarray, req: Requirements, bounds: Bounds | None = None
 ) -> tuple[float, ...] | None:
-    """decoded_desc under candidate_timeout_s (None when it does not decode or takes too long)."""
+    """decoded_desc under candidate_timeout_s (None when it does not decode or takes too long,
+    WALL_CUT when the wall-clock limit dropped it)."""
     return run_limited(
-        lambda: decoded_desc(genome, req, bounds), number("candidate_timeout_s"), lambda: None
+        lambda: decoded_desc(genome, req, bounds),
+        number("candidate_timeout_s"),
+        lambda: None,
+        on_wall=lambda: WALL_CUT,
     )
 
 
@@ -226,13 +257,16 @@ def verify_candidate(
     mass_basis: str = BASIS_BASELINE,
     limit_s: float | None = None,
 ) -> tuple[Candidate, Design | None]:
-    """Tier-2 candidate and its delivered design, spars sized to their trimmed load (P2); None
+    """Tier-2 candidate and its delivered design, spars sized to their trimmed load (P2) and the
+    CG placed by the CG rule (cg_rule.py); None
     when evaluation failed or timed out. limit_s: CPU-time limit (default candidate_timeout_s;
     refine, which tries many points, passes a tighter one)."""
     limit = number("candidate_timeout_s") if limit_s is None else limit_s
+    factor = number("candidate_wall_factor" if limit_s is None else "refine_wall_factor")
     return run_limited(
-        lambda: _checked(genome, brief, req, 2, mass_basis, size_spars=True),
+        lambda: _checked(genome, brief, req, 2, mass_basis, placed=True),
         limit,
         lambda: (_timed_out(genome, limit), None),
-        None if limit_s is None else number("refine_wall_factor"),
+        factor,
+        lambda: (_timed_out(genome, limit, factor), None),
     )

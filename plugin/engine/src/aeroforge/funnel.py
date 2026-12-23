@@ -7,7 +7,7 @@ only that stage, so they would qualify if the stage were relaxed. Pure: no I/O."
 from collections import Counter
 from collections.abc import Iterable, Sequence
 
-from aeroforge.candidate import OVER_CAP, passable_bar
+from aeroforge.candidate import OVER_CAP, WALL_CLOCK, passable_bar
 from aeroforge.constants import number
 from aeroforge.filters import BOMB_CAP, FILTERS, References, failed_filters, filter_why
 from aeroforge.plain import explain_text
@@ -16,7 +16,9 @@ from aeroforge.search import Scored, SearchResult, band_gap, novelty_band, over_
 
 EVALUATION, STYLE = "evaluation", "style_floor"
 TIMEOUT, NO_DECODE, EVAL_ERROR = "evaluation:timeout", "evaluation:decode", "evaluation:error"
+WALL_STAGE = "evaluation:wall_clock"
 EVALUATION_WHY = {
+    WALL_STAGE: "the PC gave the candidate too little CPU: dropped by the wall-clock safety limit",
     TIMEOUT: "a candidate took longer than candidate_timeout_s and was dropped",
     NO_DECODE: "the genome did not decode inside the control bounds",
     EVAL_ERROR: "the design decoded but its evaluation raised an error (see the reasons)",
@@ -30,10 +32,13 @@ REASON_CHARS = 160
 
 def _no_report_stage(reason: str | None) -> str:
     """The stage of a candidate with no check report, from its reason: the bomb cap (rejected
-    before any check), a timeout, a genome that does not decode, or an evaluation error."""
+    before any check), a timeout (CPU or wall clock), a genome that does not decode, or an
+    evaluation error."""
     text = reason or ""
     if text.startswith(OVER_CAP):
         return BOMB_CAP
+    if text.startswith(WALL_CLOCK):
+        return WALL_STAGE
     if text.startswith("timed out"):
         return TIMEOUT
     return NO_DECODE if text.startswith("genome does not decode") else EVAL_ERROR
@@ -163,6 +168,10 @@ def search_funnel(result: SearchResult, refs: References | None = None) -> dict[
         "evaluated": len(ev),
         "failed": len(failures),
         "failure_reasons": dict(Counter(_short(s.candidate.reason) for s in failures)),
+        "wall_clock_cutoffs": {
+            "candidates": sum((s.candidate.reason or "").startswith(WALL_CLOCK) for s in failures),
+            "grid_samples": result.sample_cutoffs,
+        },
         "by_lineage": by_lineage(ev),
         "failure_notes": failure_notes(s.candidate.reason for s in failures),
         "passable": len(passable),
