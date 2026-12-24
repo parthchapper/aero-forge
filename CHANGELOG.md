@@ -47,7 +47,9 @@ frozen value moved.
 - **Known issue.** One tier-2 check of clean-install f00 takes about 120 CPU s, the per-evaluation limit, in the
   old and new code alike, so a loaded PC can drop it (it was dropped once with 20 workers running and scored with 10).
   Limits unchanged.
-- **Tests.** Standard tier 935 passed, 2 skipped (four parts beside a refine run, the timing-sensitive files alone).
+- **Tests, on the final code.** Standard tier 936 passed, 2 skipped (four parts, then the timing-sensitive files alone);
+  ruff clean. Affected slow files, in four lanes: 38 passed, none failed (deliver, search, randomness, P7 end to end,
+  internals, P2 mass, P3 refine).
 
 ### P7: Integrate and release 1.1.0 (p7-wip, 2026-12-21 to 2026-12-24; not tagged)
 
