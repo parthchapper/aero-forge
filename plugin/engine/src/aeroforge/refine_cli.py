@@ -21,6 +21,7 @@ from aeroforge.constants import number
 from aeroforge.mass import BASIS_OWN
 from aeroforge.models import Brief, Design, Requirements
 from aeroforge.own_mass import own_requirements
+from aeroforge.own_weight import battery_seeds, fitted, launch_note
 from aeroforge.refine_cruise import (
     AREA_AXIS,
     Cruise,
@@ -36,6 +37,7 @@ from aeroforge.refine_search import (
     REPAIRED_STATUSES,
     Assessment,
     Evaluate,
+    Point,
     SearchOutcome,
     coordinate_search,
     repaired,
@@ -101,13 +103,21 @@ def assess(cand: Candidate) -> Assessment:
     return Assessment(margins, True, None, cand.report)
 
 
+def _point(
+    brief: Brief, req: Requirements, genome: np.ndarray, axes: tuple[Axis, ...], x: Point
+) -> tuple[np.ndarray, Requirements]:
+    """Genome and requirements of a point, sized for the weight its design has."""
+    g, r = build_point(genome, req, axes, x)
+    return g, fitted(g, r, brief.payload_mass_kg, bounds_of(brief))
+
+
 def _evaluator(
     brief: Brief, req: Requirements, genome: np.ndarray, axes: tuple[Axis, ...]
 ) -> Evaluate:
     """Evaluate a point of `axes` at the own-mass basis, tier 2, spars sized (what verify runs)."""
 
     def run(x: tuple[float, ...]) -> Assessment:
-        g, r = build_point(genome, req, axes, x)
+        g, r = _point(brief, req, genome, axes, x)
         return assess(verify_candidate(g, brief, r, BASIS_OWN, number("refine_eval_timeout_s"))[0])
 
     return run
@@ -144,6 +154,7 @@ def _search(
 
 
 def _row(
+    brief: Brief,
     genome: np.ndarray,
     req: Requirements,
     axes: tuple[Axis, ...],
@@ -160,7 +171,7 @@ def _row(
     status = status_of(first, out.assessment, shape)
     kept = status != CANNOT_REPAIR
     x = out.x if kept else start_point(axes)
-    g, r = build_point(genome, req, axes, x)
+    g, r = _point(brief, req, genome, axes, x)
     return {
         "status": status,
         "blocking_check": None if status in REPAIRED_STATUSES else out.assessment.blocking,
@@ -176,6 +187,7 @@ def _row(
         "best_tried": None if kept else check_table(out.assessment),
         "time_limited": out.out_of_time,
         "notes": [f"{n}: pinned by a control, left out" for n in pinned]
+        + list(launch_note(brief, out.assessment) if req.finished_kg is not None else ())
         + (
             [f"search stopped at the {number('refine_time_budget_s'):.0f} s time budget"]
             if out.out_of_time
@@ -209,15 +221,18 @@ def refine_finalist(
     )
     pinned = _pinned(axes, (*TIER1_GENES, "battery_wh", "cruise_speed_ms", "box_layout"))
     x0 = start_point(axes)
-    cand, design = verify_candidate(genome, brief, req, BASIS_OWN, number("refine_eval_timeout_s"))
+    own = fitted(genome, req, brief.payload_mass_kg, bounds_of(brief))
+    cand, design = verify_candidate(genome, brief, own, BASIS_OWN, number("refine_eval_timeout_s"))
     first = assess(cand)
-    before = None if design is None else cruise_numbers(design, first, brief, req)
+    before = None if design is None else cruise_numbers(design, first, brief, own)
     if not first.ok or not first.failed:
         out = SearchOutcome(x0, first, 0, 0)
         return _finish(genome, brief, req, axes, first, out, 0, pinned, before, max_cruise)
     deadline = _clock() + number("refine_time_budget_s")
     stop = functools.partial(_after, deadline)
     seeds = _seeds(genome, brief, req, axes, x0, first, before)
+    if req.finished_kg is not None:
+        seeds = (*battery_seeds(axes, x0, first), *seeds)
     out = _search(brief, req, genome, axes, x0, first, max_decodes, stop, seeds)
     decodes = out.decodes
     if out.assessment.failed and not out.out_of_time:
@@ -257,7 +272,7 @@ def _measure(
     """Evaluate a point and read its cruise numbers."""
 
     def run(x: tuple[float, ...]) -> tuple[Assessment, Cruise | None]:
-        g, r = build_point(genome, req, axes, x)
+        g, r = _point(brief, req, genome, axes, x)
         cand, design = verify_candidate(g, brief, r, BASIS_OWN, number("refine_eval_timeout_s"))
         a = assess(cand)
         return a, None if design is None else cruise_numbers(design, a, brief, r)
@@ -289,7 +304,7 @@ def _finish(
             axes, out.x, out.assessment, after, measure, brief, req, area, max_cruise
         )
         out = replace(out, x=x, assessment=a)
-    row = _row(genome, req, axes, first, out, decodes, pinned)
+    row = _row(brief, genome, req, axes, first, out, decodes, pinned)
     kept = after if row["status"] != CANNOT_REPAIR else before
     return {**row, "cruise": cruise_record(before, kept, used)}
 

@@ -49,7 +49,8 @@ def pod_for_prop(
 
 def prop_diameter(req: Requirements, count: int) -> float:
     """Diameter [m] from static thrust share and disc loading."""
-    thrust = number("static_thrust_to_weight") * req.mtow_kg * number("gravity_m_s2")
+    weight_kg = req.finished_kg or req.mtow_kg
+    thrust = number("static_thrust_to_weight") * weight_kg * number("gravity_m_s2")
     area = thrust / count / number("prop_disc_loading_n_m2")
     return float(np.sqrt(4 * area / np.pi))
 

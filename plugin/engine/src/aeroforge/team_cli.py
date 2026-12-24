@@ -89,7 +89,7 @@ def _carrying(team: "Team", name: str) -> str:
 def _type_plan(team: "Team", folder: Path, name: str) -> Summary:
     """One type: its place in the team, derive's verdict and the expected design time."""
     from aeroforge.controls import ControlError
-    from aeroforge.derive import InfeasibleError, derive
+    from aeroforge.derive import InfeasibleError, design_requirements
     from aeroforge.paths import HOME_DIR
     from aeroforge.physics_cli import _plain_fields
     from aeroforge.resolve import resolve_controls
@@ -111,7 +111,7 @@ def _type_plan(team: "Team", folder: Path, name: str) -> Summary:
         "notes": notes,
     }
     try:
-        req = derive(b)
+        req = design_requirements(b)
     except InfeasibleError as exc:
         return out | {"feasible": False, "check": exc.check, **_plain_fields(exc)}
     return out | {

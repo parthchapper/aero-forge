@@ -14,7 +14,7 @@ from aeroforge.constants import number
 from aeroforge.controls import BRIEF, USER, ControlError, table
 from aeroforge.controls_cli import controls_cmd
 from aeroforge.critique import CritiqueError, load_critique
-from aeroforge.derive import InfeasibleError, derive
+from aeroforge.derive import InfeasibleError, design_requirements
 from aeroforge.errors import SpecError
 from aeroforge.genome import DecodeError, decode, random_genomes
 from aeroforge.models import Adjust, Brief, Requirements
@@ -122,7 +122,7 @@ def plan_cmd(path: Path, decode_n: int | None, seed: int | None) -> tuple[Summar
         "notes": [n for n in rc.notes if n.split(":")[0] in {r["name"] for r in rows}],
     }
     try:
-        req = derive(b)
+        req = design_requirements(b)
     except InfeasibleError as exc:
         out |= {"feasible": False, "check": exc.check, "reason": str(exc), **_plain_fields(exc)}
         return out, EXIT_INFEASIBLE

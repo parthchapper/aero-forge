@@ -33,6 +33,7 @@ UnitInterval = Annotated[float, Field(ge=0.0, le=1.0)]
 
 
 AVIONICS = ("avionics_kg", "avionics_box_m")
+OWN_WEIGHT = ("mass_target_kg", "motor_mtow_kg", "finished_kg")
 
 
 class Frozen(BaseModel):
@@ -128,13 +129,16 @@ class Requirements(Frozen):
     mass_target_kg: PositiveFloat | None = None
     # the MTOW the motor is sized for when refine fits the one of the mass target; None = mtow_kg
     motor_mtow_kg: PositiveFloat | None = None
+    # plan 4 T3: the weight the motor, propeller and spars are sized for: planned by derive, the
+    # design's own once refine fitted it. None (files up to 1.1) = the weight rules of 1.1
+    finished_kg: PositiveFloat | None = None
     avionics_kg: PositiveFloat | None = None  # the brief's; None = constants.yaml avionics_mass_kg
     avionics_box_m: tuple[PositiveFloat, PositiveFloat, PositiveFloat] | None = None
 
     @model_serializer(mode="wrap")
     def _without_unset_target(self, handler: SerializerFunctionWrapHandler) -> dict:
         """Unset optional fields are left out, so files written without them keep their bytes."""
-        return _drop_unset(self, handler(self), ("mass_target_kg", "motor_mtow_kg", *AVIONICS))
+        return _drop_unset(self, handler(self), OWN_WEIGHT + AVIONICS)
 
 
 class SparTube(Frozen):
