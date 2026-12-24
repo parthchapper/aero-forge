@@ -65,6 +65,8 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
   assumed), or names the shortest time. `--budget` and `--evaluations` repeat a run. A time covers team-run, not team-finish.
 - **`team-pick T mini=f03`** and **`team-run T --only mini`** change one type; its old files move to `older/`. The docked checks and
   the carrier's spar follow the change from T5 on. In the history a team's type is called `team/type`.
+- **A finalist that passes gets lighter** (`refine_lighter.py`, 2026-12-25): smaller wing, less battery, while no check that passed is lost.
+  Coastline: median 2.33 to 1.77 kg, 7 of 10 pass as before, refine 643 to 718 s. The old experimental flow is deleted.
 
 ### T4: how many drones, and does each type earn its place? (t4-wip, 2026-12-24)
 
