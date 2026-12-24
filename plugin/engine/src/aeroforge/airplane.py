@@ -14,6 +14,7 @@ from aeroforge.constants import number
 from aeroforge.facet_query import equivalent_exponent, slice_section, surface_area_m2
 from aeroforge.lazy import LazyModule
 from aeroforge.models import Body, Design, Polyhedron, Requirements, Section, Surface
+from aeroforge.remember import Recent
 from aeroforge.shapes import body_axis_z, body_radius_frac, body_stations
 from aeroforge.style import wing_surfaces
 
@@ -32,13 +33,41 @@ class Station:
     twist_deg: float
 
 
+_POLARS: Recent[dict] = Recent(256)
+
+
+@cache
+def _remembering_airfoil_class() -> type:
+    """asb.Airfoil that remembers its last NeuralFoil answers (built on the first call, so this
+    module loads without asb). A wing whose incidence did not change is asked for the same polar
+    each time a box slides; the answer does not depend on the moment reference."""
+
+    class RememberingAirfoil(asb.Airfoil):
+        def get_aero_from_neuralfoil(self, **kwargs: object) -> dict:
+            controls = kwargs.get("control_surfaces") or []
+            key = (
+                np.asarray(self.coordinates).tobytes(),
+                *(
+                    (k, np.shape(v), np.asarray(v, float).tobytes())
+                    for k, v in sorted(kwargs.items())
+                    if k not in ("control_surfaces", "model_size")
+                ),
+                kwargs.get("model_size"),
+                *((c.hinge_point, c.deflection) for c in controls),
+            )
+            ask = super().get_aero_from_neuralfoil
+            return dict(_POLARS.get(key, lambda: ask(**kwargs)))
+
+    return RememberingAirfoil
+
+
 @lru_cache(maxsize=1024)
 def section_airfoil(camber_frac: float, camber_loc_frac: float, tc: float) -> asb.Airfoil:
     """NACA 4-digit airfoil shared by every section of a surface."""
     xy = np.array(
         naca_outline(camber_frac, camber_loc_frac, tc, int(number("airfoil_points_per_side")))
     )
-    return asb.Airfoil(name="naca", coordinates=xy)
+    return _remembering_airfoil_class()(name="naca", coordinates=xy)
 
 
 def surface_airfoil(s: Surface) -> asb.Airfoil:

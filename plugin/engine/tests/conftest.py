@@ -16,6 +16,7 @@ from aeroforge.genome import random_genomes
 from aeroforge.models import Brief, Design, Requirements
 from aeroforge.prepare import Prepared, prepare
 from aeroforge.reference import BASELINE, encode, reference_genome
+from aeroforge.remember import forget_all
 
 N_PROPERTY_GENOMES = 1000
 N_SMOKE_GENOMES = 50  # the fast suite's share of every 1,000-genome property test (U1, user)
@@ -32,6 +33,12 @@ SEARCH_WORKERS = min(16, os.cpu_count() or 16)
 def blas_threads() -> Iterator[None]:
     with threadpool_limits(limits=int(number("blas_threads")), user_api="blas"):
         yield
+
+
+@pytest.fixture(autouse=True)
+def nothing_remembered() -> None:
+    """Each test starts without the designs an earlier test decoded (it may patch a constant)."""
+    forget_all()
 
 
 @pytest.fixture(scope="session")
