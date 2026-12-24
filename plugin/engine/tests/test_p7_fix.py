@@ -3,20 +3,26 @@ passes, and no absolute path in testUpdate.md."""
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
+import numpy as np
 import pytest
 from progress_log import LOG, relative_arg
 
 import aeroforge.derive as derive_module
+import aeroforge.spar_sizing as spar_sizing
 from aeroforge.acceptance import accepted, closest_first, critic_ids, none_pass, pick_note
 from aeroforge.checks import CheckReport, CheckResult
 from aeroforge.constants import number
 from aeroforge.derive import Guess, InfeasibleError, own_mass_target_kg
 from aeroforge.flyable import LABEL, looks_only_banner
+from aeroforge.genome import decode
 from aeroforge.mass import BASIS_OWN, installed_power_w
 from aeroforge.models import Brief, Requirements
 from aeroforge.own_mass import mass_margins, mass_target_kg, own_requirements
+from aeroforge.reference import reference_genome
 from aeroforge.report_extra import with_pick_note
+from aeroforge.spar_tubes import with_spar_tubes
 
 FIXTURES = Path(__file__).parent / "fixtures"
 F04 = FIXTURES / "p7_clean_install_f04_check.json"  # check.json of the 1.1.0 clean-install pick
@@ -181,6 +187,28 @@ def test_the_report_says_so_under_the_banner(tmp_path: Path) -> None:
     assert with_pick_note(text, banner, tmp_path) == text
     (tmp_path / "verified.json").write_text(json.dumps({"pick_note": "none pass"}), "utf-8")
     assert with_pick_note(text, banner, tmp_path) == f"{banner}\n\nnone pass\n\n# report\n"
+
+
+# --- a fin added between two spar sizing passes ---------------------------------------------------
+
+
+def test_a_fin_the_second_balance_adds_is_sized_too(
+    sample_req: Requirements, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It stopped the whole refine of the 2026-12-24 run with KeyError 'surface1'."""
+    full = decode(reference_genome("conventional"), sample_req)
+    late = full.surfaces[-1].name
+    first = full.model_copy(update={"surfaces": full.surfaces[:-1]})
+
+    def prep(*args: object) -> SimpleNamespace:
+        tubes = args[4] if len(args) > 4 else ()
+        return SimpleNamespace(design=with_spar_tubes(full, tubes) if tubes else first)
+
+    monkeypatch.setattr(spar_sizing, "prepare", prep)
+    monkeypatch.setattr(spar_sizing, "_sizing_aero", lambda *_a: None)
+    monkeypatch.setattr(spar_sizing, "side_loads_n", lambda *_a: {})
+    tubes, _ = spar_sizing.sized_spars(np.zeros(3), sample_req, 0.2, None, 1)
+    assert late in {t.surface for t in tubes}
 
 
 # --- testUpdate.md --------------------------------------------------------------------------------
