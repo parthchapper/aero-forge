@@ -11,7 +11,6 @@ module_joint_sizes: {value: 3, unit: "-", source: "assumed (plan4 T6): most join
 module_landing_g: {value: 10.0, unit: "-", source: "assumed (plan4 T6): a hard belly landing, on everything that hangs on a joint"}
 module_tail_cl: {value: 0.8, unit: "-", source: "assumed (plan4 T6): most lift coefficient of a tail surface or a fin, at the fastest point"}
 module_shear_pa: {value: 5.0e+7, unit: Pa, source: "assumed (plan4 T6): allowable shear of a carbon tube, weak across its fibres"}
-module_data_a: {value: 2.0, unit: A, source: "plan4 T6: rating of the 4-pole magnetic plug (parts.yaml)"}
 part_max_packs: {value: 4, unit: "-", source: "assumed (plan4 T6): most equal packs side by side in one battery"}
 part_mass_gain_max: {value: 0.03, unit: "-", source: "assumed (plan4 T6): most weight a type may gain so that the team needs fewer different parts"}
 part_tries: {value: 3, unit: "-", source: "assumed (plan4 T6): real sizes tried for one part before it stays as calculated"}

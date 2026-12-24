@@ -1,0 +1,9 @@
+# The team page (plan 4 T7): how light its 3D shapes are and how the drones stand. Kept out of
+# constants.yaml, so the report of a single drone stays as it was.
+team_page_max_mb: {value: 20, unit: MB, source: "assumed (plan4 T7): team.html stays under this size"}
+team_type_max_mb: {value: 2, unit: MB, source: "assumed (plan4 T7): most a type's shapes may add to team.html"}
+team_type_faces: {value: 60000, unit: count, source: "assumed (plan4 T7): triangles of a type's shapes, both sides of a pair counted once"}
+team_mesh_cell_m: {value: 0.0008, unit: m, source: "assumed (plan4 T7): points this close become one; grows until the triangles fit"}
+team_mesh_cell_grow: {value: 1.3, unit: "-", source: "assumed (plan4 T7): step of that growth"}
+team_apart_frac: {value: 0.18, unit: "-", source: "assumed (plan4 T7): how far a module moves off its neighbour when the drone is taken apart, as a share of the drone's size"}
+team_page_copies_drawn: {value: 20, unit: count, source: "assumed (plan4 T7): most copies of one type that are drawn; the number is always written"}

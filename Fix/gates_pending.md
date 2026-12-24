@@ -73,7 +73,7 @@ All three: 18 m/s cruise, 5 m/s of wind (16.6 m/s over the ground on average), 1
 
 ### T6 gate: modules and parts to buy. WAITING
 
-- After T5's gate run, open `designs/two_minis/team_report.md`, sections "Modules" and "Parts to buy", and `team_parts.csv` beside it.
+- After T5's gate run, open `designs/two_minis/team.md`, sections "Modules" and "Parts to buy", and `team_parts.csv` beside it.
 - Pass if: you could order the parts from the list, and you know what to swap after a crash.
 - Please check: the camera comes out through its hatch (no nose that comes off, the battery sits in front of it), and tails are not shared.
 - Not bought from a list: propellers and ESP32 boards. They are in the file, marked.

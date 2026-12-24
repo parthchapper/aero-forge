@@ -313,13 +313,15 @@ def test_finishing_a_team_makes_the_pages_of_every_pick_once(worked: Path) -> No
     if "carrier" in built:
         for file in ("docked.md", "docked.html"):
             assert (folder / "carrier" / file).is_file(), file
-    report = (folder / "team_report.md").read_text(encoding="utf-8")
+    report = (folder / "team.md").read_text(encoding="utf-8")
     assert "## Modules" in report and "## Parts to buy" in report  # T6: on in a team
     for name in built:
         assert (folder / name / "modules.yaml").is_file()
         assert "## Modules" in (folder / name / "report.md").read_text(encoding="utf-8")
         checks = json.loads((folder / name / "genome.json").read_text(encoding="utf-8"))
         assert checks["requirements"]["stock"]["needs_wh"] > 0
+    assert "## Timeline" in report and "## Limits" in report  # T7
+    assert out["page"] == str(folder / "team.html") and (folder / "team.html").is_file()
     assert (folder / "team_parts.csv").read_text(encoding="utf-8").count("\n") > 5
     assert report.startswith(str(out["note"])) and "does this job as well as" in str(out["note"])
     before = {n: (folder / n / "report.md").stat().st_mtime_ns for n in built}

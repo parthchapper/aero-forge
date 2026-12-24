@@ -73,7 +73,7 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
   fails. A number the user gives wins; `team-plan` says when it is too small. The brief hook accepts such a brief inside a team.
 - **`copies: auto`** (`team_size.py`) works the count out for routes, areas, points and always-on jobs, rounded up, with the reason
   and what the number achieves. Spares (1 in 5) are listed apart. An impossible job names what blocks it.
-- **Swap test and plain test** (`team_swap.py`): `team-finish` writes `team_report.md`. Its first line says whether one drone, or
+- **Swap test and plain test** (`team_swap.py`): `team-finish` writes `team.md`. Its first line says whether one drone, or
   copies of one type, do the job as well. Each finished drone is checked, as built, on the briefs of the others (tier 2, own mass);
   minis, carriers and free-flying types are compared only among themselves. The user decides about a merge.
 - New optional settings: `turnaround_min` and `distance_km` of a job, `job_min` and `landing_km` of a mini. Assumed numbers are in
@@ -89,7 +89,7 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
   spar is sized with the minis on, for 4 g with 30 % of their lift gone and 1.5 g with none.
 - **Nine checks** (`dock_checks.py`) in refine, verify and as built, never in the search. A carrier passes only with them.
 - `team-finish` adds `docked.html` (the docked aircraft in its own wind tunnel) and `docked.md` (checks, and weight, balance,
-  aileron and thrust in each state for the autopilot) to the carrier, and a section to `team_report.md`.
+  aileron and thrust in each state for the autopilot) to the carrier, and a section to `team.md`.
 - **Another mini repeats only the carrier's verify, previews and pages**; its search, finalists and refine stay as they were.
 - Planner's numbers: leftover roll 0.36 N m and aileron 1.7 deg at 14.4 m/s hold (1.64), 2.9 at 11 m/s too. The docking number,
   4.1 deg, comes out at 11 m/s, not at 14.4 (2.4 there), so the test uses 11. Carriers dock at cruise speed, where it is easier.
@@ -106,7 +106,7 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
   taken, and one without a real size stays as calculated, marked "not a stock part".
 - `parts.yaml` has only 4 servos, 3 contacts and 3 winch motors (the plan asks for 5 to 10 each).
 - Shared across the team: batteries, cameras, motors, speed controllers, servos and joints. **Tails are not shared**, their sizes differ.
-- `team-finish` writes `modules.yaml`, `team_parts.csv` and both tables in `team_report.md`; spares are counted per module.
+- `team-finish` writes `modules.yaml`, `team_parts.csv` and both tables in `team.md`; spares are counted per module.
 - Also fixed: a mini's own spar is now sized for hanging on the carrier by its tip (T5 had missed it).
 - Both are off for a single drone unless its brief says `modules: "on"` or `real_parts: "on"`. All sizes are assumed (`module_rules.yaml`).
 

@@ -5,6 +5,7 @@ from pathlib import Path
 
 from aeroforge.critique import CritiqueError, load_critique
 from aeroforge.team import Team, TeamError
+from aeroforge.team_page import TEAM_PAGE
 from aeroforge.team_parts import (
     PARTS_CSV,
     Drone,
@@ -13,11 +14,12 @@ from aeroforge.team_parts import (
     size_joints,
     write_shopping,
 )
+from aeroforge.team_report import REPORT, Fact, read_fact, timeline, write_report
 from aeroforge.team_run_cli import Summary, team_at, type_line
-from aeroforge.team_size import sized
+from aeroforge.team_size import flyer, sized
 from aeroforge.team_stages import STAGES, Job
 from aeroforge.team_state import RunLock, State
-from aeroforge.team_swap import Swap, pairs, swap, write_report
+from aeroforge.team_swap import Swap, pairs, swap
 from aeroforge.team_work import DONE
 from aeroforge.timings import append_history, record
 from aeroforge.workers import WorkerPool, worker_pool
@@ -143,15 +145,14 @@ def team_report(
     pool: WorkerPool,
     docked: dict[str, list[str]],
     drones: list[Drone],
-) -> str:
-    """Write team_report.md (counts, swap test) from the finished types; its first line. A drone
+) -> tuple[str, list[Fact]]:
+    """Write team.md and team.html from the finished types; the first line of team.md. A drone
     that cannot be checked is a line of the report, never a stop."""
     from aeroforge.deliver_cli import adopted_requirements
+    from aeroforge.team_brief import type_brief
 
-    speeds = {
-        n: next(p.speed_ms for p in adopted_requirements(folder / n).points if p.id == "P3")
-        for n in ready
-    }
+    reqs = {n: adopted_requirements(folder / n) for n in ready}
+    speeds = {n: next(p.speed_ms for p in reqs[n].points if p.id == "P3") for n in ready}
     team, sizes = sized(team, folder, speeds)
     tasks = {(a, b): pool.submit(swap, folder / a, folder / b) for a, b in pairs(team, ready)}
     swaps: dict[tuple[str, str], Swap | str] = {}
@@ -162,8 +163,24 @@ def team_report(
             swaps[pair] = f"{type(exc).__name__}: {exc}"
     apart = [x for x in drones if x.name in ready]
     more = _parts_lines(folder, {n: s.copies for n, s in sizes.items()}, apart)
-    path = write_report(folder, team, sizes, swaps, docked, more)
-    return path.read_text(encoding="utf-8").split("\n")[0]
+    facts = [read_fact(team, folder, n, sizes[n]) for n in ready]
+    flyers = {n: flyer(type_brief(team, folder, n)[0], speeds[n]) for n in ready}
+    times = timeline(team, sizes, flyers, reqs)
+    path = write_report(folder, team, sizes, swaps, facts, docked, more, times)
+    return path.read_text(encoding="utf-8").split("\n")[0], facts
+
+
+def team_page(folder: Path, team: Team, facts: list[Fact], note: str, pool: WorkerPool) -> str:
+    """team.html; what is wrong with it, or ''. The report stands without it."""
+    from aeroforge.team_page import page_data, type_shapes, write_team_page
+
+    try:
+        tasks = [pool.submit(type_shapes, folder / f.name) for f in facts]
+        rows = [(f, t.result()) for f, t in zip(facts, tasks, strict=True)]
+        write_team_page(folder, page_data(folder, team.mission or team.job.words(), note, rows))
+    except Exception as exc:
+        return f"no team page: {type(exc).__name__}: {exc}"
+    return ""
 
 
 def team_finish_cmd(folder: Path, history: Path, workers: int) -> tuple[Summary, int]:
@@ -217,15 +234,16 @@ def team_finish_cmd(folder: Path, history: Path, workers: int) -> tuple[Summary,
                     state.update(name, finished=picks[name])
             ready = [n for n in picks if state.type(n).get("finished") == picks[n]]
             docked = _docked_lines(folder, team, ready, todo, pool)
-            note = team_report(folder, team, ready, pool, docked, drones)
+            note, facts = team_report(folder, team, ready, pool, docked, drones)
+            page = team_page(folder, team, facts, note, pool) if facts else "no finished type"
         if len(team.types) == 1 and todo:  # a shared pool makes stage times of a team overlap
             append_history(history.parent, folder / next(iter(todo)))
         for name in picks:
-            page = f"report, viewer and wind tunnel page in {folder / name}"
-            lines.setdefault(name, f"{type_line(folder, name, state.type(name))} {page}")
+            made = f"report, viewer and wind tunnel page in {folder / name}"
+            lines.setdefault(name, f"{type_line(folder, name, state.type(name))} {made}")
     finally:
         lock.release()
     order = {n: lines[n] for n in team.order()}
-    return {"cmd": "team-finish", "team": folder.resolve().name, "note": note, "types": order}, int(
-        failed > 0
-    )
+    out = {"cmd": "team-finish", "team": folder.resolve().name, "note": note, "types": order}
+    out |= {"report": str(folder / REPORT), "page": page or str(folder / TEAM_PAGE)}
+    return out, int(failed > 0)
