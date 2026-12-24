@@ -11,10 +11,9 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
-import yaml
-
 from aeroforge.models import Brief
-from aeroforge.team import Team, load_team, type_brief
+from aeroforge.team import Team, load_team
+from aeroforge.team_brief import type_brief, write_brief
 from aeroforge.team_stages import STAGES, Job, NotFeasibleError, put_aside
 from aeroforge.team_state import RunLock, State
 from aeroforge.time_split import Numbers
@@ -29,22 +28,6 @@ DONE, RUNNING, FAILED, NOT_FEASIBLE = "done", "running", "failed", "not feasible
 def brief_key(b: Brief) -> str:
     """What a type's finished stages belong to: the brief it is designed to."""
     return hashlib.sha256(b.model_dump_json().encode()).hexdigest()
-
-
-def write_brief(folder: Path, b: Brief) -> None:
-    """The brief of a type as the team needs it, for every later command. The user's own file stays
-    beside it as brief.yours.yaml, and is untouched when the team changes nothing."""
-    from aeroforge.brief import load_brief
-
-    path = folder / "brief.yaml"
-    if load_brief(path) == b:
-        return
-    yours = folder / "brief.yours.yaml"
-    if not yours.is_file():
-        yours.write_bytes(path.read_bytes())
-    head = "# written by team-run: your brief (brief.yours.yaml) with the choices of team.yaml\n"
-    raw = b.model_dump(mode="json", exclude_unset=True)
-    path.write_text(head + yaml.safe_dump(raw, sort_keys=False), encoding="utf-8", newline="\n")
 
 
 def set_up(
@@ -128,7 +111,7 @@ def work(
         set_throttling_off()
         state = State(folder)
         run = state.data["run"]
-        if run.get("ended") and run["ended"] >= asked_at and run.get("only") == only:
+        if run.get("ended") and run["ended"] > asked_at and run.get("only") == only:
             return 0  # the process that held the lock when we were asked has done it
         resumes = bool(run) and not run.get("ended") and run.get("only") == only
         team = load_team(folder / "team.yaml")

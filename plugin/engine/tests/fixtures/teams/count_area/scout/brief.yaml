@@ -1,0 +1,6 @@
+# no range or endurance: the job gives it
+payload_mass_kg: 0.2
+payload_box_m: [0.05, 0.05, 0.04]
+span_max_m: 1.6
+cruise_speed_ms: 18
+launch: hand

@@ -170,7 +170,7 @@ def test_work_that_another_process_has_just_done_is_not_repeated(
 ) -> None:
     folder = _team(tmp_path)
     _use(monkeypatch, fake_stages())
-    asked = time.time()
+    asked = time.time() - 1.0
     _work(folder, "mini", asked)
     before = _calls(folder)
     _work(folder, "mini", asked)  # asked before the first one ended
@@ -284,6 +284,22 @@ def test_a_team_gives_the_same_bytes_as_the_normal_commands(
         verify_cmd(one, history, 2)
         for file in ("finalists.json", "refined.json", "verified.json"):
             assert (one / file).read_bytes() == (folder / name / file).read_bytes(), file
+
+    from aeroforge.team_finish import team_finish_cmd
+
+    out, _ = team_finish_cmd(folder, history, 2)  # the full build and pages of both picks
+    types = dict(out["types"])  # type: ignore[call-overload]
+    assert not [x for x in types.values() if x.startswith("skipped")]
+    built = [n for n in types if not types[n].startswith("problem")]
+    assert built, types
+    for name in built:
+        for file in ("report.md", "viewer.html", "wind_tunnel.html", "design.yaml"):
+            assert (folder / name / file).is_file(), file
+    report = (folder / "team_report.md").read_text(encoding="utf-8")
+    assert report.startswith(str(out["note"])) and "does this job as well as" in str(out["note"])
+    before = {n: (folder / n / "report.md").stat().st_mtime_ns for n in built}
+    team_finish_cmd(folder, history, 2)
+    assert {n: (folder / n / "report.md").stat().st_mtime_ns for n in built} == before
 
 
 if __name__ == "__main__":  # the second program of the tests above

@@ -1,0 +1,4 @@
+mission: "Map 5 km2 of farmland within an hour"
+job: {kind: area, area_km2: 5, strip_m: 80, time_limit_min: 60}
+types:
+  scout: {copies: auto}

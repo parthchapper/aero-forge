@@ -1,0 +1,4 @@
+mission: "Keep a camera over a bay 6 km away all day"
+job: {kind: always_on, distance_km: 6, turnaround_min: 15}
+types:
+  scout: {copies: auto}

@@ -473,3 +473,13 @@ team_wait_min: {value: 110.0, unit: min, source: "plan4 T3: team-run stops waiti
 minutes_refine_floor: {value: 20, unit: count, source: "assumed (plan4 T3): fewest refine evaluations per finalist that --minutes may leave"}
 minutes_search_floor: {value: 500, unit: count, source: "assumed (plan4 T3): smallest search budget that --minutes may leave"}
 minutes_margin: {value: 1.15, unit: "-", source: "assumed (plan4 T3): the time planned for is this much under --minutes"}
+# --- plan 4, T4: how many drones ---
+team_turnaround_min: {value: 15.0, unit: min, source: "assumed (plan4 T4): on the ground between two flights, for a battery swap and checks"}
+team_flight_max_min: {value: 90.0, unit: min, source: "assumed (plan4 T4): longest flight the job asks of a type whose brief gives none"}
+team_station_min: {value: 40.0, unit: min, source: "assumed (plan4 T4): time on station per flight of an always-on job whose brief gives no endurance"}
+team_mini_job_min: {value: 10.0, unit: min, source: "assumed (plan4 T4): a mini's own job when team.yaml gives no job_min"}
+team_mini_back_km: {value: 2.0, unit: km, source: "assumed (plan4 T4): a mini's way back to its carrier"}
+team_docking_min: {value: 5.0, unit: min, source: "assumed (plan4 T4): time for docking tries"}
+team_wing_recharge_min: {value: 45.0, unit: min, source: "assumed (plan4 T4): recharging a mini on the carrier's wing"}
+team_spares_per: {value: 5, unit: count, source: "assumed (plan4 T4): one spare drone for each so many"}
+team_swap_margin: {value: 0.05, unit: "-", source: "assumed (plan4 T4): one drone does another's job about as well within this smallest margin"}

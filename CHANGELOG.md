@@ -66,6 +66,20 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 - **`team-pick T mini=f03`** and **`team-run T --only mini`** change one type; its old files move to `older/`. The docked checks and
   the carrier's spar follow the change from T5 on. In the history a team's type is called `team/type`.
 
+### T4: how many drones, and does each type earn its place? (t4-wip, 2026-12-24)
+
+- **The job fills in the brief** (`team_job.py`, `team_brief.py`): a type whose brief gives no range or endurance gets it from the
+  job, scaled for wind. A mini gets its own job, the way back, docking tries, and the way to the base (or `landing_km`) if docking
+  fails. A number the user gives wins; `team-plan` says when it is too small. The brief hook accepts such a brief inside a team.
+- **`copies: auto`** (`team_size.py`) works the count out for routes, areas, points and always-on jobs, rounded up, with the reason
+  and what the number achieves. Spares (1 in 5) are listed apart. An impossible job names what blocks it.
+- **Swap test and plain test** (`team_swap.py`): `team-finish` writes `team_report.md`. Its first line says whether one drone, or
+  copies of one type, do the job as well. Each finished drone is checked, as built, on the briefs of the others (tier 2, own mass);
+  minis, carriers and free-flying types are compared only among themselves. The user decides about a merge.
+- New optional settings: `turnaround_min` and `distance_km` of a job, `job_min` and `landing_km` of a mini. Assumed numbers are in
+  `constants.yaml` (`team_*`): 15 min on the ground, flights of at most 90 min, 40 min on station, 10 min for a mini's job.
+- A brief that `team-run` wrote is marked; the user's own file stays as `brief.yours.yaml` and is what the next run reads.
+
 ## 1.1.0 (2026-12-24)
 
 ### Release of 1.1.0 (p7-release, 2026-12-24; design coastline-1-1-0 reviewed and accepted by the user)

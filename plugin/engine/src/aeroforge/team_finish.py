@@ -4,12 +4,14 @@ import time
 from pathlib import Path
 
 from aeroforge.critique import CritiqueError, load_critique
-from aeroforge.team import TeamError
+from aeroforge.team import Team, TeamError
 from aeroforge.team_run_cli import Summary, team_at, type_line
+from aeroforge.team_size import sized
 from aeroforge.team_state import RunLock, State
+from aeroforge.team_swap import Swap, pairs, swap, write_report
 from aeroforge.team_work import DONE
 from aeroforge.timings import append_history, record
-from aeroforge.workers import worker_pool
+from aeroforge.workers import WorkerPool, worker_pool
 
 CRITIQUE = "critique.json"
 
@@ -58,6 +60,26 @@ def _unchanged(folder: Path, entry: dict, fid: str) -> bool:
     return entry.get("finished") == fid and (folder / "report.md").is_file()
 
 
+def team_report(folder: Path, team: Team, ready: list[str], pool: WorkerPool) -> str:
+    """Write team_report.md (counts, swap test) from the finished types; its first line. A drone
+    that cannot be checked is a line of the report, never a stop."""
+    from aeroforge.deliver_cli import adopted_requirements
+
+    speeds = {
+        n: next(p.speed_ms for p in adopted_requirements(folder / n).points if p.id == "P3")
+        for n in ready
+    }
+    team, sizes = sized(team, folder, speeds)
+    tasks = {(a, b): pool.submit(swap, folder / a, folder / b) for a, b in pairs(team, ready)}
+    swaps: dict[tuple[str, str], Swap | str] = {}
+    for pair, task in tasks.items():
+        try:
+            swaps[pair] = task.result()
+        except Exception as exc:  # the report goes on without this pair
+            swaps[pair] = f"{type(exc).__name__}: {exc}"
+    return write_report(folder, team, sizes, swaps).read_text(encoding="utf-8").split("\n")[0]
+
+
 def team_finish_cmd(folder: Path, history: Path, workers: int) -> tuple[Summary, int]:
     """Finish every designed type whose pick has no pages yet. One failing does not stop the
     others. The builds run side by side, the reports in order (they add to the history)."""
@@ -80,6 +102,7 @@ def team_finish_cmd(folder: Path, history: Path, workers: int) -> tuple[Summary,
             picks[name] = fid
         todo = {n: f for n, f in picks.items() if not _unchanged(folder / n, state.type(n), f)}
         failed = len(lines)
+        note = ""
         with worker_pool(workers) as pool:
             tasks = {n: pool.submit(build_pick, folder / n, f) for n, f in todo.items()}
             for name, task in tasks.items():
@@ -92,6 +115,8 @@ def team_finish_cmd(folder: Path, history: Path, workers: int) -> tuple[Summary,
                     lines[name], failed = f"problem: {wrong[:300]}", failed + 1
                 else:
                     state.update(name, finished=todo[name])
+            ready = [n for n in picks if state.type(n).get("finished") == picks[n]]
+            note = team_report(folder, team, ready, pool)
         if len(team.types) == 1 and todo:  # a shared pool makes stage times of a team overlap
             append_history(history.parent, folder / next(iter(todo)))
         for name in picks:
@@ -100,4 +125,6 @@ def team_finish_cmd(folder: Path, history: Path, workers: int) -> tuple[Summary,
     finally:
         lock.release()
     order = {n: lines[n] for n in team.order()}
-    return {"cmd": "team-finish", "team": folder.resolve().name, "types": order}, int(failed > 0)
+    return {"cmd": "team-finish", "team": folder.resolve().name, "note": note, "types": order}, int(
+        failed > 0
+    )
