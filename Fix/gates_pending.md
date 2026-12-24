@@ -35,7 +35,7 @@ or close; the user gates below were not waited for. Review them in any order. Co
 
   | | old rule | new rule | new rule, lighter |
   |---|---|---|---|
-  | finalists that pass every check, same L/D bar | 6 of 10 | 7 of 10 | 7 of 10 (the required checks) |
+  | finalists that pass every check, same L/D bar | 6 of 10 | 7 of 10 | 7 of 10 |
   | the same, each against its own L/D bar (11.8, 13.5, 13.5) | 6 of 10 | 4 of 10 | 4 of 10 |
   | median weight of the repaired ones | 1.27 kg | 2.33 kg | 1.77 kg |
   | time in refine | 1,732 s | 643 s | 718 s |
