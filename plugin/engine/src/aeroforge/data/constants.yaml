@@ -454,3 +454,7 @@ time_render_full_s: {value: 30.0, unit: s, source: "assumed (P7): four views of 
 time_report_s: {value: 30.0, unit: s, source: "assumed (P7): report.md and viewer.html"}
 run_target_min: {value: 45.0, unit: min, source: "plan2 P7: a default /forge new should take about this long on the measured machine"}
 critic_finalists: {value: 3, unit: count, source: "SKILL top 3: finalists built, tunnelled and shown to the visual critic (P7: only REPAIRED ones when any exist)"}
+# --- plan 4, T1 part B: wind_tunnel.html ---
+tunnel_page_angles: {value: 7, unit: count, source: "assumed (user's prototype): angles on the wind tunnel page, every 2 deg with cruise in the middle, cut at the engine's sweep"}
+tunnel_page_panel_m: {value: 0.016, unit: m, source: "plan4 T1 (assumed): size of a skin panel of the page's air solution"}
+tunnel_page_max_panels: {value: 9500, unit: count, source: "assumed (T1): most panels; a larger aircraft gets larger ones (the equations need 8 n^2 bytes twice, 1.4 GB here)"}
