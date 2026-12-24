@@ -6,20 +6,20 @@ or close; the user gates below were not waited for. Review them in any order. Co
 
 ## Plan 4 (started 2026-12-24)
 
-### T1 gate A: the full run in the cloud. WAITING
+### T1 gate A: the full run in the cloud. PASSED by the user, 2026-12-25
 
 - Look at: `test_runs/<newest name>/summary.txt`, first two lines. Pass if: GREEN and at most 60 minutes.
 - Result: `test_runs/b43a40140369` (it holds part A, part B and T2) is GREEN: 1,159 passed, 0 failed, 23 minutes.
 - Part B's commits were made while the runs went on; the laptop ran only the tests of the step being built.
 
-### T1 gate B: the wind tunnel page. WAITING
+### T1 gate B: the wind tunnel page. PASSED by the user, 2026-12-25
 
 - Look at: `designs/coastline-1-1-0/wind_tunnel.html` (smooth) and `designs/coastline-survey-bwb/wind_tunnel.html`
   (flat panels, LOOKS-ONLY, so it carries the red banner). Press every button and move the slider.
 - Pass if: both look as good as `f05_wind_tunnel.html`.
 - Known: three.js loads from cdn.jsdelivr.net, so the page needs a network connection, like `viewer.html`.
 
-### T2 gate: the team plan. WAITING
+### T2 gate: the team plan. PASSED by the user, 2026-12-25 (T1 and T2 are merged to main)
 
 - Run, from `plugin/engine`: `PY -m aeroforge team-plan tests/fixtures/teams/one_drone`, then `ten_copies`, `two_minis`
   (four propellers) and `one_mini` (three propellers). Read the `table` lines.
@@ -28,27 +28,22 @@ or close; the user gates below were not waited for. Review them in any order. Co
 
 ### T3 gate: two types in 120 minutes. WAITING
 
-- Copy `plugin/engine/tests/fixtures/teams/two_types` to `designs/two_types`, then from `plugin/engine`:
-  `PY -m aeroforge team-run ../../designs/two_types --minutes 120`. If it says `still_running`, run it again.
+- Answered by T5's run of `two_minis` (it has two types), so there is no separate run.
 - Pass if: it ends in time, and each type has a passing design or says plainly that none passed.
-- **Please decide: the new weight rule gives heavier drones.** Coastline brief, one run each way, same seed and budget:
+- **Decided by the user, 2026-12-25: keep the new weight rule, and let refine look for the lightest version that still passes.**
+  Coastline brief, same seed, the same 10 finalists:
 
-  | | old rule | new rule |
-  |---|---|---|
-  | finalists that pass every check, same L/D bar | 6 of 10 | 7 of 10 |
-  | the same, each against its own L/D bar (11.8 and 13.5) | 6 of 10 | 4 of 10 |
-  | time in refine | 1,732 s | 648 s |
-  | median weight of the repaired ones | 1.27 kg | 2.33 kg |
+  | | old rule | new rule | new rule, lighter |
+  |---|---|---|---|
+  | finalists that pass every check, same L/D bar | 6 of 10 | 7 of 10 | 7 of 10 (the required checks) |
+  | the same, each against its own L/D bar (11.8, 13.5, 13.5) | 6 of 10 | 4 of 10 | 4 of 10 |
+  | median weight of the repaired ones | 1.27 kg | 2.33 kg | 1.77 kg |
+  | time in refine | 1,732 s | 643 s | 718 s |
 
-  Before refine, none passes every check either way. The new rule plans a heavier drone, so the search has room for
-  big wings (up to 0.79 m2 at 2 m span), and refine has no reason to shrink one that passes.
-  I kept the new rule, as the plan says to when at least as many pass. `mass_max_kg` in a brief still caps the weight.
-  Say so if you want refine to look for the lightest passing version as well; that costs refine time.
-- The first run of the new rule had a fault that made it worse (2.70 kg): a wing that was large enough grew with the
-  weight anyway. Fixed. The time is from a laptop that also did other work, so read it as "about half or less".
+- What stops it from getting lighter still is mostly the L/D bar: a smaller wing misses it, and a check that passed is never given up.
 - No frozen or reference value moves: files without a finished weight are judged as before.
 
-### T4 gate: the counts. WAITING
+### T4 gate: the counts. PASSED by the user, 2026-12-25, with the assumed numbers (merged after T3)
 
 From `plugin/engine`: `PY -m aeroforge team-plan tests/fixtures/teams/count_route` (then `count_area`, `count_always`).
 All three: 18 m/s cruise, 5 m/s of wind (16.6 m/s over the ground on average), 15 min on the ground between flights.
@@ -95,19 +90,10 @@ All three: 18 m/s cruise, 5 m/s of wind (16.6 m/s over the ground on average), 1
   reason why not.
 - After that I run the `release` tier in the cloud, merge, tag `v2.0.0`, push, and delete the test install.
 
-### Question: one frozen test depends on the cloud machine's processor (nothing waits for this)
+### Answered on 2026-12-25
 
-`test_derive_on_the_sample_brief_reproduces_the_frozen_requirements` failed once in the cloud: L/D 12.2983263 instead of 12.2983333.
-It passes on the laptop and in the other cloud runs. Cause: a stopping rule in `derive` can end one step earlier or later when
-the last digit of an airfoil result differs. I made it happen on the laptop with rounding noise, also with the code from before T3.
-Recommended, and done: keep the test as strict as it is, name the processor in every red result, and run it again when it
-fails. The real cure is a stopping rule that is not so sharp, but that moves frozen values, so it needs your OK.
-
-### Question: may the old experimental flow be deleted? (nothing waits for this)
-
-`viewer.html` no longer uses it. Recommended: yes, delete. Until you answer, everything stays on disk, unused:
-`lbm*.py`, `viewer_lbm.py` and `viewer_tunnel.py` (the old tab) in `src/aeroforge/`, `test_p6_lbm*.py` and
-`lbm_harness.py` in `tests/`, and the `viewer_lbm_*` lines of `constants.yaml`. Git keeps the history either way.
+- The frozen derive test compares to 1e-5 in the cloud and to 1e-9 on the laptop. In both red runs only the L/D was off, by 5.7e-7.
+- The old experimental flow and its tests are deleted, with the `viewer_tunnel_*` constants that only it used.
 
 ## P6: Wind tunnel tab (plan2 P6 gate): PASSED by the user, 2026-12-22
 
