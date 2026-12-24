@@ -464,6 +464,7 @@ team_wind_ms: {value: 5.0, unit: m/s, source: "assumed (plan4 T2): wind of a tea
 team_area_overlap: {value: 0.2, unit: "-", source: "assumed (plan4 T2): share of a strip that the next pass covers again"}
 # --- plan 4, T3: designed for the finished weight ---
 own_weight_passes: {value: 8, unit: count, source: "assumed (T3): most decodes that fit motor, propeller and wing to a finalist's own weight"}
+own_weight_start_passes: {value: 3, unit: count, source: "assumed (T3): rounds of spar sizing and balance at a finalist's start point"}
 own_weight_tol: {value: 0.01, unit: "-", source: "assumed (T3): the fit ends when the weight moves less than this share"}
 own_weight_growth: {value: 1.3, unit: "-", source: "assumed (T3): grams a drone gains per gram of extra battery (motor, wing and spars follow); only a first guess"}
 own_weight_battery_reserve: {value: 0.03, unit: "-", source: "assumed (T3): battery over the bare need in refine's first tries"}

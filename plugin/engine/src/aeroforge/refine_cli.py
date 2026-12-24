@@ -108,7 +108,7 @@ def _point(
 ) -> tuple[np.ndarray, Requirements]:
     """Genome and requirements of a point, sized for the weight its design has."""
     g, r = build_point(genome, req, axes, x)
-    return g, fitted(g, r, brief.payload_mass_kg, bounds_of(brief))
+    return g, fitted(g, r, brief.payload_mass_kg, bounds_of(brief), (genome, req))
 
 
 def _evaluator(

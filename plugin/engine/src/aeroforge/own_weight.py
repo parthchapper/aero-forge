@@ -9,10 +9,10 @@ from aeroforge.bounds import Bounds
 from aeroforge.brief import launch_speed_ms
 from aeroforge.constants import number
 from aeroforge.finish import LayoutError
-from aeroforge.genome import DecodeError
+from aeroforge.genome import DecodeError, decode
 from aeroforge.mass import BASIS_OWN, total_mass_kg
 from aeroforge.missing_mass import flown_items
-from aeroforge.models import Brief, Requirements
+from aeroforge.models import Adjust, Brief, Requirements
 from aeroforge.prepare import prepare
 from aeroforge.refine_search import Assessment, Point
 from aeroforge.refine_space import BATTERY, Axis
@@ -28,25 +28,59 @@ def at_weight(req: Requirements, kg: float) -> Requirements:
     return req.model_copy(update={"finished_kg": kg, "lifting_area_min_m2": area})
 
 
-def fitted(
+def _settled(kg: float, req: Requirements) -> bool:
+    return abs(kg / (req.finished_kg or req.mtow_kg) - 1.0) <= number("own_weight_tol")
+
+
+def _start_adjust(
     genome: np.ndarray, req: Requirements, payload_mass_kg: float, bounds: Bounds | None
+) -> Adjust:
+    """The balance, fins and spar tubes of the genome's design at its own weight (tier 1)."""
+    out, adjust = req, Adjust(bounds=bounds)
+    for _ in range(int(number("own_weight_start_passes"))):
+        tubes, _ = sized_spars(genome, out, payload_mass_kg, bounds, 1, BASIS_OWN)
+        p = prepare(genome, out, payload_mass_kg, bounds, tubes)
+        adjust = p.adjust
+        kg = total_mass_kg(flown_items(p.design, out, payload_mass_kg))
+        if _settled(kg, out):
+            break
+        out = at_weight(req, kg)
+    return adjust
+
+
+# the last finalist's adjustments: refine asks for them at every point it tries (one per worker)
+_LAST: dict[tuple, Adjust] = {}
+
+
+def fitted(
+    genome: np.ndarray,
+    req: Requirements,
+    payload_mass_kg: float,
+    bounds: Bounds | None,
+    start: tuple[np.ndarray, Requirements] | None = None,
 ) -> Requirements:
     """req at the weight the genome's design has when it is sized for that weight (a fixed point:
-    a heavier drone needs more motor and wing, which weigh something too)."""
+    a heavier drone needs more motor and wing, which weigh something too). `start` = the finalist
+    this genome was moved from: its fins and spar tubes are weighed, so a point costs a few
+    decodes and the check that follows sizes the real tubes."""
     if req.finished_kg is None:
         return req
+    g0, r0 = start or (genome, req)
+    key = (g0.tobytes(), r0, payload_mass_kg, repr(bounds))
     out = req
-    for _ in range(int(number("own_weight_passes"))):
-        try:
-            tubes, _ = sized_spars(genome, out, payload_mass_kg, bounds, 1, BASIS_OWN)
-            d = prepare(genome, out, payload_mass_kg, bounds, tubes).design
-        except FIT_ERRORS:
-            return out  # the check that follows says why
-        kg = total_mass_kg(flown_items(d, out, payload_mass_kg))
-        settled = abs(kg / (out.finished_kg or kg) - 1.0) <= number("own_weight_tol")
-        out = at_weight(req, kg)
-        if settled:
-            break
+    try:
+        if key not in _LAST:
+            found = _start_adjust(g0, r0, payload_mass_kg, bounds)
+            _LAST.clear()
+            _LAST[key] = found
+        for _ in range(int(number("own_weight_passes"))):
+            kg = total_mass_kg(flown_items(decode(genome, out, _LAST[key]), out, payload_mass_kg))
+            done = _settled(kg, out)
+            out = at_weight(req, kg)
+            if done:
+                break
+    except FIT_ERRORS:
+        pass  # the check that follows says why
     return out
 
 
