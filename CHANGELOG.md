@@ -95,6 +95,21 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
   4.1 deg, comes out at 11 m/s, not at 14.4 (2.4 there), so the test uses 11. Carriers dock at cruise speed, where it is easier.
 - All sizes, weights, forces and limits of docking are assumed, in `constants.yaml`.
 
+### T6: parts that swap, and parts you can buy (t6-wip, 2026-12-24)
+
+- **Modules** (`split.py`, `joints.py`, `modules.py`): cuts stay clear of flaps, servos, pods and hatches; where there is no room the wing
+  stays one piece and the report says why. 25 g per joint and 10 g per module count from `derive` on.
+- Different from the plan: the battery sits in front of the camera in every layout, so a nose cannot come off. **The camera and the
+  battery lift out through their hatches instead.**
+- A joint's size is the outer diameter of its carbon joiner tube, held to the spar's stress rule with the minis on; at most three per team.
+- **Bought parts** (`parts.yaml`, `parts_fit.py`): after refine the pick gets real sizes and is checked again; a part that costs a check is not
+  taken, and one without a real size stays as calculated, marked "not a stock part".
+- `parts.yaml` has only 4 servos, 3 contacts and 3 winch motors (the plan asks for 5 to 10 each).
+- Shared across the team: batteries, cameras, motors, speed controllers, servos and joints. **Tails are not shared**, their sizes differ.
+- `team-finish` writes `modules.yaml`, `team_parts.csv` and both tables in `team_report.md`; spares are counted per module.
+- Also fixed: a mini's own spar is now sized for hanging on the carrier by its tip (T5 had missed it).
+- Both are off for a single drone unless its brief says `modules: "on"` or `real_parts: "on"`. All sizes are assumed (`module_rules.yaml`).
+
 ## 1.1.0 (2026-12-24)
 
 ### Release of 1.1.0 (p7-release, 2026-12-24; design coastline-1-1-0 reviewed and accepted by the user)
