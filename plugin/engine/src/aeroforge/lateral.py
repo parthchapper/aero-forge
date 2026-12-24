@@ -1,0 +1,204 @@
+"""Roll and yaw balance (plan 4 T5), which the engine's trim does not have: how much aileron and
+which motor split keep a lopsided aircraft level and straight, with the vortex-lattice method.
+
+Wings are asb wings. A group is the wings of one drone; its angle turns them all, so two drones that
+fly side by side can each be held at the angle where they carry their own weight."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from itertools import pairwise
+
+import numpy as np
+from scipy.optimize import linprog
+
+from aeroforge.constants import number
+from aeroforge.lazy import LazyModule
+
+asb = LazyModule("aerosandbox")  # imported on first use (about 3 s)
+
+Group = list  # of asb.Wing
+
+
+@dataclass(frozen=True)
+class Load:
+    """Force [N] of one group and its moment about the origin [N m]."""
+
+    force_n: np.ndarray
+    moment_nm: np.ndarray
+
+    @property
+    def lift_n(self) -> float:
+        """Upward force."""
+        return float(self.force_n[2])
+
+    def roll_nm(self, at_m: np.ndarray) -> float:
+        """Rolling moment about a point: positive lowers the left wing."""
+        return float((self.moment_nm - np.cross(at_m, self.force_n))[0])
+
+
+def added(loads: list[Load]) -> Load:
+    """Several groups as one."""
+    return Load(sum(x.force_n for x in loads), sum(x.moment_nm for x in loads))  # type: ignore[arg-type]
+
+
+def _moved(w: asb.Wing, xsecs: list, symmetric: bool) -> asb.Wing:
+    return asb.Wing(name=w.name, xsecs=xsecs, symmetric=symmetric)
+
+
+def _section(x: asb.WingXSec, le: np.ndarray, twist_deg: float, chord: float) -> asb.WingXSec:
+    return asb.WingXSec(xyz_le=le, chord=chord, twist=twist_deg, airfoil=x.airfoil)
+
+
+def halves(w: asb.Wing) -> tuple[asb.Wing, asb.Wing]:
+    """(right, left) of a mirrored wing as two wings, both listed from left to right."""
+    flip = np.array([1.0, -1.0, 1.0])
+    left = [_section(x, np.asarray(x.xyz_le) * flip, x.twist, x.chord) for x in reversed(w.xsecs)]
+    return _moved(w, list(w.xsecs), False), _moved(w, left, False)
+
+
+def turned(group: Group, deg: float, offset_m: tuple[float, float, float] = (0, 0, 0)) -> Group:
+    """The group with every section turned nose-up by deg, moved by offset_m. A mirrored wing that
+    moves sideways becomes its two halves: the solver mirrors about the centre line."""
+    move = np.asarray(offset_m, float)
+    wings = [h for w in group for h in (halves(w) if w.symmetric and move[1] else (w,))]
+    return [
+        _moved(
+            w,
+            [_section(x, np.asarray(x.xyz_le) + move, x.twist + deg, x.chord) for x in w.xsecs],
+            w.symmetric,
+        )
+        for w in wings
+    ]
+
+
+def split(w: asb.Wing, frac: float) -> tuple[asb.Wing, asb.Wing]:
+    """(inner, outer) piece of a right half, cut at a share of its span."""
+    le = np.array([x.xyz_le for x in w.xsecs], float)
+    run = np.concatenate([[0.0], np.cumsum([np.hypot(*(b - a)[1:]) for a, b in pairwise(le)])])
+    run = run / run[-1]
+    at = np.array([np.interp(frac, run, le[:, k]) for k in range(3)])
+    chord = float(np.interp(frac, run, [x.chord for x in w.xsecs]))
+    twist = float(np.interp(frac, run, [x.twist for x in w.xsecs]))
+    cut = _section(w.xsecs[0], at, twist, chord)
+    inner = [x for x, r in zip(w.xsecs, run, strict=True) if r < frac - 1e-9]
+    outer = [x for x, r in zip(w.xsecs, run, strict=True) if r > frac + 1e-9]
+    return _moved(w, [*inner, cut], False), _moved(w, [cut, *outer], False)
+
+
+def panelled(main_wing: asb.Wing) -> Group:
+    """A mirrored wing as its inner part and its aileron part. The leftover roll and the aileron
+    that cancels it are then worked out on the same panels."""
+    right, _ = halves(main_wing)
+    inner, outer = split(right, 1.0 - number("aileron_span_frac"))
+    return [_moved(w, list(w.xsecs), True) for w in (inner, outer)]
+
+
+def _span_panels(sections: int) -> int:
+    """Spanwise panels per section: fine for a plain wing, fewer when a whole aircraft has many
+    sections already."""
+    fewest, most = int(number("lateral_span_panels_min")), int(number("lateral_span_panels"))
+    return int(np.clip(np.ceil(number("lateral_panel_strips") / sections), fewest, most))
+
+
+def loads(groups: list[Group], speed_ms: float, rho_kg_m3: float) -> list[Load]:
+    """Load of every group, all solved together in air of rho flowing along x."""
+    wings = [w for g in groups for w in g]
+    sections = sum((len(w.xsecs) - 1) * (2 if w.symmetric else 1) for w in wings)
+    spans, chords = _span_panels(sections), int(number("lateral_chord_panels"))
+    v = asb.VortexLatticeMethod(
+        asb.Airplane(wings=wings, xyz_ref=[0, 0, 0], s_ref=1.0, c_ref=1.0, b_ref=1.0),
+        asb.OperatingPoint(velocity=speed_ms, alpha=0.0),
+        xyz_ref=[0, 0, 0],
+        spanwise_resolution=spans,
+        chordwise_resolution=chords,
+    )
+    v.run()
+    scale = rho_kg_m3 / float(v.op_point.atmosphere.density())
+    force = np.asarray(v.forces_geometry) * scale
+    arm = np.asarray(v.vortex_centers)
+    out, k = [], 0
+    for g in groups:
+        n = sum((len(w.xsecs) - 1) * spans * chords * (2 if w.symmetric else 1) for w in g)
+        f, a = force[k : k + n], arm[k : k + n]
+        out.append(Load(f.sum(axis=0), np.cross(a, f).sum(axis=0)))
+        k += n
+    return out
+
+
+def hold_angles(
+    groups: list[Group], lifts_n: list[float], speed_ms: float, rho_kg_m3: float
+) -> np.ndarray:
+    """The angle of each group [deg] at which every one of them lifts what it should, side by
+    side."""
+    angles, want = np.zeros(len(groups)), np.asarray(lifts_n, float)
+
+    def lift(at: np.ndarray) -> np.ndarray:
+        turned_groups = [turned(g, a) for g, a in zip(groups, at, strict=True)]
+        return np.array([x.lift_n for x in loads(turned_groups, speed_ms, rho_kg_m3)])
+
+    now = lift(angles)
+    slope = np.column_stack([lift(angles + step) - now for step in np.eye(len(groups))])
+    for _ in range(int(number("lateral_angle_passes"))):
+        angles = angles + np.linalg.solve(slope, want - now)
+        now = lift(angles)
+    return angles
+
+
+def roll_per_deg(main_wing: asb.Wing, speed_ms: float, rho_kg_m3: float) -> float:
+    """Rolling moment per degree of aileron [N m] of a mirrored wing flying alone. The outer part
+    turns by the effective share of the aileron's angle, one side up and the other down."""
+    share = number("aileron_effect")
+    whole, outer = panelled(main_wing)
+    right, left = halves(outer)
+
+    def pieces(deg: float) -> Group:
+        return [whole, *turned([right], -deg * share), *turned([left], deg * share)]
+
+    here = np.zeros(3)
+    plus = added(loads([pieces(1.0)], speed_ms, rho_kg_m3)).roll_nm(here)
+    return abs(plus - added(loads([pieces(0.0)], speed_ms, rho_kg_m3)).roll_nm(here))
+
+
+@dataclass(frozen=True)
+class Motor:
+    """One propeller: where it pulls [m from the centre line] and its most thrust [N]."""
+
+    name: str
+    y_m: float
+    most_n: float
+
+
+@dataclass(frozen=True)
+class SplitResult:
+    """Thrust of each motor [N] and the largest share of its limit that any of them needs. A share
+    over 1 means the aircraft cannot be kept straight at this speed."""
+
+    thrust_n: dict[str, float]
+    share: float
+
+
+def motor_split(motors: list[Motor], drag_n: float, yaw_nm: float) -> SplitResult:
+    """The thrusts that carry the drag and cancel the yaw (sum of drag x its y), with the busiest
+    motor as little loaded as possible. No motor brakes."""
+    n = len(motors)
+    pull = np.array([m.most_n for m in motors])
+    rows = np.vstack([np.append(pull, 0.0), np.append(pull * [m.y_m for m in motors], 0.0)])
+    if max(abs(m.y_m) for m in motors) < 1e-9 and abs(yaw_nm) < 1e-9:
+        rows, right = rows[:1], np.array([drag_n])
+    else:
+        right = np.array([drag_n, yaw_nm])
+    under = np.hstack([np.eye(n), -np.ones((n, 1))])
+    found = linprog(
+        np.append(np.zeros(n), 1.0), under, np.zeros(n), rows, right, [(0, None)] * (n + 1)
+    )
+    if not found.success:
+        return SplitResult({m.name: float("nan") for m in motors}, float("inf"))
+    thrust = {m.name: float(x * p) for m, x, p in zip(motors, found.x[:n], pull, strict=True)}
+    return SplitResult(thrust, float(found.x[-1]))
+
+
+def most_extra_push(own_arm_m: float, mini_arm_m: float) -> float:
+    """The largest share of the carrier's drag that one mini can push on top of its own drag before
+    the carrier's motors, own_arm_m out, can no longer keep the aircraft straight."""
+    return own_arm_m / (own_arm_m + mini_arm_m)

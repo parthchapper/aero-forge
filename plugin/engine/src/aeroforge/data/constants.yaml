@@ -483,3 +483,12 @@ team_docking_min: {value: 5.0, unit: min, source: "assumed (plan4 T4): time for 
 team_wing_recharge_min: {value: 45.0, unit: min, source: "assumed (plan4 T4): recharging a mini on the carrier's wing"}
 team_spares_per: {value: 5, unit: count, source: "assumed (plan4 T4): one spare drone for each so many"}
 team_swap_margin: {value: 0.05, unit: "-", source: "assumed (plan4 T4): one drone does another's job about as well within this smallest margin"}
+
+# --- plan 4, T5: roll and yaw balance (lateral.py) ---
+lateral_span_panels: {value: 10, unit: count, source: "plan4 T5: spanwise panels per section; the planner's roll cases need more than the 4 of the trim"}
+lateral_span_panels_min: {value: 4, unit: count, source: "plan4 T5: the same as the trim, for an aircraft of many sections"}
+lateral_panel_strips: {value: 120, unit: count, source: "plan4 T5: spanwise strips aimed at over all wings"}
+lateral_chord_panels: {value: 6, unit: count, source: "plan4 T5: chordwise panels, as in the trim"}
+lateral_angle_passes: {value: 2, unit: count, source: "plan4 T5: Newton steps for the holding angles (nearly linear)"}
+aileron_span_frac: {value: 0.4, unit: "-", source: "assumed (plan4 T5): the ailerons take this outer share of the half span"}
+aileron_effect: {value: 0.6, unit: "-", source: "assumed (plan4 T5): a quarter-chord aileron turns its strip by this share of its own angle"}

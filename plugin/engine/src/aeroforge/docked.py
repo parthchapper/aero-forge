@@ -1,0 +1,171 @@
+"""The docked aircraft (plan 4 T5): a carrier's Design with the parts of its minis added, the inner
+wingtip of each mini against a wingtip of the carrier. Two minis are mirrored parts; one mini is
+unmirrored parts on one side. Nothing here changes either drone's own design."""
+
+from __future__ import annotations
+
+import numpy as np
+
+from aeroforge.mass import MassItem
+from aeroforge.models import Body, Design, Polyhedron, Propulsor, Section, Surface, Vec3
+from aeroforge.style import wing_surfaces
+
+MINI = "mini_"  # every part of a docked mini starts with it
+INNER = "_in"  # the half of a mirrored mini part that is nearer to the carrier
+BOTH, LEFT, RIGHT = "both", "left", "right"
+
+Part = Surface | Body | Propulsor
+
+
+def main_wing(d: Design) -> Surface:
+    """The wing whose tip is the farthest out: the one a mini can dock on."""
+    return max(wing_surfaces(d), key=lambda s: tip(s).le_m[1])
+
+
+def tip(s: Surface) -> Section:
+    """The last section that carries the spar."""
+    return s.sections[s.n_structural - 1]
+
+
+def tip_spar_m(s: Surface) -> np.ndarray:
+    """Where the spar ends at the (right) wingtip: the pin and the funnel are in line with it."""
+    t = tip(s)
+    return np.asarray(t.le_m) + np.array([s.spar.chord_frac * t.chord_m, 0.0, 0.0])
+
+
+def tip_angle_deg(s: Surface) -> float:
+    """How far the last wing panel is from level [deg]."""
+    a, b = (np.asarray(c.le_m) for c in s.sections[s.n_structural - 2 : s.n_structural])
+    return float(np.degrees(np.arctan2(b[2] - a[2], b[1] - a[1])))
+
+
+def _vec(v: np.ndarray) -> Vec3:
+    return (float(v[0]), float(v[1]), float(v[2]))
+
+
+FLIP = np.array([1.0, -1.0, 1.0])
+
+
+def _flipped_solid(p: Polyhedron | None) -> Polyhedron | None:
+    """Flat faces mirrored left to right; the loops turn round so they still face outward."""
+    if p is None:
+        return None
+    return Polyhedron(
+        vertices_m=tuple(_vec(np.asarray(v) * FLIP) for v in p.vertices_m),
+        faces=tuple(tuple(reversed(f)) for f in p.faces),
+    )
+
+
+def flipped(part: Part) -> Part:
+    """The part mirrored left to right, as an unmirrored part."""
+    if isinstance(part, Surface):
+        secs = tuple(
+            c.model_copy(update={"le_m": _vec(np.asarray(c.le_m) * FLIP), "cant_deg": -c.cant_deg})
+            for c in part.sections
+        )
+        new = {"sections": secs, "cant_deg": -part.cant_deg}
+    elif isinstance(part, Body):
+        new = {
+            "nose_m": _vec(np.asarray(part.nose_m) * FLIP),
+            "facets": _flipped_solid(part.facets),
+        }
+    else:
+        new = {k: _vec(np.asarray(getattr(part, k)) * FLIP) for k in ("hub_m", "attach_m")}
+    return part.model_copy(update={**new, "mirrored": False})
+
+
+def _moved(part: Part, by_m: np.ndarray, angle_deg: float) -> Part:
+    """The part moved, a surface also held at the mini's angle. Bodies keep level: the angle is a
+    few degrees, and only wings feel it."""
+    if isinstance(part, Surface):
+        secs = tuple(
+            c.model_copy(update={"le_m": _vec(np.asarray(c.le_m) + by_m)}) for c in part.sections
+        )
+        return part.model_copy(
+            update={"sections": secs, "incidence_deg": part.incidence_deg + angle_deg}
+        )
+    keys = ("nose_m",) if isinstance(part, Body) else ("hub_m", "attach_m")
+    return part.model_copy(update={k: _vec(np.asarray(getattr(part, k)) + by_m) for k in keys})
+
+
+def _halves(part: Part, pairs: frozenset[str]) -> list[Part]:
+    """The part of a mini as unmirrored parts with their docked names: the outer and the inner half
+    when it is mirrored. pairs: the mini's mirrored bodies (their halves have two names)."""
+
+    def named(p: Part, suffix: str) -> Part:
+        new: dict[str, object] = {"name": f"{MINI}{p.name}{suffix}"}
+        if not isinstance(p, Body):
+            new["host"] = f"{MINI}{p.host}{suffix if p.host in pairs else ''}"
+        if isinstance(p, Surface):  # a docked mini holds its flaps still
+            new |= {"control": None, "joined_to": None}
+        return p.model_copy(update=new)
+
+    if not part.mirrored:
+        return [named(part, "")]
+    return [
+        named(part.model_copy(update={"mirrored": False}), ""),
+        named(flipped(part), INNER),
+    ]
+
+
+def dock_offset_m(carrier: Design, mini: Design, gap_m: float = 0.0) -> np.ndarray:
+    """How far a mini moves from its own centre line to sit on the right wingtip: spar end against
+    spar end, gap_m apart."""
+    joint, own = tip_spar_m(main_wing(carrier)), tip_spar_m(main_wing(mini)) * FLIP
+    return joint - own + np.array([0.0, gap_m, 0.0])
+
+
+def mini_parts(
+    mini: Design, side: str, by_m: np.ndarray, angle_deg: float
+) -> dict[str, tuple[Part, ...]]:
+    """Every part of the docked mini(s) by kind, ready to join a Design. The boxes inside a mini
+    are left out: its own checks have judged them."""
+    pairs = frozenset(b.name for b in mini.bodies if b.mirrored)
+
+    def place(parts: tuple[Part, ...]) -> tuple[Part, ...]:
+        out = [_moved(h, by_m, angle_deg) for p in parts for h in _halves(p, pairs)]
+        if side == LEFT:
+            out = [flipped(p) for p in out]
+        if side == BOTH:
+            out = [p.model_copy(update={"mirrored": True}) for p in out]
+        return tuple(out)
+
+    kinds = ("surfaces", "bodies", "propulsors")
+    return {kind: place(getattr(mini, kind)) for kind in kinds}
+
+
+def docked_design(
+    carrier: Design, mini: Design, side: str, angle_deg: float = 0.0, gap_m: float = 0.0
+) -> Design:
+    """The whole aircraft with its mini(s) on. side: both, left or right."""
+    parts = mini_parts(mini, side, dock_offset_m(carrier, mini, gap_m), angle_deg)
+    count = 2 if side == BOTH else 1
+    note = f"docked: {count} mini(s), {side}, held at {angle_deg:+.1f} deg"
+    return carrier.model_copy(
+        update={
+            **{k: (*getattr(carrier, k), *v) for k, v in parts.items()},
+            "lifting_area_m2": carrier.lifting_area_m2 + count * mini.lifting_area_m2,
+            "notes": (*carrier.notes, note),
+        }
+    )
+
+
+def mini_masses(items: tuple[MassItem, ...], side: str, by_m: np.ndarray) -> tuple[MassItem, ...]:
+    """The mass items of the docked mini(s), moved with them. A pair is one item on the centre
+    line, as everywhere in the engine."""
+    out = []
+    for it in items:
+        xyz = np.asarray(it.xyz_m) + by_m
+        if side == BOTH:
+            xyz[1] = 0.0
+        elif side == LEFT:
+            xyz[1] = -xyz[1]
+        kg = it.mass_kg * (2 if side == BOTH else 1)
+        out.append(MassItem(name=f"{MINI}{it.name}", mass_kg=kg, xyz_m=_vec(xyz)))
+    return tuple(out)
+
+
+def joint_xyz_m(d: Design) -> Vec3:
+    """The centre of the two wingtip joints of a drone (on its centre line)."""
+    at = tip_spar_m(main_wing(d))
+    return (float(at[0]), 0.0, float(at[2]))
