@@ -203,6 +203,7 @@ def run_ids(
 ) -> dict:
     """Run the tests one after another in a pytest process; returns {id: result}. After a test
     that never ends, or that kills the process, the rest goes on in a new process."""
+    out = out.resolve()  # pytest runs in the engine folder, not in this one
     out.mkdir(parents=True, exist_ok=True)
     results: dict = {}
     deadline = time.time() + part_limit_min * 60.0
