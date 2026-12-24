@@ -41,6 +41,9 @@ def type_brief(team: Team, folder: Path, name: str) -> tuple[Brief, list[str]]:
     if team.carried(name) or team.carriers_of(name):
         notes += _level_tips(controls)
         raw["dock_kg"] = round(float(joints_kg(team, name) or 0.0), 4)
+    if len(team.types) > 1:  # plan 4 T6: a team swaps and buys its parts together
+        for key in ("modules", "real_parts"):
+            raw[key] = raw.get(key) or "on"
     if controls:
         raw["controls"] = controls
     notes += _fill_mission(team, name, raw)

@@ -10,6 +10,7 @@ from aeroforge.models import Body, Design, Frozen, Requirements, Surface, Vec3
 from aeroforge.shapes import body_rings, body_stations
 
 BATTERY, PAYLOAD = "battery", "payload"
+MODULES = "module_joints"  # plan 4 T6: the joints and boards of a drone that comes apart
 # P1: judge a design at the derived MTOW (baseline) or at its own component mass sum (own)
 BASIS_BASELINE, BASIS_OWN = "baseline", "own"
 MASS_BASES = (BASIS_BASELINE, BASIS_OWN)
@@ -66,7 +67,12 @@ def spar_length_m(s: Surface) -> float:
     return float(np.linalg.norm(np.diff(spar_points(s), axis=0), axis=1).sum())
 
 
-def _surface_items(s: Surface) -> list[MassItem]:
+def servo_mass_kg(req: Requirements) -> float:
+    """Mass of one servo [kg]: the bought one's, or the calculated one's."""
+    return (req.stock and req.stock.servo_kg) or number("servo_mass_kg")
+
+
+def _surface_items(s: Surface, servo_kg: float) -> list[MassItem]:
     """Skin/core, spar and servos of a surface."""
     n = _instances(s.mirrored)
     area, centroid = _surface_area_centroid(s)
@@ -80,9 +86,7 @@ def _surface_items(s: Surface) -> list[MassItem]:
     spar_mid = _on_centreline((spar_pts[0] + spar_pts[-1]) / 2, s.mirrored)
     items.append(MassItem(name=f"{s.name}_spar", mass_kg=n * tube, xyz_m=_vec(spar_mid)))
     if s.control is not None:
-        items.append(
-            MassItem(name=f"{s.name}_servo", mass_kg=n * number("servo_mass_kg"), xyz_m=where)
-        )
+        items.append(MassItem(name=f"{s.name}_servo", mass_kg=n * servo_kg, xyz_m=where))
     return items
 
 
@@ -123,20 +127,29 @@ def sheet_material() -> str:
     return str(constant("constants", "sheet_material"))
 
 
+def battery_kg(req: Requirements) -> float:
+    """Mass of the battery [kg]: the bought packs', or the calculated one's."""
+    bought = req.stock and req.stock.battery_kg
+    return bought or req.battery_wh / number("battery_specific_energy_wh_per_kg")
+
+
 def installed_power_w(req: Requirements, mass_kg: float | None = None) -> float:
     """Total motor shaft power [W]: per kg of the weight the motor is sized for (the finished one,
     in 1.1 files the baseline's or the mass target's), or of mass_kg (own-mass basis)."""
+    if mass_kg is None and req.stock is not None and req.stock.motors_w is not None:
+        return req.stock.motors_w
     sized_for = req.finished_kg or req.motor_mtow_kg or req.mtow_kg
     return number("installed_power_w_per_kg") * (sized_for if mass_kg is None else mass_kg)
 
 
 def drive_masses_kg(d: Design, req: Requirements) -> tuple[float, float]:
     """(motor, ESC) mass [kg] of one motor instance, sized by the installed power at the baseline
-    MTOW shared over every motor instance."""
+    MTOW shared over every motor instance; a bought one weighs what its maker says."""
     per_motor = installed_power_w(req) / sum(_instances(p.mirrored) for p in d.propulsors)
+    has = req.stock
     return (
-        per_motor / number("motor_specific_power_w_per_kg"),
-        per_motor / number("esc_specific_power_w_per_kg"),
+        (has and has.motor_kg) or per_motor / number("motor_specific_power_w_per_kg"),
+        (has and has.esc_kg) or per_motor / number("esc_specific_power_w_per_kg"),
     )
 
 
@@ -156,14 +169,13 @@ def _propulsion_items(d: Design, req: Requirements) -> list[MassItem]:
 
 def mass_items(d: Design, req: Requirements, payload_mass_kg: float) -> tuple[MassItem, ...]:
     """Every component mass of d (SPEC §8 `mass` list)."""
-    items = [it for s in d.surfaces for it in _surface_items(s)]
+    items = [it for s in d.surfaces for it in _surface_items(s, servo_mass_kg(req))]
     items += [_body_item(b) for b in d.bodies]
     items += _propulsion_items(d, req)
     box = {b.name: b.centre_m for b in d.boxes}
-    battery_kg = req.battery_wh / number("battery_specific_energy_wh_per_kg")
     avionics_kg = req.avionics_kg or number("avionics_mass_kg")
     items += [
-        MassItem(name=BATTERY, mass_kg=battery_kg, xyz_m=box[BATTERY]),
+        MassItem(name=BATTERY, mass_kg=battery_kg(req), xyz_m=box[BATTERY]),
         MassItem(name="avionics", mass_kg=avionics_kg, xyz_m=box["avionics"]),
         MassItem(name=PAYLOAD, mass_kg=payload_mass_kg, xyz_m=box[PAYLOAD]),
     ]
@@ -171,6 +183,11 @@ def mass_items(d: Design, req: Requirements, payload_mass_kg: float) -> tuple[Ma
         from aeroforge.docked import joint_xyz_m  # it uses this module's items
 
         items.append(MassItem(name="wingtip_joints", mass_kg=req.dock_kg, xyz_m=joint_xyz_m(d)))
+    if req.modules is not None:
+        from aeroforge.split import module_kg  # light drones never need it
+
+        kg, at = module_kg(d)
+        items.append(MassItem(name=MODULES, mass_kg=kg, xyz_m=at))
     return tuple(items)
 
 

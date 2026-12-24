@@ -184,11 +184,12 @@ class TipLoad:
 
 
 def tip_loads(d: Design, req: Requirements) -> dict[str, tuple[TipLoad, ...]]:
-    """The two cases the carrier's spar is sized for, by wing name; {} for a drone that carries
-    nothing: the pull-up with the mini's lift 30 % off, and 1.5 g with no lift from the mini."""
+    """The two cases the spar of a drone that docks is sized for, by wing name; {} for any other:
+    the pull-up with the mini's lift 30 % off, and 1.5 g with no lift from the mini. A mini feels
+    the same two forces at the tip it hangs on (plan 4 T6)."""
     c = req.carries
     if c is None:
-        return {}
+        return _own_tip_loads(d, req) if req.dock_kg is not None else {}
     wing = main_wing(d)
     pull_g = max(p.load_factor for p in req.points)
     weight = c.mass_kg * number("gravity_m_s2")
@@ -198,6 +199,18 @@ def tip_loads(d: Design, req: Requirements) -> dict[str, tuple[TipLoad, ...]]:
         wing.name: (
             TipLoad(off * pull_g * weight, beyond, 1.0),
             TipLoad(dead * weight, beyond, dead / pull_g),
+        )
+    }
+
+
+def _own_tip_loads(d: Design, req: Requirements) -> dict[str, tuple[TipLoad, ...]]:
+    """The forces of `tip_loads` on the wing of the mini itself, held by its tip."""
+    weight = (req.finished_kg or req.mtow_kg) * number("gravity_m_s2")
+    pull_g = max(p.load_factor for p in req.points)
+    return {
+        main_wing(d).name: (
+            TipLoad(number("dock_lift_off_frac") * pull_g * weight, 0.0, 1.0),
+            TipLoad(number("dock_no_lift_g") * weight, 0.0, 0.0),
         )
     }
 

@@ -25,6 +25,8 @@ def box_sizes(req: Requirements) -> dict[str, Vec3]:
     volume = req.battery_wh / number("battery_energy_density_wh_per_m3")
     prop = np.array(numbers("battery_box_proportions"))
     battery = prop * (volume / float(np.prod(prop))) ** (1 / 3)
+    if req.stock is not None and req.stock.battery_box_m is not None:
+        battery = np.array(req.stock.battery_box_m)
     return {
         "payload": req.payload_box_m,
         "battery": _vec(battery),

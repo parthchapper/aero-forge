@@ -184,7 +184,7 @@ def _bay_and_hatch(design: Design, box: Box) -> list[Internal]:
     return [bay, hatch]
 
 
-def _body_width_m(body: Body, x_m: float) -> float:
+def body_width_m(body: Body, x_m: float) -> float:
     """Full width [m] of the body's outer mould at world x_m."""
     if body.facets is not None:
         return slice_section(body.facets, x_m - body.nose_m[0])[0]
@@ -200,7 +200,7 @@ def _recovery(design: Design, recovery: Recovery) -> Internal:
     z = float(np.mean([b.centre_m[2] for b in design.boxes]))
     body = next((b for b in design.bodies if b.name == host), None)
     if body is not None:
-        width = min(width, number("recovery_fill_frac") * _body_width_m(body, x))
+        width = min(width, number("recovery_fill_frac") * body_width_m(body, x))
         z = body.nose_m[2]
     base = Internal(
         name="recovery",

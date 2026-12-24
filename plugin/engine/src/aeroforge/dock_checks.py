@@ -93,6 +93,8 @@ def _docked_inputs(x: Case, side: str, angle_deg: float) -> checks.Inputs:
             "finished_kg": (installed_power_w(x.req) + n * x.mini.installed_w)
             / number("installed_power_w_per_kg"),
             "carries": None,
+            "dock_kg": None,
+            "stock": None,
         }
     )
     aero = tier2(d, req, cg_range(items), kg)

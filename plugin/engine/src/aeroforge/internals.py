@@ -353,6 +353,13 @@ def contained(design: Design, it: Internal) -> bool:
     return bool(mask.all())
 
 
+def servo_trays(design: Design) -> dict[str, Internal]:
+    """The servo tray of every surface with a control, by surface name."""
+    bodies = {b.name: b for b in design.bodies}
+    trays = {s.name: _servo(s, bodies) for s in design.surfaces}
+    return {n: t for n, t in trays.items() if t is not None}
+
+
 def surface_items(design: Design) -> list[Internal]:
     """Spars, joiners, hinge markers and servo trays."""
     bodies = {b.name: b for b in design.bodies}

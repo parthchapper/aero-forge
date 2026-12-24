@@ -1,0 +1,23 @@
+# Modules and bought parts (plan 4 T6): the numbers behind the cuts, the joints and the choice of
+# parts. Kept out of constants.yaml, so the report of a drone without modules stays as it was.
+module_joint_kg: {value: 0.025, unit: kg, source: "assumed (plan4 T6): sleeve, latch, magnets and contacts of one joint"}
+module_board_kg: {value: 0.010, unit: kg, source: "assumed (plan4 T6): ESP32 with its contacts, one per module"}
+module_wing_max_m: {value: 0.60, unit: m, source: "assumed (plan4 T6): a longer wing becomes two modules"}
+module_piece_min_m: {value: 0.15, unit: m, source: "assumed (plan4 T6): a shorter wing piece is not worth a joint"}
+module_cut_clear_m: {value: 0.01, unit: m, source: "assumed (plan4 T6): a cut stays this far from a flap, a servo, a pod and the hatches"}
+module_wing_area_frac: {value: 0.7, unit: "-", source: "assumed (plan4 T6): a surface with this share of the largest one's area is a wing, a smaller one belongs to the tail"}
+module_cut_steps: {value: 60, unit: "-", source: "assumed (plan4 T6): places tried for the second cut of a wing"}
+module_joint_sizes: {value: 3, unit: "-", source: "assumed (plan4 T6): most joint sizes in a team"}
+module_landing_g: {value: 10.0, unit: "-", source: "assumed (plan4 T6): a hard belly landing, on everything that hangs on a joint"}
+module_tail_cl: {value: 0.8, unit: "-", source: "assumed (plan4 T6): most lift coefficient of a tail surface or a fin, at the fastest point"}
+module_shear_pa: {value: 5.0e+7, unit: Pa, source: "assumed (plan4 T6): allowable shear of a carbon tube, weak across its fibres"}
+module_data_a: {value: 2.0, unit: A, source: "plan4 T6: rating of the 4-pole magnetic plug (parts.yaml)"}
+part_max_packs: {value: 4, unit: "-", source: "assumed (plan4 T6): most equal packs side by side in one battery"}
+part_mass_gain_max: {value: 0.03, unit: "-", source: "assumed (plan4 T6): most weight a type may gain so that the team needs fewer different parts"}
+part_tries: {value: 3, unit: "-", source: "assumed (plan4 T6): real sizes tried for one part before it stays as calculated"}
+part_hinge_coeff: {value: 0.1, unit: "-", source: "assumed (plan4 T6): hinge moment coefficient of a flap at its working angle"}
+part_servo_reserve: {value: 2.0, unit: "-", source: "assumed (plan4 T6): stall torque of a servo over the torque it has to hold"}
+part_battery_box_clear_m: {value: 0.002, unit: m, source: "assumed (plan4 T6): room around a pack in its bay"}
+module_hold_g: {value: 3.0, unit: "-", source: "assumed (plan4 T6): the magnets of a joint hold this many times the module's weight against pulling off"}
+module_magnet_pair_frac: {value: 0.5, unit: "-", source: "assumed (plan4 T6): pull of two magnets through the plastic over them, as a share of the maker's figure on steel"}
+module_magnet_pairs: {value: 2, unit: "-", source: "assumed (plan4 T6): pairs of magnets in one joint"}
