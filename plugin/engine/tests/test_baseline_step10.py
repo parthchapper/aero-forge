@@ -6,6 +6,7 @@ fields; shared fields are compared with a float tolerance).
 """
 
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +24,14 @@ FROZEN = Path(__file__).parent / "fixtures" / "baseline_pre_step10"
 DECODE_REQUIREMENTS = {"sample": "requirements_sample_1_0.json", "stub": "requirements_stub.json"}
 REL = 1e-9
 ABS = 1e-12
+# A stopping rule in derive ends one step earlier or later when the last digit of an airfoil result
+# differs, and that digit depends on the processor. GitHub's machines have several kinds, so the
+# derive test compares to 1e-5 there and to REL everywhere else (the user's choice, 2026-12-25).
+CLOUD_REL = 1e-5
+
+
+def _derive_rel() -> float:
+    return CLOUD_REL if os.environ.get("GITHUB_ACTIONS") == "true" else REL
 
 
 def _load(name: str) -> dict:
@@ -55,21 +64,29 @@ def _migrated_design(raw: dict, lifting_area_m2: float) -> Design:
     return Design.model_validate({**raw, "family": family, "lifting_area_m2": lifting_area_m2})
 
 
-def _same(old: object, new: object, path: str = "") -> None:
-    """Every field of the frozen value is present and equal in the new one; new keys are fine."""
+def _off(old: object, new: object, rel: float, path: str = "") -> list[str]:
+    """Every field of the frozen value that is missing or different in the new one."""
     if isinstance(old, dict):
-        assert isinstance(new, dict), path
-        for key, value in old.items():
-            assert key in new, f"{path}.{key} is missing"
-            _same(value, new[key], f"{path}.{key}")
-    elif isinstance(old, list):
-        assert isinstance(new, list) and len(old) == len(new), path
-        for i, (a, b) in enumerate(zip(old, new, strict=True)):
-            _same(a, b, f"{path}[{i}]")
-    elif isinstance(old, float):
-        assert new == pytest.approx(old, rel=REL, abs=ABS), path
-    else:
-        assert old == new, path
+        if not isinstance(new, dict):
+            return [f"{path}: {new!r} is no table"]
+        lost = [f"{path}.{k} is missing" for k in old if k not in new]
+        return lost + [
+            x for k, v in old.items() if k in new for x in _off(v, new[k], rel, f"{path}.{k}")
+        ]
+    if isinstance(old, list):
+        if not isinstance(new, list) or len(old) != len(new):
+            return [f"{path}: {new!r}, frozen {old!r}"]
+        pairs = enumerate(zip(old, new, strict=True))
+        return [x for i, (a, b) in pairs for x in _off(a, b, rel, f"{path}[{i}]")]
+    if isinstance(old, float):
+        return [] if new == pytest.approx(old, rel=rel, abs=ABS) else [f"{path}: {new}, not {old}"]
+    return [] if old == new else [f"{path}: {new!r}, not {old!r}"]
+
+
+def _same(old: object, new: object, path: str = "", rel: float = REL) -> None:
+    """Every field of the frozen value is present and equal in the new one; new keys are fine."""
+    off = _off(old, new, rel, path)
+    assert not off, "; ".join(off)
 
 
 def _requirements(label: str) -> Requirements:
@@ -96,7 +113,24 @@ def test_the_stub_requirements_are_unchanged() -> None:
 def test_derive_on_the_sample_brief_reproduces_the_frozen_requirements(
     sample_req: Requirements,
 ) -> None:
-    _same(_renamed(_load("requirements_sample.json")), sample_req.model_dump(mode="json"))
+    frozen = _renamed(_load("requirements_sample.json"))
+    _same(frozen, sample_req.model_dump(mode="json"), rel=_derive_rel())
+
+
+def test_only_the_cloud_compares_the_derived_numbers_loosely(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The deviation seen on GitHub (6e-7) passes there and fails here; 2e-5 fails on both. Every
+    field that is off is named, not only the first."""
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    assert _derive_rel() == 1e-9
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    assert _derive_rel() == 1e-5
+    old = {"ld": 12.298333308034055, "deep": [{"wh": 1.0}]}
+    seen = {"ld": 12.29832630563507, "deep": [{"wh": 1.0}]}
+    assert _off(old, seen, 1e-5) == []
+    assert len(_off(old, seen, 1e-9)) == 1
+    assert len(_off(old, {"ld": 12.2986, "deep": [{"wh": 1.00002}]}, 1e-5)) == 2
 
 
 def test_random_genomes_keep_their_body_length_when_the_new_genes_sit_at_their_defaults() -> None:
