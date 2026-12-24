@@ -75,11 +75,12 @@ triangulated faces of a merged sheet.
 Every engine command records its wall time in `designs/<id>/timings.json`; report.md ends with a
 Timings table, and the run's stages are copied to `~/.aero-forge/timings.jsonl`. Before "go",
 `/forge new` shows the expected total for the chosen budget: from the newest run recorded on
-this machine, or from assumed stage times until there is one. **Measured: 44 minutes**
+this machine, or from assumed stage times until there is one. **Measured: 44 to 71 minutes.** 44
 for one whole `/forge new` at the default budget of 1,500 (coastline survey mission, 16 workers, the
 dev laptop on mains power with nothing else running, inside a Claude Code session, 2026-12-23):
-search 15.1 min, refine 24.3, verify 1.1, everything else about 4. It is one run on one PC; refine's
-time depends on how much the finalists need repairing. The table offers the budget that fits about
+search 15.1 min, refine 24.3, verify 1.1, everything else about 4. A second run the next day took
+**71 minutes** (search 18.3, refine 46.4): refine's time depends on how much the finalists need
+repairing. The table offers the budget that fits about
 45 minutes; `--budget` sets any other. On Windows, keep the terminal in front: Windows slows
 programs behind another window. The workers of `search`, `refine` and `verify` opt out of that, the
 short single-process stages do not. A command warns when it got too little processor time. `search`,

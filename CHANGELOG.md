@@ -37,6 +37,13 @@ frozen value moved.
 - **Result on the 20 existing finalists (no new search): 11 pass every check** with the target and its motor (7 of
   the timed run's, 4 of the clean install's); 3 with the target alone; 0 before. The heavier motor costs some: clean-install f06
   passed with the target alone and is 4 % over on mass with it.
+- **Full `/forge new` at the default budget (P1 coastline brief): 3 of 10 finalists pass every check** (f02, f05,
+  f09); seed 192248052584961398041309042127850277392. The critic picked f05: 1.305 kg against 1.458, 32.2 Wh,
+  cruise 14.4 m/s (the slowest the 20 % tolerance allows), no banner. Thin margins: power +0.02, stall +0.07, energy +0.09.
+  71 min in stages (search 18.3, refine 46.4, verify 1.3), against 44 in the timed run: refine varies with the finalists.
+  Not one unbroken run: refine crashed first (next line) and was started again on the same finalists.
+- **Crash fixed, older than this branch.** Balancing a design again with resized spars can add a fin the first pass did
+  not have; `sized_spars` then stopped the whole refine (KeyError 'surface1'). The new fin now gets its own ceiling.
 - **Known issue.** One tier-2 check of clean-install f00 takes about 120 CPU s, the per-evaluation limit, in the
   old and new code alike, so a loaded PC can drop it (it was dropped once with 20 workers running and scored with 10).
   Limits unchanged.

@@ -17626,3 +17626,33 @@ py tests\test_tune.py tests\test_u2_followups.py tests\test_vec3.py
 - 05:13:34 PASSED tests/test_p7_workers.py::test_the_pool_measures_its_workers_and_warns (4.3 s)
 - 05:13:35 PASSED tests/test_p7_workers.py::test_a_wall_clock_cut_off_is_told_apart_and_counted (0.9 s)
 - 05:13:35 PASSED tests/test_p7_workers.py::test_finalists_json_and_the_report_count_them (0.1 s)
+
+## run 2026-12-24 07:09:15: pytest tests/test_search.py -k chained -m slow -v --durations=0 --basetemp=<outside>/search_chained
+
+## run 2026-12-24 07:09:15: pytest tests/test_randomness.py -m slow -v --durations=0 --basetemp=<outside>/randomness
+
+## run 2026-12-24 07:09:15: pytest tests/test_deliver.py -m slow -v --durations=0 --basetemp=<outside>/deliver
+
+## run 2026-12-24 07:09:15: pytest tests/test_p7_end_to_end.py -m slow -v --durations=0 --basetemp=<outside>/p7_end_to_end
+- 07:09:32 PASSED tests/test_deliver.py::test_build_render_report_exit_ok (0.0 s)
+- 07:09:32 PASSED tests/test_deliver.py::test_build_adopts_the_first_verified_finalist (0.0 s)
+- 07:09:33 PASSED tests/test_deliver.py::test_assembly_step_reloads_with_the_expected_solids_and_names (0.9 s)
+- 07:09:35 PASSED tests/test_deliver.py::test_assembly_step_is_in_metres (2.3 s)
+- 07:09:36 PASSED tests/test_deliver.py::test_one_step_file_per_part (0.1 s)
+- 07:09:36 PASSED tests/test_deliver.py::test_views_are_four_1024_px_pngs (0.0 s)
+- 07:09:36 PASSED tests/test_deliver.py::test_viewer_embeds_the_glb (0.1 s)
+- 07:09:36 PASSED tests/test_deliver.py::test_viewer_part_table_lists_every_part_with_fields (0.1 s)
+- 07:09:36 PASSED tests/test_deliver.py::test_viewer_loads_three_from_jsdelivr_via_importmap (0.0 s)
+- 07:09:36 PASSED tests/test_deliver.py::test_report_names_the_nearest_past_design (0.0 s)
+- 07:09:41 PASSED tests/test_deliver.py::test_internals_of_every_saved_winner_build_and_mesh[0] (5.3 s)
+- 07:09:52 PASSED tests/test_deliver.py::test_internals_of_every_saved_winner_build_and_mesh[1] (10.6 s)
+- 07:10:00 PASSED tests/test_deliver.py::test_internals_of_every_saved_winner_build_and_mesh[2] (7.8 s)
+- 07:10:10 PASSED tests/test_deliver.py::test_internals_of_every_saved_winner_build_and_mesh[3] (10.6 s)
+- 07:10:16 PASSED tests/test_deliver.py::test_internals_of_every_saved_winner_build_and_mesh[4] (5.5 s)
+- 07:10:40 PASSED tests/test_deliver.py::test_finalist_preview_builds_and_renders_in_its_own_dir_without_adopting (24.5 s)
+- 07:10:40 PASSED tests/test_deliver.py::test_finalist_preview_of_an_unverified_id_is_bad_input (0.2 s)
+- 07:10:51 PASSED tests/test_deliver.py::test_build_adopts_the_critique_pick_over_the_verified_order (10.9 s)
+- 07:10:52 PASSED tests/test_deliver.py::test_build_rejects_a_critique_pick_outside_the_verified_order (0.3 s)
+- 07:10:57 PASSED tests/test_deliver.py::test_report_appends_the_delivery_to_history_once (4.8 s)
+
+## run 2026-12-24 07:11:07: pytest tests/test_internals.py -m slow -v --durations=0 --basetemp=<outside>/internals
