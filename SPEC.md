@@ -164,7 +164,7 @@ CAD build succeeds for ≥ 98 % of random genomes; a failure raises a typed erro
 | static | all, aft CG | static margin 5–20 % MAC |
 | lateral | P3 | Cnβ > 0, Clβ < 0 |
 | stall order (tier 2 only) | P1 | foremost lifting surface reaches clmax first; peak local cl/clmax inboard of 70 % semi-span |
-| mass | – | Σ component masses ≤ MTOW; MTOW ≤ mass_max_kg |
+| mass | – | Σ component masses ≤ MTOW; MTOW ≤ mass_max_kg. Own-mass basis (refine and later, 1.1): Σ ≤ the mass target, the same closure with the itemized masses; Σ ≤ mass_max_kg |
 | power | all | P_required ≤ 0.8 P_available; T/W ≥ launch minimum |
 | energy | P2, P3 | endurance or range ≥ brief |
 | structure | P5, P6 | spar bending stress × 1.5 ≤ allowable; tip deflection ≤ 10 % semi-span |
