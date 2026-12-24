@@ -5,11 +5,31 @@ This bundle had no CHANGELOG.md, CLAUDE.md, RULES.md, setup_env.py-built venv, `
 manifests. This file was created in P1 setup (2026-12-07). "Known issues" and "Deviations" from
 the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded below.
 
-## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
+## 1.1.0 (2026-12-24)
 
-### P7 release fix: no finalist passed (p7-fix, 2026-12-24; not tagged, awaiting the user's review)
+### Release of 1.1.0 (p7-release, 2026-12-24; design coastline-1-1-0 reviewed and accepted by the user)
 
-**Decisions taken, for the user's review.** (1) The own-mass target is `derive`'s own closure with the P5 lines
+- **Accepted by the user:** the motor resize (`refine` and what follows it fit the motor of the 1.458 kg target, 219 W
+  against 139 W) and the 0.02 tie rule for the finalist closest to passing (`pick_tie_shortfall`).
+- **f05's 1.305 kg includes the bigger drive**, recomputed from its design file: motors 73 g and ESC 15 g for 219 W;
+  with the 139 W drive (46 and 9 g) it would weigh 1.267 kg.
+- **New note in report.md** under the check table (`known_error.py`): a stall, power or energy check that passes by less
+  than the P5 error against real aircraft says "passes on paper; margin is smaller than the engine's known error".
+  Real / predicted was 1.16 for stall speed and 1.79 for cruise power, one aircraft each, so the margins needed are +0.14 (stall),
+  +0.44 (power) and +0.79 (energy, whose margin is a share of the need, not of the supply). f05 gets it on all
+  three (+0.07, +0.02, +0.09). No check, limit or pass count changed.
+- **README run time:** 71 min, 46 of them in refine, one restart (it said 44 to 71).
+- **Known issue: search still sizes for the old target mass (0.925 kg vs 1.458 kg), so refine does the correcting.**
+  Checked: scoring the ten finalists of coastline-1-1-0 as the search does gives identical results with no mass target, 1.458 kg
+  or 3 kg. Refine then raised f05's battery from 17.4 to 32.2 Wh.
+- **Known issue: one finalist sits at the 120 s limit.** A tier-2 check of clean-install f00 takes about 120 CPU s, the
+  per-evaluation limit, so a loaded PC can drop it. Limits unchanged.
+- **Tests, on the release code.** Affected files first: 78 passed (three end-to-end runs, deliver, release, P7 fix). Standard
+  tier: 941 passed, 2 skipped (four parts, then the timing-sensitive files alone); ruff clean.
+
+### P7 release fix: no finalist passed (p7-fix, 2026-12-24; accepted by the user 2026-12-24)
+
+**Decisions taken** ((2) and the tie rule in (3) since accepted by the user). (1) The own-mass target is `derive`'s own closure with the P5 lines
 added and nothing else (the battery stays at loiter). (2) `refine` and what follows it also fit the motor that
 closure weighs; the user named the mass target only, so counts are given with and without it. (3) "Closest" is
 the smallest summed shortfall of the required checks; ties within 0.02 go to looks (`pick_tie_shortfall`,
@@ -51,7 +71,7 @@ frozen value moved.
   ruff clean. Affected slow files, in four lanes: 38 passed, none failed (deliver, search, randomness, P7 end to end,
   internals, P2 mass, P3 refine).
 
-### P7: Integrate and release 1.1.0 (p7-wip, 2026-12-21 to 2026-12-24; not tagged)
+### P7: Integrate and release 1.1.0 (p7-wip, 2026-12-21 to 2026-12-24)
 
 **Decisions taken.** User, 2026-12-23: the refine idempotence test asks for an unchanged design, not for
 zero extra evaluations (approved); workers opt out of Windows power throttling; wall-clock cut-offs are
