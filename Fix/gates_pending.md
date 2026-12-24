@@ -79,6 +79,13 @@ All three: 18 m/s cruise, 5 m/s of wind (16.6 m/s over the ground on average), 1
 - Not bought from a list: propellers and ESP32 boards. They are in the file, marked.
 - Known limit: servo pockets are drawn for a 30 x 15 x 12 mm servo; some real ones are taller.
 
+### T7 gate: the team page. WAITING
+
+- After T5's gate run, open `designs/two_minis/team.html` (it needs the internet for three.js) and read `team.md` beside it.
+- Try: docked, one away, docking (move the slider), then "side by side" with "take apart".
+- Pass if: you see how the drones dock, how they come apart, and which one does what.
+- Checked so far with the test carrier and mini in Chrome: all views draw, no console errors, 1.4 MB.
+
 ### Question: one frozen test depends on the cloud machine's processor (nothing waits for this)
 
 `test_derive_on_the_sample_brief_reproduces_the_frozen_requirements` failed once in the cloud: L/D 12.2983263 instead of 12.2983333.

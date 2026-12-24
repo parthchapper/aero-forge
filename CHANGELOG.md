@@ -110,6 +110,19 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 - Also fixed: a mini's own spar is now sized for hanging on the carrier by its tip (T5 had missed it).
 - Both are off for a single drone unless its brief says `modules: "on"` or `real_parts: "on"`. All sizes are assumed (`module_rules.yaml`).
 
+### T7: team report and 3D view (t7-wip, 2026-12-24)
+
+- **`team.md`** (`team_report.py`, replaces `team_report.md`): the plain test, any LOOKS-ONLY banner, one table of the types, counts, swap
+  test, docking, modules, parts, a timeline of the first round, and the limits. A section appears only when its results exist.
+- **`team.html`** (`team_page.py`, `team_mesh.py`): every type at one scale with a 1 m line, links to each type's pages, and for a carrier
+  the three stages docked, one away and docking. A slider takes the drones apart into their modules.
+- The shapes come from each type's `assembly.glb`: outer parts, coarser, a pair stored once. About 0.7 MB per type instead of 5.8.
+- "One away" and "docking" use the place, angle and path of the docking checks (`docked_place.json` keeps the angle).
+- One drone of each type is drawn; a box shows every copy (at most 20, assumed). The number of copies is always written.
+- "Flies" is the asked time times the energy check's margin; the report says that real aircraft did worse.
+- A page that fails never stops `team-finish`; its result says why. three.js comes from the internet, as in `viewer.html`.
+- A normal single run is untouched: it writes neither file.
+
 ## 1.1.0 (2026-12-24)
 
 ### Release of 1.1.0 (p7-release, 2026-12-24; design coastline-1-1-0 reviewed and accepted by the user)
