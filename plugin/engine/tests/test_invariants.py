@@ -380,9 +380,7 @@ def test_joined_surfaces_keep_the_join_style(decoded: list[Design]) -> None:
         assert s.mirrored
 
 
-def test_decode_is_deterministic(
-    genomes: np.ndarray, decoded: list[Design], brief: Requirements
-) -> None:
-    for g, d in zip(genomes[:100], decoded[:100], strict=True):
-        again = decode(g.copy(), brief)
+def test_decode_is_deterministic(genomes: np.ndarray, brief: Requirements) -> None:
+    for g in genomes[:100]:  # both decodes on this machine: `decoded` may come from another one
+        d, again = decode(g, brief), decode(g.copy(), brief)
         assert again == d and again.model_dump_json() == d.model_dump_json()
