@@ -294,8 +294,12 @@ def test_a_team_gives_the_same_bytes_as_the_normal_commands(
     for file in ("finalists.json", "refined.json", "verified.json"):
         assert (one / file).read_bytes() == (worked / name / file).read_bytes(), file
 
+
+@pytest.mark.slow
+def test_finishing_a_team_makes_the_pages_of_every_pick_once(worked: Path) -> None:
     from aeroforge.team_finish import team_finish_cmd
 
+    folder, history = worked, worked.parent / "history.jsonl"
     out, _ = team_finish_cmd(folder, history, 2)  # the full build and pages of both picks
     types = dict(out["types"])  # type: ignore[call-overload]
     assert not [x for x in types.values() if x.startswith("skipped")]
