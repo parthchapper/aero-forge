@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -13,6 +14,8 @@ from aeroforge.constants import number, numbers
 from aeroforge.models import Brief, Requirements
 from aeroforge.report_extra import LIMITS
 from aeroforge.stability import GLIDE, Stability, _range_lines, stability, stability_section
+
+NO_LOAD = SimpleNamespace(carries=None)  # requirements of a drone that carries no other
 
 FIXTURES = Path(__file__).parent / "fixtures"
 BRIEF = FIXTURES / "missions" / "p1_coastline.yaml"
@@ -65,7 +68,7 @@ class _Design:
 def _judge(monkeypatch: pytest.MonkeyPatch, world: World) -> CheckReport:
     monkeypatch.setattr(rule.checks, "evaluate", world.evaluate)
     monkeypatch.setattr(rule, "_tier1_low", world.tier1)
-    return rule.evaluate_placed(np.zeros(1), None, None, "own")[1]  # type: ignore[arg-type]
+    return rule.evaluate_placed(np.zeros(1), None, NO_LOAD, "own")[1]  # type: ignore[arg-type]
 
 
 def test_a_design_both_tiers_call_stable_is_left_alone(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -93,7 +96,7 @@ def test_a_design_that_already_fails_static_at_tier_2_is_not_moved(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(rule.checks, "evaluate", lambda *_, **__: (_Design(), _report(0.01)))
-    assert rule.evaluate_placed(np.zeros(1), None, None, "own")[1].notes == ()  # type: ignore[arg-type]
+    assert rule.evaluate_placed(np.zeros(1), None, NO_LOAD, "own")[1].notes == ()  # type: ignore[arg-type]
 
 
 def test_losing_an_optional_check_does_not_block_a_move() -> None:

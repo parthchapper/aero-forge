@@ -286,6 +286,8 @@ def test_a_team_gives_the_same_bytes_as_the_normal_commands(
     one, history = tmp_path / "alone" / name, tmp_path / "history.jsonl"
     one.mkdir(parents=True)
     shutil.copyfile(worked / name / "brief.yaml", one / "brief.yaml")
+    if name == "carrier":  # T5: its battery, spar and checks follow the mini
+        shutil.copyfile(worked / name / "mini.json", one / "mini.json")
     assert derive_cmd(one / "brief.yaml", None)[1] == 0
     search_cmd(one, 5, 40, history, 2, None)
     _keep_one(one)
@@ -308,6 +310,9 @@ def test_finishing_a_team_makes_the_pages_of_every_pick_once(worked: Path) -> No
     for name in built:
         for file in ("report.md", "viewer.html", "wind_tunnel.html", "design.yaml"):
             assert (folder / name / file).is_file(), file
+    if "carrier" in built:
+        for file in ("docked.md", "docked.html"):
+            assert (folder / "carrier" / file).is_file(), file
     report = (folder / "team_report.md").read_text(encoding="utf-8")
     assert report.startswith(str(out["note"])) and "does this job as well as" in str(out["note"])
     before = {n: (folder / n / "report.md").stat().st_mtime_ns for n in built}

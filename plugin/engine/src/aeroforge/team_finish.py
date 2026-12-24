@@ -60,11 +60,12 @@ def follow(job: Job) -> None:
     """A carrier whose mini is another one now (the critic or the user chose it) checks its
     finalists with that mini before anything is built. Its own pick stays."""
     STAGES["mini"](job)
+    if "verify" in job.state.type(job.name)["stages"]:
+        return  # the same mini as before
     for stage in ("verify", "show"):
-        if stage not in job.state.type(job.name)["stages"]:
-            start = time.perf_counter()
-            STAGES[stage](job)
-            job.state.finish(job.name, stage, time.perf_counter() - start)
+        start = time.perf_counter()
+        STAGES[stage](job)
+        job.state.finish(job.name, stage, time.perf_counter() - start)
 
 
 def _docked_lines(
