@@ -3,23 +3,30 @@ finalists, no search, as every gate) and on one other feasible mission (a small 
 
 derive -> [search] -> refine -> verify -> tunnel + build + render of critic_ids -> critique (a
 stand-in for the visual critic agent) -> build --full -> render -> report. Slow: refine alone
-takes minutes per finalist on a small machine."""
+takes minutes per finalist on a small machine. The full run cuts the finalists to two with ten
+refine evaluations each; the release tier runs the sequence at full size (plan 4, T1)."""
 
+import functools
 import json
 import shutil
 from pathlib import Path
 
 import pytest
+from conftest import sized
 
+from aeroforge import refine_cli
 from aeroforge.brief import load_brief
 from aeroforge.cli import main
 from aeroforge.derive import InfeasibleError, derive
+from aeroforge.refine_cli import RefineLimits, run_refine
 from aeroforge.refine_search import REPAIRED_STATUSES
 from aeroforge.timings import read_timings
 
 pytestmark = pytest.mark.slow
 FIXTURES = Path(__file__).parent / "fixtures"
-SMALL_BUDGET = 120  # a short search: the test is about the sequence, not the designs
+BUDGETS = sized(40, 120)  # a short search: the test is about the sequence, not the designs
+KEPT = 2  # finalists the small size refines
+SMALL_LIMITS = RefineLimits(decodes=6, shape_decodes=2, cruise_decodes=2)  # 10 a finalist
 WORKERS = 2
 
 
@@ -41,12 +48,22 @@ def _run(argv: list[str]) -> int:
     return main(argv)
 
 
-def _pipeline(d: Path, history: Path, search: bool) -> dict:
-    """Run the sequence; return verified.json."""
+def _keep_best(d: Path) -> None:
+    """Cut finalists.json to its best KEPT finalists."""
+    path = d / "finalists.json"
+    data = json.loads(path.read_text("utf-8"))
+    data["finalists"] = data["finalists"][:KEPT]
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def _pipeline(d: Path, history: Path, budget: int | None, small: bool) -> dict:
+    """Run the sequence (with a search when there is a budget); return verified.json."""
     assert _run(["derive", str(d / "brief.yaml"), "--out", str(d / "requirements.json")]) == 0
-    if search:
-        args = ["search", str(d), "--budget", str(SMALL_BUDGET), "--seed", "3"]
+    if budget is not None:
+        args = ["search", str(d), "--budget", str(budget), "--seed", "3"]
         assert _run([*args, "--workers", str(WORKERS), "--history", str(history)]) == 0
+    if small:
+        _keep_best(d)
     assert _run(["refine", str(d), "--workers", str(WORKERS)]) == 0
     assert _run(["verify", str(d), "--workers", str(WORKERS), "--history", str(history)]) == 0
     verified = json.loads((d / "verified.json").read_text("utf-8"))
@@ -82,29 +99,44 @@ def _check_delivery(d: Path, verified: dict) -> None:
 
 
 @pytest.fixture
+def small_refine(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`refine` with SMALL_LIMITS (the workers get them as an argument)."""
+    limited = functools.partial(run_refine, limits=SMALL_LIMITS)
+    monkeypatch.setattr(refine_cli, "run_refine", limited)
+
+
+@pytest.fixture
 def history(tmp_path: Path) -> Path:
     return tmp_path / "history.jsonl"
 
 
+@pytest.mark.parametrize("size", sized("small", "full"))
 def test_the_test_brief_runs_end_to_end_from_its_reference_finalists(
-    tmp_path: Path, history: Path
+    tmp_path: Path, history: Path, size: str, request: pytest.FixtureRequest
 ) -> None:
+    if size == "small":
+        request.getfixturevalue("small_refine")
     d = tmp_path / "p1_ref"
     d.mkdir()
     shutil.copy(FIXTURES / "missions" / "p1_coastline.yaml", d / "brief.yaml")
     for name in ("finalists.json", "verified.json"):
         shutil.copy(FIXTURES / "p1_ref" / name, d / name)
-    verified = _pipeline(d, history, search=False)
+    verified = _pipeline(d, history, None, size == "small")
     _check_delivery(d, verified)
 
 
+@pytest.mark.parametrize("budget", BUDGETS)
 def test_another_feasible_mission_runs_end_to_end_with_a_search(
-    tmp_path: Path, history: Path
+    tmp_path: Path, history: Path, budget: int, request: pytest.FixtureRequest
 ) -> None:
+    small = budget == BUDGETS[0].values[0]
+    if small:
+        request.getfixturevalue("small_grid")
+        request.getfixturevalue("small_refine")
     d = tmp_path / "coastal_quiet"
     d.mkdir()
     shutil.copy(FIXTURES / "missions" / "m07_coastal_quiet.yaml", d / "brief.yaml")
-    verified = _pipeline(d, history, search=True)
+    verified = _pipeline(d, history, budget, small)
     _check_delivery(d, verified)
     assert "search" in {r["stage"] for r in read_timings(d)}
 

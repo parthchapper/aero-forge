@@ -5,10 +5,10 @@ from itertools import pairwise
 
 import numpy as np
 import pytest
+from decode_cache import cached_decode
 
 from aeroforge.airfoil import wing_outline
 from aeroforge.constants import constant, number
-from aeroforge.genome import decode
 from aeroforge.models import Body, Box, Design, Requirements, Section, Surface
 from aeroforge.shapes import body_radius_frac
 
@@ -163,9 +163,11 @@ def test_belly_recovery_keeps_props_on_their_mount_height(
     assert req.recovery == "belly"
     wheels = req.model_copy(update={"recovery": "wheels"})
     lower = 0
-    for g in genomes[:BELLY_VS_WHEELS_GENOMES]:
-        belly_z = [p.hub_m[2] - p.attach_m[2] for p in decode(g, req).propulsors]
-        wheels_z = [p.hub_m[2] - p.attach_m[2] for p in decode(g, wheels).propulsors]
+    rows = genomes[:BELLY_VS_WHEELS_GENOMES]
+    pairs = zip(cached_decode(rows, req), cached_decode(rows, wheels), strict=True)
+    for belly, wheeled in pairs:
+        belly_z = [p.hub_m[2] - p.attach_m[2] for p in belly.propulsors]
+        wheels_z = [p.hub_m[2] - p.attach_m[2] for p in wheeled.propulsors]
         assert all(b <= w for b, w in zip(belly_z, wheels_z, strict=True))
         lower += any(b < w for b, w in zip(belly_z, wheels_z, strict=True))
     assert lower > 0

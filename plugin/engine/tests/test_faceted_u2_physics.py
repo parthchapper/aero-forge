@@ -4,6 +4,7 @@ mass / aero, the cut list's physical sheets, and containment of the internals by
 import numpy as np
 import pytest
 from conftest import u2_random_genomes
+from decode_cache import cached_decode
 from test_facets import SEED, random_shape
 
 import aeroforge.facet_query as q
@@ -286,8 +287,7 @@ def _faceted_pusher_props(n: int) -> list[tuple[Design, object, Body]]:
     req = brief_requirements("stub")
     gs = pin_choice(u2_random_genomes(2024, n), "body_style", "faceted")
     out = []
-    for g in gs:
-        d = decode(g, req)
+    for d in cached_decode(gs, req):
         bodies = {b.name: b for b in d.bodies}
         out += [
             (d, p, bodies[p.host])
@@ -358,8 +358,7 @@ def test_every_contained_hatch_is_a_usable_one_centred_over_its_bay() -> None:
     req = brief_requirements("stub")
     gs = pin_choice(u2_random_genomes(31, 80), "body_style", "faceted")
     contained = tiny = 0
-    for g in gs:
-        d = decode(g, req)
+    for d in cached_decode(gs, req):
         items = hardpoints(d, req.recovery)
         failed = set(containment_failures(d, items))
         for it in items:
@@ -426,8 +425,7 @@ def test_containment_reports_an_internal_pushed_out_of_a_faceted_roof() -> None:
 def _misfits(brief: str, style: str, n: int) -> int:
     req, genomes = _pinned(brief, style, n)
     count = 0
-    for g in genomes:
-        d = decode(g, req)
+    for d in cached_decode(genomes, req):
         count += bool(containment_failures(d, hardpoints(d, req.recovery)))
     return count
 

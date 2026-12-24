@@ -59,6 +59,7 @@ def test_event_without_a_file_path_exits_0() -> None:
     assert proc.returncode == 0
 
 
+@pytest.mark.timing
 def test_hook_on_a_brief_runs_under_2_s(tmp_path: Path) -> None:
     path = _brief(tmp_path, "launch: rocket\n", "designs", "uav", "brief.yaml")
     start = time.perf_counter()

@@ -311,6 +311,7 @@ def test_frontal_area_agrees_with_a_brute_force_grid_on_designs_with_pods_and_ca
         assert frontal_area_m2(d) == pytest.approx(_raster_front(d), rel=RASTER_TOL)
 
 
+@pytest.mark.timing
 @pytest.mark.slow  # user decision (upgrade U0): host-speed dependent, kept out of the fast suite
 def test_areas_cost_under_ten_milliseconds_per_design(designs: list[Design]) -> None:
     """The median over the sample (user decision, upgrade U0): one slow design (up to ~50 ms)

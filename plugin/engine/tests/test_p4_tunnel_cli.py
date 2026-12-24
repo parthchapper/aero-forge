@@ -97,6 +97,7 @@ def test_a_conventional_reference_has_a_stable_static_margin_where_check_static_
     assert tier1(design, req, cgs, w).tier == 1
 
 
+@pytest.mark.timing
 @pytest.mark.slow
 def test_three_finalists_each_run_under_the_runtime_target(folder: Path) -> None:
     ids = json.loads((folder / "verified.json").read_text("utf-8"))["preferred"][:3]

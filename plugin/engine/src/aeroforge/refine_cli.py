@@ -10,7 +10,7 @@ import functools
 import json
 import time
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -67,6 +67,29 @@ SHRINK_FIRST = (
     "mass",
     "energy",
 )  # failures the shrink and speed moves are tried for first
+
+
+@dataclass(frozen=True)
+class RefineLimits:
+    """The most evaluations one finalist may use: on the sizes, on small shape changes, and on the
+    wing shrink toward the best cruise. None takes the yaml value (refine_max_decodes,
+    refine_shape_decodes, refine_cruise_decodes)."""
+
+    decodes: int | None = None
+    shape_decodes: int | None = None
+    cruise_decodes: int | None = None
+
+    def resolved(self) -> tuple[int, int, int]:
+        """The three limits, with the yaml value where none is set."""
+        keys = ("refine_max_decodes", "refine_shape_decodes", "refine_cruise_decodes")
+        own = (self.decodes, self.shape_decodes, self.cruise_decodes)
+        size, shape, cruise = (
+            int(number(k)) if v is None else v for k, v in zip(keys, own, strict=True)
+        )
+        return size, shape, cruise
+
+
+YAML_LIMITS = RefineLimits()
 
 
 def assess(cand: Candidate) -> Assessment:
@@ -168,9 +191,14 @@ def _pinned(axes: tuple[Axis, ...], expected: tuple[str, ...]) -> tuple[str, ...
 
 
 def refine_finalist(
-    genome: np.ndarray, brief: Brief, req: Requirements, bounds: Bounds | None = None
+    genome: np.ndarray,
+    brief: Brief,
+    req: Requirements,
+    bounds: Bounds | None = None,
+    limits: RefineLimits = YAML_LIMITS,
 ) -> dict[str, object]:
     """Refine one finalist (a worker task): the refined.json row, without its id."""
+    max_decodes, max_shape, max_cruise = limits.resolved()
     bounds = bounds if bounds is not None else bounds_of(brief)
     axes = tier1_axes(
         genome,
@@ -186,13 +214,11 @@ def refine_finalist(
     before = None if design is None else cruise_numbers(design, first, brief, req)
     if not first.ok or not first.failed:
         out = SearchOutcome(x0, first, 0, 0)
-        return _finish(genome, brief, req, axes, first, out, 0, pinned, before)
+        return _finish(genome, brief, req, axes, first, out, 0, pinned, before, max_cruise)
     deadline = _clock() + number("refine_time_budget_s")
     stop = functools.partial(_after, deadline)
     seeds = _seeds(genome, brief, req, axes, x0, first, before)
-    out = _search(
-        brief, req, genome, axes, x0, first, int(number("refine_max_decodes")), stop, seeds
-    )
+    out = _search(brief, req, genome, axes, x0, first, max_decodes, stop, seeds)
     decodes = out.decodes
     if out.assessment.failed and not out.out_of_time:
         both = (*axes, *shape_axes(genome, bounds, _has_tail(design)))
@@ -203,11 +229,11 @@ def refine_finalist(
             both,
             _extend(out.x, both),
             out.assessment,
-            int(number("refine_shape_decodes")),
+            max_shape,
             stop,
         )
         axes, out, decodes = both, more, decodes + more.decodes
-    return _finish(genome, brief, req, axes, first, out, decodes, pinned, before)
+    return _finish(genome, brief, req, axes, first, out, decodes, pinned, before, max_cruise)
 
 
 def _seeds(
@@ -249,6 +275,7 @@ def _finish(
     decodes: int,
     pinned: tuple[str, ...],
     before: Cruise | None,
+    max_cruise: int,
 ) -> dict[str, object]:
     """The row of a finished search: a passing finalist first moves toward its best-L/D cruise
     (P3b); every row records the cruise numbers before and after."""
@@ -257,8 +284,9 @@ def _finish(
         after = _measure(brief, req, genome, axes)(out.x)[1]
     if after is not None and repaired(out.assessment):
         area = _ref_area(genome, req, axes)
+        measure = _measure(brief, req, genome, axes)
         x, a, after, used = cruise_search(
-            axes, out.x, out.assessment, after, _measure(brief, req, genome, axes), brief, req, area
+            axes, out.x, out.assessment, after, measure, brief, req, area, max_cruise
         )
         out = replace(out, x=x, assessment=a)
     row = _row(genome, req, axes, first, out, decodes, pinned)
@@ -286,16 +314,20 @@ def _has_tail(design: Design | None) -> bool:
     return design is not None and len(wing_surfaces(design)) >= 2
 
 
-def _refine_task(genome: np.ndarray, brief: Brief, req: Requirements) -> dict[str, object]:
+def _refine_task(
+    genome: np.ndarray, brief: Brief, req: Requirements, limits: RefineLimits = YAML_LIMITS
+) -> dict[str, object]:
     """refine_finalist, with the evaluations the wall-clock limit dropped on the way counted."""
     before = wall_cuts()
-    row = refine_finalist(genome, brief, req)
+    row = refine_finalist(genome, brief, req, limits=limits)
     return {**row, "wall_clock_cutoffs": wall_cuts() - before}
 
 
-def run_refine(folder: Path, workers: int) -> tuple[dict[str, object], float]:
-    """Refine every finalist of a design dir on the worker pool; writes refined.json and
-    refined.md; returns the payload and the wall time [s]."""
+def run_refine(
+    folder: Path, workers: int, limits: RefineLimits = YAML_LIMITS
+) -> tuple[dict[str, object], float]:
+    """Refine every finalist of a design dir on the worker pool, within `limits` evaluations each;
+    writes refined.json and refined.md; returns the payload and the wall time [s]."""
     b, req = load_folder(folder)
     req = own_requirements(req)
     source = json.loads((folder / FINALISTS_FILE).read_text(encoding="utf-8"))
@@ -303,7 +335,7 @@ def run_refine(folder: Path, workers: int) -> tuple[dict[str, object], float]:
     genomes = np.array([f["genome"] for f in finalists]).reshape(len(finalists), -1)
     start = time.perf_counter()
     with worker_pool(workers) as pool:
-        fn = functools.partial(_refine_task, brief=b, req=req)
+        fn = functools.partial(_refine_task, brief=b, req=req, limits=limits)
         rows = list(pool.map(fn, genomes, chunksize=1))
     wall = time.perf_counter() - start
     payload = refined_payload(finalists, rows, source)

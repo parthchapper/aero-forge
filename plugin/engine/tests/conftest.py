@@ -1,16 +1,18 @@
+import os
 from collections.abc import Iterator
 from pathlib import Path
 
 import numpy as np
 import pytest
 import yaml
+from decode_cache import cache_root, cached_decode, code_key, set_key
 from threadpoolctl import threadpool_limits
 
 from aeroforge.brief import BRIEFS, brief_requirements, load_brief
 from aeroforge.checks import CheckReport, evaluate
-from aeroforge.constants import number
+from aeroforge.constants import load_table, number
 from aeroforge.derive import baseline_prepared, derive
-from aeroforge.genome import decode, random_genomes
+from aeroforge.genome import random_genomes
 from aeroforge.models import Brief, Design, Requirements
 from aeroforge.prepare import Prepared, prepare
 from aeroforge.reference import BASELINE, encode, reference_genome
@@ -20,6 +22,10 @@ N_SMOKE_GENOMES = 50  # the fast suite's share of every 1,000-genome property te
 SMALL_BOXES_GENOMES = 400  # branch coverage (bodyless, wheels); the stub brief carries the 1,000
 PROPERTY_SEED = 20261112
 BALANCED_GENOMES = 6
+SMALL_CENTROID_SAMPLES = 200  # assumed (T1): random decodes behind the cells of a small test search
+SMALL_CELLS = 40  # assumed (T1): its cells, well under the samples or the k-means step fails
+POOL_WORKERS = min(8, os.cpu_count() or 8)  # worker processes of a test search
+SEARCH_WORKERS = min(16, os.cpu_count() or 16)
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -48,8 +54,11 @@ def population(request: pytest.FixtureRequest) -> int:
 
 # Tiers (U9): `-m smoke` is the real fast tier (limit 90 s, run after every edit: pure and small
 # tests of the brief, controls, filters, critic, plain errors and the plugin scripts);
-# `-m "not slow"` is the standard tier (smoke included, about 20 min); `-m slow` runs the full
-# 1,000-genome populations and the searches. A module joins the smoke tier here, by file name.
+# `-m "not slow"` is the standard tier (smoke included); `-m slow` runs the full 1,000-genome
+# populations and the searches; both together are the full run (plugin/scripts/run_tests.py).
+# `-m release` runs the long tests at full size, before a version tag. `timing` marks tests that
+# measure time or processor share, `windows` tests that need Windows, `laptop` tests that pass only
+# on the laptop. A module joins the smoke tier here, by file name.
 SMOKE_MODULES = frozenset(
     {
         "test_alienness",
@@ -76,17 +85,23 @@ SMOKE_MODULES = frozenset(
         "test_rules",
         "test_smoke",
         "test_style_u7",
+        "test_t1_runner",
         "test_vec3",
     }
 )
 
 
 # tests of a smoke module that need an install or a subprocess search: standard tier
-NOT_SMOKE = ("installed_archive", "migrates_the_history_it_is_given")
+NOT_SMOKE = ("installed_archive", "migrates_the_history_it_is_given", "no_test_is_lost")
 
 
-def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    """Add the smoke marker to the modules listed in SMOKE_MODULES."""
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Add the smoke marker to the modules listed in SMOKE_MODULES; leave the release tier (full
+    sizes, hours) out unless `-m` names it."""
+    if "release" not in (config.option.markexpr or ""):
+        out = [i for i in items if i.get_closest_marker("release")]
+        items[:] = [i for i in items if not i.get_closest_marker("release")]
+        config.hook.pytest_deselected(items=out)
     for item in items:
         in_smoke = item.module.__name__.rsplit(".", 1)[-1] in SMOKE_MODULES
         if in_smoke and not any(k in item.name for k in NOT_SMOKE):
@@ -102,6 +117,15 @@ def skip_slow_smoke_variants(items: list[pytest.Item]) -> None:
         params = getattr(getattr(item, "callspec", None), "params", {})
         if params.get("population") == N_SMOKE_GENOMES and item.get_closest_marker("slow"):
             item.add_marker(skip)
+
+
+def sized(small: object, full: object) -> list[object]:
+    """Parameters of a long test: the small size of the full run, and the full size it had before
+    plan 4, which only the release tier runs."""
+    return [
+        pytest.param(small, id="small"),
+        pytest.param(full, id="full", marks=pytest.mark.release),
+    ]
 
 
 @pytest.fixture(scope="session")
@@ -154,17 +178,60 @@ def genomes_0_3(population: int) -> np.ndarray:
     return legacy_random_genomes(PROPERTY_SEED, population, GENES_0_3)
 
 
-@pytest.fixture(scope="session")
-def designs(genomes: np.ndarray, req: Requirements) -> list[Design]:
-    return [decode(g, req) for g in genomes]
+def property_genomes() -> np.ndarray:
+    """The 1,000 seeded random genomes of the property tests."""
+    return random_genomes(np.random.default_rng(PROPERTY_SEED), N_PROPERTY_GENOMES)
+
+
+def shared_sets() -> dict[str, tuple[np.ndarray, Requirements]]:
+    """Every decoded population the fixtures share, at full size (decode_cache.py --build)."""
+    now, old = property_genomes(), legacy_random_genomes(PROPERTY_SEED, 1000, GENES_0_3)
+    stub, small = brief_requirements("stub"), brief_requirements("small_boxes")
+    return {
+        "designs": (now, stub),
+        "designs_small_boxes": (now[:SMALL_BOXES_GENOMES], small),
+        "designs_0_3": (old, stub),
+        "designs_0_3_small_boxes": (old[:SMALL_BOXES_GENOMES], small),
+    }
 
 
 @pytest.fixture(scope="session")
-def full_designs(req: Requirements) -> list[Design]:
+def sets() -> dict[str, tuple[np.ndarray, Requirements]]:
+    return shared_sets()
+
+
+def shared_rows(full: tuple[np.ndarray, Requirements], n: int) -> list[Design]:
+    """The first n designs of a shared set: cut from the cached full set, or, when only the smoke
+    rows are wanted and the full set is not there yet, decoded on their own."""
+    genomes, brief = full
+    have = cache_root() / code_key() / f"{set_key(genomes, brief)}.pkl"
+    if n >= len(genomes) or have.is_file():
+        return cached_decode(genomes, brief)[:n]
+    return cached_decode(genomes[:n], brief)
+
+
+@pytest.fixture(scope="session")
+def designs(sets: dict[str, tuple[np.ndarray, Requirements]], population: int) -> list[Design]:
+    return shared_rows(sets["designs"], population)
+
+
+@pytest.fixture
+def small_grid(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A test search with few cells: 200 random decodes before the first evaluation, not 2,000.
+    Only the parent process reads the two values, so the workers need no patch."""
+    table = load_table("constants")
+    for key, value in (
+        ("search_centroid_samples", SMALL_CENTROID_SAMPLES),
+        ("search_cells", SMALL_CELLS),
+    ):
+        monkeypatch.setitem(table, key, {**table[key], "value": value})
+
+
+@pytest.fixture(scope="session")
+def full_designs(sets: dict[str, tuple[np.ndarray, Requirements]]) -> list[Design]:
     """All 1,000 seeded random designs whatever the population param: for the few tests whose
     claim is statistical or an existence claim over the full draw (never cut to the smoke rows)."""
-    full = random_genomes(np.random.default_rng(PROPERTY_SEED), N_PROPERTY_GENOMES)
-    return [decode(g, req) for g in full]
+    return cached_decode(*sets["designs"])
 
 
 @pytest.fixture(scope="session", params=BRIEFS)
@@ -174,18 +241,24 @@ def brief(request: pytest.FixtureRequest) -> Requirements:
 
 @pytest.fixture(scope="session")
 def decoded(
-    brief: Requirements, req: Requirements, genomes: np.ndarray, designs: list[Design]
+    brief: Requirements,
+    req: Requirements,
+    population: int,
+    designs: list[Design],
+    sets: dict[str, tuple[np.ndarray, Requirements]],
 ) -> list[Design]:
     if brief == req:
         return designs
-    return [decode(g, brief) for g in genomes[:SMALL_BOXES_GENOMES]]
+    return shared_rows(sets["designs_small_boxes"], population)
 
 
 @pytest.fixture(scope="session")
-def decoded_0_3(brief: Requirements, genomes_0_3: np.ndarray) -> list[Design]:
+def decoded_0_3(
+    brief: Requirements, population: int, sets: dict[str, tuple[np.ndarray, Requirements]]
+) -> list[Design]:
     """genomes_0_3 decoded for the parametrised brief (the small-boxes brief: first rows only)."""
-    rows = genomes_0_3 if brief == brief_requirements("stub") else genomes_0_3[:SMALL_BOXES_GENOMES]
-    return [decode(g, brief) for g in rows]
+    stub = brief == brief_requirements("stub")
+    return shared_rows(sets["designs_0_3" if stub else "designs_0_3_small_boxes"], population)
 
 
 SAMPLE_BRIEF = Path(__file__).parent / "fixtures" / "brief_sample.yaml"
@@ -227,5 +300,5 @@ def sample_prepared(
 
 
 def pytest_configure(config: pytest.Config) -> None:
-    """Log every test result to testUpdate.md as it finishes (tests/progress_log.py)."""
+    """Log every test result to test_runs/log.md as it finishes (tests/progress_log.py)."""
     config.pluginmanager.import_plugin("progress_log")

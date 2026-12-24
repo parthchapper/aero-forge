@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 import yaml
 
+from aeroforge import gallery_cli
 from aeroforge.brief import brief_requirements
 from aeroforge.cli import main
 from aeroforge.finish import fin_capped
@@ -100,9 +101,15 @@ def _synthetic_marks(path: Path, designs: list[Design], genomes: np.ndarray) -> 
 
 @pytest.mark.slow
 def test_cli_tune_style_recovers_weights_and_is_deterministic(
-    tmp_path: Path, designs: list[Design], genomes: np.ndarray, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    designs: list[Design],
+    genomes: np.ndarray,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     n = CLI_GENOMES  # the fast fit test covers recovery at 1,000; this one covers the CLI path
+    known = {g.tobytes(): d for g, d in zip(genomes[:n], designs[:n], strict=True)}
+    monkeypatch.setattr(gallery_cli, "decode", lambda g, _req: known[g.tobytes()])  # same designs
     truth = _synthetic_marks(tmp_path / "marks.json", designs[:n], genomes[:n])
     outs = [tmp_path / "a.yaml", tmp_path / "b.yaml"]
     assert main(["tune-style", str(tmp_path / "marks.json"), "--out", str(outs[0])]) == 0

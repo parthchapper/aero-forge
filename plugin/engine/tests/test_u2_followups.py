@@ -5,6 +5,7 @@ upsweep of a flat-panel body starts at a station behind which no body-hosted roo
 import numpy as np
 import pytest
 from conftest import u2_random_genomes
+from decode_cache import cached_decode
 
 from aeroforge.assemble import root_reach_m
 from aeroforge.brief import brief_requirements
@@ -30,7 +31,7 @@ MISFIT_BAR = 0.01
 def faceted_stub() -> list[Design]:
     req = brief_requirements("stub")
     genomes = pin_choice(u2_random_genomes(SEED, N), "body_style", "faceted")
-    return [decode(g, req) for g in genomes]
+    return cached_decode(genomes, req)
 
 
 def test_a_flat_panel_host_of_a_motor_holds_its_firewall_plate(faceted_stub: list[Design]) -> None:

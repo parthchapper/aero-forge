@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from conftest import SAMPLE_BRIEF
+from conftest import POOL_WORKERS, SAMPLE_BRIEF, SEARCH_WORKERS, sized
 
 from aeroforge.areas import areas
 from aeroforge.candidate import Candidate, evaluate_candidate, passable_bar
@@ -34,11 +34,9 @@ from aeroforge.search_cli import (
 
 SEED_NAMES = ("conventional", "canard", "flying_wing")
 CENTROID_DESIGNS = 400
-POOL_WORKERS = 8
 POOL_GENOMES = 6
 SMALL_BUDGET = 100
-CHAIN_RUNS = 5
-CHAIN_BUDGET = 300
+CHAIN = sized((2, 150), (5, 300))  # (runs, budget of each)
 SAFE_R = 0.0  # the step-4 band [1, 2] x d_min
 DEFAULT_R = 0.5
 FAR = 10.0  # descriptor spacing of unrelated test candidates (d_min is 0.2)
@@ -230,7 +228,7 @@ def test_pool_and_inline_evaluation_agree(sample_brief: Brief, sample_req: Requi
     assert pooled == inline
 
 
-@pytest.mark.slow
+@pytest.mark.release  # the replay test in test_randomness.py proves the same thing in the full run
 def test_same_seed_history_and_brief_give_identical_finalists(
     sample_req: Requirements, tmp_path: Path
 ) -> None:
@@ -249,18 +247,25 @@ def _no_cad(design: Design, folder: Path, tile_id: str) -> tuple[str, str]:
 
 
 @pytest.mark.slow
+@pytest.mark.parametrize("chain", CHAIN)
 def test_chained_runs_give_tier2_passing_winners_beyond_d_min(
-    sample_req: Requirements, tmp_path: Path
+    sample_req: Requirements,
+    tmp_path: Path,
+    chain: tuple[int, int],
+    request: pytest.FixtureRequest,
 ) -> None:
+    runs, budget = chain
+    if chain == CHAIN[0].values[0]:
+        request.getfixturevalue("small_grid")
     out = _folder(tmp_path, sample_req)
-    with worker_pool(int(number("search_workers"))) as pool:
-        for i in range(CHAIN_RUNS):
-            _one_run(pool, out, i, 100 + i, CHAIN_BUDGET, _no_cad, DEFAULT_R)
+    with worker_pool(SEARCH_WORKERS) as pool:
+        for i in range(runs):
+            _one_run(pool, out, i, 100 + i, budget, _no_cad, DEFAULT_R)
     refs = np.array([desc(decode(reference_genome(n), sample_req)) for n in reference_names()])
     d_min = median_nearest(refs)
     winners = read_history(out / HISTORY_FILE)
-    assert len(winners) == CHAIN_RUNS
-    for i in range(CHAIN_RUNS):
+    assert len(winners) == runs
+    for i in range(runs):
         run = out / f"run{i:02d}"
         verified = json.loads((run / VERIFIED_FILE).read_text(encoding="utf-8"))
         winner = json.loads((run / WINNER_FILE).read_text(encoding="utf-8"))

@@ -5,6 +5,7 @@ from itertools import pairwise
 
 import numpy as np
 import pytest
+from decode_cache import cached_decode
 
 from aeroforge.airplane import wing
 from aeroforge.constants import load_table, number
@@ -389,9 +390,10 @@ def test_the_wing_root_layout_holds_the_boxes_in_the_wing_or_the_body_with_facet
         if unpack(g).pick["box_layout"] == "wing_root":
             faceted = g.copy()
             faceted[style] = 0.9
-            rows.append(decode(faceted, brief))
-    in_wing = [d for d in rows if d.boxes[0].host == "surface0"]
-    in_body = [d for d in rows if d.boxes[0].host == "body0"]
+            rows.append(faceted)
+    twins = cached_decode(np.array(rows), brief)
+    in_wing = [d for d in twins if d.boxes[0].host == "surface0"]
+    in_body = [d for d in twins if d.boxes[0].host == "body0"]
     assert in_body, "a wing too thin for the boxes must fall back to the body"
     assert all(b.facets is not None for d in in_body for b in d.bodies if b.name == "body0")
     if brief != req:

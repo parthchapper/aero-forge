@@ -160,6 +160,7 @@ def test_tier1_and_tier2_neutral_points_agree_on_the_current_derive(
     assert max(gaps) <= NP_TOLERANCE_MAC, gaps
 
 
+@pytest.mark.timing
 @pytest.mark.slow
 def test_tier1_time_per_candidate_is_measured(
     sample_brief: Brief, sample_req: Requirements, genomes: np.ndarray

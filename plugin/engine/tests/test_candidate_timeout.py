@@ -13,6 +13,8 @@ import pytest
 from aeroforge.candidate import WALL_CLOCK, run_limited
 from aeroforge.constants import number
 
+pytestmark = pytest.mark.timing
+
 
 def test_a_finished_task_gives_its_value() -> None:
     assert run_limited(lambda: 7, 5.0, lambda: -1) == 7

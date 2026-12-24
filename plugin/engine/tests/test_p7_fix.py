@@ -1,5 +1,5 @@
 """P7 release fix: the banner names every failed check, the own-mass target, the pick when nothing
-passes, and no absolute path in testUpdate.md."""
+passes, and no absolute path in the test log."""
 
 import json
 from collections.abc import Callable
@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from progress_log import LOG, relative_arg
+from progress_log import REPO, relative_arg
 
 import aeroforge.derive as derive_module
 import aeroforge.spar_sizing as spar_sizing
@@ -259,11 +259,11 @@ def test_a_fin_the_second_balance_adds_is_sized_too(
     assert late in {t.surface for t in tubes}
 
 
-# --- testUpdate.md --------------------------------------------------------------------------------
+# --- the test log ---------------------------------------------------------------------------------
 
 
 def test_the_log_writes_no_absolute_path() -> None:
-    inside = LOG.parent / "plugin" / "engine" / "tests" / "test_checks.py"
+    inside = REPO / "plugin" / "engine" / "tests" / "test_checks.py"
     assert relative_arg(str(inside)) == "plugin/engine/tests/test_checks.py"
     assert relative_arg("--basetemp=C:\\Users\\someone\\Temp\\bt0") == "--basetemp=<outside>/bt0"
     assert relative_arg("/home/someone/x/") == "<outside>/x"

@@ -33,6 +33,10 @@ testpaths = ["tests"]
 markers = [
     "smoke: the fast tier (90 s limit), see tests/conftest.py SMOKE_MODULES",
     "slow: CAD-heavy or search tests",
+    "release: the long tests at full size, run before a version tag (-m release)",
+    "timing: measures time or processor share, so it runs alone",
+    "windows: needs Windows, or holds numbers that were made there",
+    "laptop: passes only on the user's laptop",
 ]
 
 [tool.ruff]

@@ -144,12 +144,14 @@ def cruise_search(
     brief: Brief,
     req: Requirements,
     scale_of: Callable[[Point], float],
+    budget: int | None = None,
 ) -> tuple[Point, Assessment, Cruise, int]:
     """Climb the ladder from x0 (passing, with cruise numbers c0) until the target share is met,
     nothing on the ladder gains (it runs to convergence, so refining a refined finalist moves
-    nothing), or the refine_cruise_decodes safety cap is spent. Returns the best point, its
-    assessment and numbers, and the evaluations used."""
-    target, budget = number("refine_cruise_cl_share"), int(number("refine_cruise_decodes"))
+    nothing), or `budget` evaluations (default refine_cruise_decodes, a safety cap) are spent.
+    Returns the best point, its assessment and numbers, and the evaluations used."""
+    target = number("refine_cruise_cl_share")
+    budget = int(number("refine_cruise_decodes")) if budget is None else budget
     x, a, c, used, tried = x0, a0, c0, 0, {x0}
     gained = True
     while gained and c.share < target and used < budget and c.cl_best:
