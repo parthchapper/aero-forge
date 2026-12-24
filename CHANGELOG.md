@@ -19,6 +19,23 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
   samples and 40 cells (assumed). A test compares the names with the 1,162 of 1.1: none is lost.
 - `run_refine` and `refine_finalist` take `RefineLimits` (three evaluation limits); the yaml values stay the default.
 - New markers `timing`, `windows`, `laptop`. The test log moved to `test_runs/log.md`; the old one is `testUpdate_1.1.md`.
+- First runs: the first started no test (a relative output path); the second ran everything in 15 min, 10 red. Nine
+  compared one machine's bits with another's, or needed the laptop's venv; they now test one machine, as exactly as before.
+
+### T1 part B: the wind tunnel page (t1b-wip, 2026-12-24)
+
+- **`report` writes `wind_tunnel.html`** for the pick on every run (20 to 30 s on the laptop), LOOKS-ONLY picks too, with their banner.
+  Lift, drag and L/D come from the pick's tunnel file; `report` makes that file first when it is missing.
+- The user's prototype is now `tunnel_shape.py` (panels), `tunnel_panels.py` with `tunnel_kernels.py` (air), `tunnel_page.py`
+  and `tunnel_page_html.py` (page: same look, same controls). `numba` is a named dependency; `ribs` already installed it.
+- **Every shape works:** flat-panel bodies and wings, wings joined at their tips, no body, and two sides that differ (both
+  sides traced, nothing evened out, a fin's hidden vortex led out through the body's end).
+- Changed against the prototype: a wing strip closer than 0.3 chord to another part copies the nearest clear strip (assumed;
+  it gave false swirls), and a line that touches the aircraft anywhere, as drawn, is left out.
+- **The page never stops a run:** without a solution it shows the model and says so (`wind_tunnel_note` in the report JSON).
+- **`viewer.html` lost its Wind tunnel tab** and the experimental flow, and links to the page. The LBM files stay on disk,
+  unused, until the user decides (`Fix/gates_pending.md`); their tests are not collected.
+- f05: this method's lift is within 20 % of the engine's (tested); pages are about 1.1 MB.
 
 ## 1.1.0 (2026-12-24)
 

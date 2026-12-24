@@ -63,9 +63,11 @@ python plugin/scripts/run_tests.py --here                  # full run on this PC
 
 `brief.yaml` → `derive` (`requirements.json`) → `search` (`finalists.json`) → `refine`
 (`refined.json`) → `verify` (`verified.json`) → `build`/`render --finalist F` → visual critic
-(`critique.json`) → `build --full` → `report` (`report.md`, `viewer.html`).
+(`critique.json`) → `build --full` → `report` (`report.md`, `viewer.html`, `wind_tunnel.html`).
 
-`tunnel` (virtual wind tunnel, VLM) writes `tunnel/<finalist>.json` beside these.
+`tunnel` (virtual wind tunnel, VLM) writes `tunnel/<finalist>.json` beside these. `report` also writes
+`wind_tunnel.html`, the pick in moving air: `tunnel_shape.py` (panels), `tunnel_panels.py` (air),
+`tunnel_page.py` (page). It is for looks; its numbers come from the tunnel file.
 
 **Design evaluation**, the core that spans many modules:
 
