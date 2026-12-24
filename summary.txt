@@ -1,0 +1,7 @@
+GREEN b4a42f1344b3 (cloud)
+passed 1251, failed 0, not run 0, skipped 21, 26 min
+slow 9.9 min tests/test_p1_determinism.py::test_same_seed_gives_the_same_finalists_idle_and_under_cpu_load[small]
+slow 9.2 min tests/test_t3_team_run.py::test_a_team_gives_the_same_bytes_as_the_normal_commands[mini]
+slow 4.5 min tests/test_p7_end_to_end.py::test_another_feasible_mission_runs_end_to_end_with_a_search[small]
+slow 4.5 min tests/test_search.py::test_chained_runs_give_tier2_passing_winners_beyond_d_min[small]
+slow 4.0 min tests/test_randomness.py::test_search_without_a_seed_records_it_and_replays_byte_for_byte[small]
