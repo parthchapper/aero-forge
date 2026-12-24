@@ -123,6 +123,8 @@ def test_a_search_command_migrates_the_history_it_is_given_not_the_home_one(
 def test_a_version_mismatch_plans_a_reinstall_without_changing_anything() -> None:
     setup = _load_script("setup_env")
     setup.engine_version = lambda _py: "0.3.0"  # the venv holds an older engine
+    setup.is_target_python = lambda _exe: True  # and there is a venv (the cloud has none)
+    setup.venv_python = lambda _dir: Path(sys.executable)
     decided = setup.plan(dev=False)
     assert decided["action"] == "reinstall"
     assert decided["plugin_version"] == "1.1.0"

@@ -14,7 +14,7 @@ from aeroforge.genetable import pin_choice
 from aeroforge.genome import decode
 from aeroforge.models import Requirements
 
-ROWS = 20
+ROWS = 32  # enough for the worker pool, as when a full set is decoded
 
 
 def _u2_set() -> tuple[np.ndarray, Requirements]:
@@ -24,12 +24,17 @@ def _u2_set() -> tuple[np.ndarray, Requirements]:
 
 @pytest.mark.slow
 @pytest.mark.parametrize("name", [*shared_sets(), "u2"])
-def test_a_cached_design_equals_a_fresh_decode(name: str) -> None:
+def test_a_cached_design_equals_a_fresh_decode(
+    name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Made and read on this machine: another processor may round the last digit differently, and
+    the cloud's shared sets come from another one."""
+    monkeypatch.setenv("AEROFORGE_TEST_CACHE", str(tmp_path))
     genomes, req = _u2_set() if name == "u2" else shared_sets()[name]
-    cached = cached_decode(genomes, req)
-    assert len(cached) == len(genomes)
-    for k in np.linspace(0, len(genomes) - 1, ROWS).astype(int):
-        assert cached[k] == decode(genomes[k], req)
+    rows = genomes[np.linspace(0, len(genomes) - 1, ROWS).astype(int)]
+    fresh = [decode(g, req) for g in rows]
+    assert cached_decode(rows, req) == fresh  # decoded by the workers and saved
+    assert cached_decode(rows, req) == fresh  # read back
 
 
 def test_the_cache_is_read_back_and_the_second_read_decodes_nothing(
