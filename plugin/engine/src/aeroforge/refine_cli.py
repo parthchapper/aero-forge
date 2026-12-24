@@ -10,7 +10,9 @@ import functools
 import json
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from concurrent.futures import ProcessPoolExecutor
+from contextlib import nullcontext
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -31,6 +33,7 @@ from aeroforge.refine_cruise import (
     cruise_search,
     shrink_seeds,
 )
+from aeroforge.refine_limits import YAML_LIMITS, RefineLimits
 from aeroforge.refine_report import check_table, describe_point, refined_md
 from aeroforge.refine_search import (
     CANNOT_REPAIR,
@@ -69,29 +72,6 @@ SHRINK_FIRST = (
     "mass",
     "energy",
 )  # failures the shrink and speed moves are tried for first
-
-
-@dataclass(frozen=True)
-class RefineLimits:
-    """The most evaluations one finalist may use: on the sizes, on small shape changes, and on the
-    wing shrink toward the best cruise. None takes the yaml value (refine_max_decodes,
-    refine_shape_decodes, refine_cruise_decodes)."""
-
-    decodes: int | None = None
-    shape_decodes: int | None = None
-    cruise_decodes: int | None = None
-
-    def resolved(self) -> tuple[int, int, int]:
-        """The three limits, with the yaml value where none is set."""
-        keys = ("refine_max_decodes", "refine_shape_decodes", "refine_cruise_decodes")
-        own = (self.decodes, self.shape_decodes, self.cruise_decodes)
-        size, shape, cruise = (
-            int(number(k)) if v is None else v for k, v in zip(keys, own, strict=True)
-        )
-        return size, shape, cruise
-
-
-YAML_LIMITS = RefineLimits()
 
 
 def assess(cand: Candidate) -> Assessment:
@@ -339,19 +319,23 @@ def _refine_task(
 
 
 def run_refine(
-    folder: Path, workers: int, limits: RefineLimits = YAML_LIMITS
+    folder: Path,
+    workers: int,
+    limits: RefineLimits = YAML_LIMITS,
+    pool: ProcessPoolExecutor | None = None,
 ) -> tuple[dict[str, object], float]:
-    """Refine every finalist of a design dir on the worker pool, within `limits` evaluations each;
-    writes refined.json and refined.md; returns the payload and the wall time [s]."""
+    """Refine every finalist of a design dir on the worker pool (`pool`: one that others share,
+    else its own), within `limits` evaluations each; writes refined.json and refined.md; returns
+    the payload and the wall time [s]."""
     b, req = load_folder(folder)
     req = own_requirements(req)
     source = json.loads((folder / FINALISTS_FILE).read_text(encoding="utf-8"))
     finalists = source["finalists"]
     genomes = np.array([f["genome"] for f in finalists]).reshape(len(finalists), -1)
     start = time.perf_counter()
-    with worker_pool(workers) as pool:
+    with nullcontext(pool) if pool else worker_pool(workers) as use:
         fn = functools.partial(_refine_task, brief=b, req=req, limits=limits)
-        rows = list(pool.map(fn, genomes, chunksize=1))
+        rows = list(use.map(fn, genomes, chunksize=1))
     wall = time.perf_counter() - start
     payload = refined_payload(finalists, rows, source)
     write_json(folder / REFINED_FILE, payload)
@@ -374,9 +358,9 @@ def refined_payload(finalists: list[dict], rows: list[dict], source: dict) -> di
     }
 
 
-def refine_cmd(folder: Path, workers: int) -> Summary:
+def refine_cmd(folder: Path, workers: int, limits: RefineLimits = YAML_LIMITS) -> Summary:
     """`refine`: refined.json and refined.md in the design dir; stdout carries the wall time."""
-    payload, wall = run_refine(folder, workers)
+    payload, wall = run_refine(folder, workers, limits)
     return {
         "cmd": "refine",
         "counts": payload["counts"],

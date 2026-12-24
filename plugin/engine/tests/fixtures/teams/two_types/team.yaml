@@ -1,0 +1,5 @@
+mission: "Survey 10 km of coast from the air, and look again quietly where something is found"
+job: {kind: route, length_km: 10, revisit_min: 60}
+types:
+  coast: {}
+  quiet: {}

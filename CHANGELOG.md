@@ -50,6 +50,22 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 - **`avionics_kg` and `avionics_box_m`** in the brief. Unset, they are left out of every file, so 1.1 briefs keep their hash and results.
 - The hook also checks `designs/**/team.yaml`.
 
+### T3: one command for the whole team, inside a time limit (t3-wip, 2026-12-24)
+
+- **Drones are designed for their real weight.** `derive` sizes for the own-mass target and the battery at cruise speed (coastline:
+  0.925 kg and 17 Wh become 1.46 kg and 40 Wh). Refine and verify give motor, spar, battery and wing the finished weight, and
+  weight alone fails nothing; a `mass_max_kg` the user typed and the 9.2 m/s hand-throw limit stay. **No frozen value moves:**
+  requirements without `finished_kg` follow the 1.1 rules.
+- **Each check is cheaper:** designs, airfoil polars and VLM solutions are remembered inside a check (`remember.py`), byte-identical.
+  Not ported from `neon-audit-fix`: `_sample_triangles` (moves sample points) and `cn_beta_buildup`.
+- **`team-run T`** designs every type in its own process, on one worker pool, minis first; `team_state.json` keeps the finished stages,
+  so the same command carries on after a crash. It waits at most 110 min, then says `still_running`. **`team-finish T`** makes
+  the full build and pages of every pick: the user's choice, else the critic's, else verify's.
+- **`--minutes M`** (team-run, search, refine) lowers refine evaluations (50 to 20), then the search budget (1,500 to 500; floors
+  assumed), or names the shortest time. `--budget` and `--evaluations` repeat a run. A time covers team-run, not team-finish.
+- **`team-pick T mini=f03`** and **`team-run T --only mini`** change one type; its old files move to `older/`. The docked checks and
+  the carrier's spar follow the change from T5 on. In the history a team's type is called `team/type`.
+
 ## 1.1.0 (2026-12-24)
 
 ### Release of 1.1.0 (p7-release, 2026-12-24; design coastline-1-1-0 reviewed and accepted by the user)

@@ -468,3 +468,8 @@ own_weight_start_passes: {value: 3, unit: count, source: "assumed (T3): rounds o
 own_weight_tol: {value: 0.01, unit: "-", source: "assumed (T3): the fit ends when the weight moves less than this share"}
 own_weight_growth: {value: 1.3, unit: "-", source: "assumed (T3): grams a drone gains per gram of extra battery (motor, wing and spars follow); only a first guess"}
 own_weight_battery_reserve: {value: 0.03, unit: "-", source: "assumed (T3): battery over the bare need in refine's first tries"}
+# --- plan 4, T3: team-run and --minutes ---
+team_wait_min: {value: 110.0, unit: min, source: "plan4 T3: team-run stops waiting after this (a background command lasts 2 h at most); the work goes on"}
+minutes_refine_floor: {value: 20, unit: count, source: "assumed (plan4 T3): fewest refine evaluations per finalist that --minutes may leave"}
+minutes_search_floor: {value: 500, unit: count, source: "assumed (plan4 T3): smallest search budget that --minutes may leave"}
+minutes_margin: {value: 1.15, unit: "-", source: "assumed (plan4 T3): the time planned for is this much under --minutes"}

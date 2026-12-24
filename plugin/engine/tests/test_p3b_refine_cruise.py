@@ -10,7 +10,7 @@ from aeroforge.refine_cruise import AREA_AXIS, Cruise, cruise_search, shrink_see
 from aeroforge.refine_search import Assessment
 from aeroforge.refine_space import CRUISE, GENES, Axis
 
-REQ = SimpleNamespace(lifting_area_min_m2=0.3)
+REQ = SimpleNamespace(finished_kg=None, lifting_area_min_m2=0.3)
 SCALE, AREA, SPEED, STALL, BEST = 2.7, 0.81, 18.0, 6.5, 0.4
 AXES = (
     Axis("cruise_speed_ms", CRUISE, 0.8, 1.2, 1.0),

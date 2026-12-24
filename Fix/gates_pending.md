@@ -9,7 +9,7 @@ or close; the user gates below were not waited for. Review them in any order. Co
 ### T1 gate A: the full run in the cloud. WAITING
 
 - Look at: `test_runs/<newest name>/summary.txt`, first two lines. Pass if: GREEN and at most 60 minutes.
-- So far: the second run took 15 minutes with 10 red tests, all from comparing two machines; fixed since.
+- Result: `test_runs/b43a40140369` (it holds part A, part B and T2) is GREEN: 1,159 passed, 0 failed, 23 minutes.
 - Part B's commits were made while the runs went on; the laptop ran only the tests of the step being built.
 
 ### T1 gate B: the wind tunnel page. WAITING
@@ -25,6 +25,13 @@ or close; the user gates below were not waited for. Review them in any order. Co
   (four propellers) and `one_mini` (three propellers). Read the `table` lines.
 - Pass if: the tables say what you meant. Ten copies take the same minutes as one, minis come first, and the
   carrier's row says "2 (4 docked)" and "2 (3 docked)".
+
+### T3 gate: two types in 120 minutes. WAITING
+
+- Copy `plugin/engine/tests/fixtures/teams/two_types` to `designs/two_types`, then from `plugin/engine`:
+  `PY -m aeroforge team-run ../../designs/two_types --minutes 120`. If it says `still_running`, run it again.
+- Pass if: it ends in time, and each type has a passing design or says plainly that none passed.
+- Weight rule, old way against new on the coastline brief: the comparison is running; its numbers come here.
 
 ### Question: may the old experimental flow be deleted? (nothing waits for this)
 
