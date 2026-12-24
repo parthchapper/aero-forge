@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from aeroforge import parts_fit, pockets, team_parts
+from aeroforge.acceptance import pick_note
 from aeroforge.brief import load_brief
 from aeroforge.checks import CheckReport, CheckResult
 from aeroforge.constants import number
@@ -301,3 +302,61 @@ def test_a_drone_without_bought_parts_keeps_its_file(design: Design) -> None:
     assert not set(design.model_dump()) & {"servo_tray_m", "motor_can_m"}
     sized = pockets.with_pockets(design, (0.03, 0.02, 0.01), (0.03, 0.03))
     assert Design.model_validate(sized.model_dump()) == sized
+
+
+# --- a calculated motor that is too weak ---------------------------------------------------------
+
+
+def _weak(monkeypatch: pytest.MonkeyPatch, design: Design, needs_w: float) -> None:
+    """The power check passes from needs_w on, as check_power counts it."""
+    gives = number("power_available_frac", "checks") * number("prop_efficiency")
+
+    def judge(self: object, req: Requirements) -> tuple[Design, CheckReport]:
+        margin = installed_power_w(req) * gives / needs_w - 1.0
+        checks = [
+            CheckResult(id="mass", margin=1.0, passed=True, detail={"component_sum_kg": 2.0}),
+            CheckResult(
+                id="power", margin=margin, passed=margin >= 0, detail={"power_required_w": needs_w}
+            ),
+        ]
+        base = json.loads((HOME / "check.json").read_text(encoding="utf-8"))
+        report = CheckReport.model_validate(base).model_copy(update={"checks": tuple(checks)})
+        return design, report
+
+    monkeypatch.setattr(parts_fit._Fit, "_judge", judge)
+
+
+def test_a_drone_whose_motor_is_too_weak_gets_a_real_one_that_is_strong_enough(
+    monkeypatch: pytest.MonkeyPatch, design: Design, req: Requirements
+) -> None:
+    b, usual = load_brief(HOME / "brief.yaml"), options(design, req, req.battery_wh)["motor"][0]
+    gives = number("power_available_frac", "checks") * number("prop_efficiency")
+    shaft = 2 * part(usual.name)[1].watts * number("motor_efficiency")
+    _weak(monkeypatch, design, shaft * gives * 1.1)
+    new, _, report = choose_parts(np.zeros(3), b, req, (usual.name,))
+    assert new.stock is not None and new.stock.motor not in (None, usual.name)
+    assert all(c.passed for c in report.checks)
+    _weak(monkeypatch, design, 1e6)  # no motor is that strong: the usual one, and it still fails
+    new, _, report = choose_parts(np.zeros(3), b, req, ())
+    assert new.stock is not None and new.stock.motor == usual.name
+    assert not all(c.passed for c in report.checks)
+
+
+def test_the_verdict_follows_the_bought_parts(tmp_path: Path) -> None:
+    rows = [
+        {"id": "f1", "refine": "PARTIAL", "failed": ["power"], "short": {"power": 0.2}, "style": 1},
+        {"id": "f2", "refine": "PARTIAL", "failed": ["power"], "short": {"power": 0.1}, "style": 1},
+    ]
+    path = tmp_path / "verified.json"
+    path.write_text(json.dumps({"finalists": rows, "pick_note": pick_note(rows)}), "utf-8")
+    base = CheckReport.model_validate_json((HOME / "check.json").read_text(encoding="utf-8"))
+    good = base.model_copy(
+        update={
+            "checks": tuple(c.model_copy(update={"passed": True}) for c in base.checks),
+            "feasible": True,
+        }
+    )
+    parts_fit._update_verified(tmp_path, "f2", good)
+    after = json.loads(path.read_text(encoding="utf-8"))
+    assert after["finalists"][1]["failed"] == []
+    assert after["pick_note"].startswith("f2 passes every required check with its bought parts")

@@ -19,6 +19,7 @@ from aeroforge.style import wing_surfaces
 
 RULES = "module_rules"
 BODY, BATTERY, CAMERA, TAIL = "body", "battery", "camera", "tail"
+CENTRE = "centre"  # what a wing sits on when there is no body (genome.py)
 SIDES = {"_L": "left", "_R": "right"}
 WHOLE = (0.0, 1.0)
 
@@ -128,6 +129,11 @@ def _half_width_m(d: Design, s: Surface) -> float:
     return max([out, *held])
 
 
+def centre_body(d: Design) -> Body | None:
+    """The body in the middle; None for a flying wing that holds everything itself."""
+    return next((b for b in d.bodies if not b.mirrored), None)
+
+
 def pods(d: Design) -> list[Body]:
     """The mirrored bodies: motor pods and tail booms."""
     return [b for b in d.bodies if b.mirrored]
@@ -184,12 +190,14 @@ def _groups(d: Design) -> tuple[list[list[Surface]], list[Surface]]:
     biggest = max((s.area_m2 for s in lifting), default=0.0)
     big = {s.name for s in lifting if s.area_m2 >= rule("module_wing_area_frac") * biggest}
     by_name = {s.name: s for s in d.surfaces}
+    main = centre_body(d)
+    middle = main.name if main is not None else CENTRE
     groups: list[list[Surface]] = []
     for s in d.surfaces:
         mate = next((g for g in groups if s.joined_to in {x.name for x in g}), None)
         if mate is not None:
             mate.append(s)
-        elif s.name in big and s.host == d.bodies[0].name:
+        elif s.name in big and s.host == middle:
             groups.append([s])
     inside = {s.name for g in groups for s in g}
     on_pods = {b.name for b in pods(d)}
@@ -267,21 +275,23 @@ class _Cutter:
     def tail(self, rest: list[Surface]) -> None:
         """The surfaces behind the wing come off with the end of the body; when there is no free
         place for that cut, and for a canard, each surface comes off by itself."""
-        d, body, room = self.d, self.d.bodies[0], rule("module_cut_clear_m")
+        d, body, room = self.d, centre_body(self.d), rule("module_cut_clear_m")
+        middle_name = body.name if body is not None else CENTRE
         length = numbers("recovery_plate_m")[0]
         middle = float(np.mean([b.centre_m[0] for b in d.boxes]))
         inner = {s.name for s in rest}
-        roots = [s.sections[0] for s in d.surfaces if s.name not in inner and s.host == body.name]
+        roots = [s.sections[0] for s in d.surfaces if s.name not in inner and s.host == middle_name]
         ends = [b.centre_m[0] + b.size_m[0] / 2 for b in d.boxes]
         ends += [r.le_m[0] + r.chord_m for r in roots] + [middle + length / 2]
         behind = [s for s in rest if s.sections[0].le_m[0] > max(ends) + 2 * room]
         fronts = [s.sections[0].le_m[0] for s in behind]
         for s in rest:
             tray = self.trays.get(s.name)
-            if s in behind and tray is not None and body.name in tray.within:
+            if s in behind and tray is not None and middle_name in tray.within:
                 fronts.append(tray.centre_m[0] - tray.size_m[0] / 2)
         cut = min(fronts, default=0.0) - room
-        if behind and max(ends) + room <= cut < body.nose_m[0] + body.length_m - room:
+        end = body.nose_m[0] + body.length_m if body is not None else -np.inf
+        if body is not None and behind and max(ends) + room <= cut < end - room:
             self.body_end = (cut - body.nose_m[0]) / body.length_m
             m = Module(TAIL, TAIL, [Piece(body.name, self.body_end, 1.0)])
             m.pieces += [Piece(p) for s in behind for p in instance_names(s.name, s.mirrored)]
@@ -307,7 +317,9 @@ def split(d: Design) -> Split:
     c.tail(rest)
     for b in pods(d):  # last: a pod may hang on a wing that is small enough to come off whole
         c.pod(b)
-    c.body.pieces.append(Piece(d.bodies[0].name, 0.0, c.body_end))
+    main = centre_body(d)
+    if main is not None:
+        c.body.pieces.append(Piece(main.name, 0.0, c.body_end))
     for box in d.boxes:
         kind = {"battery": BATTERY, "payload": CAMERA}.get(box.name)
         if kind is not None:  # both lift out through their hatch
@@ -318,6 +330,9 @@ def split(d: Design) -> Split:
         whole = Split(c.modules, [])
         for part in instance_names(p.name, p.mirrored):
             tail = part[len(p.name) :]
+            if host is None and not tail:  # on the middle of a flying wing
+                c.body.pieces.append(Piece(part))
+                continue
             where = f"{p.host}{tail if host is None or host.mirrored else ''}"
             whole.holder(where, min(max(at, 0.0), 1.0)).pieces.append(Piece(part))
     in_body = {n for n, t in c.trays.items() if t.within and n not in t.within}

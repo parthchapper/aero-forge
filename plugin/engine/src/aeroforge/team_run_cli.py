@@ -9,6 +9,7 @@ from pathlib import Path
 
 from aeroforge.constants import number
 from aeroforge.paths import TEAM_FILE
+from aeroforge.refine_search import CANNOT_REPAIR, PARTIAL
 from aeroforge.team import Team, TeamError, load_team
 from aeroforge.team_brief import type_brief
 from aeroforge.team_state import LOG_FILE, State, is_running, read_state
@@ -103,7 +104,10 @@ def type_line(folder: Path, name: str, entry: dict) -> str:
         f"passes; fails only {', '.join(row['failed'])}" if row["failed"] else "passes every check"
     )
     shown = " ".join(entry.get("shown", [])) or "none"
-    return f"{pick} ({row['refine'] or 'not refined'}{weight}), {verdict} Built to show: {shown}."
+    how = row["refine"] or "not refined"
+    if how in (PARTIAL, CANNOT_REPAIR) and not row["failed"]:
+        how = "passes with bought parts"
+    return f"{pick} ({how}{weight}), {verdict} Built to show: {shown}."
 
 
 def summary(folder: Path, team: Team, status: str) -> Summary:

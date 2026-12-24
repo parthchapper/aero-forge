@@ -19,7 +19,7 @@ from aeroforge.models import Brief, Design, Requirements, instance_names
 from aeroforge.modules import Plan, cad_parts, give_sizes, plan, rows_of, section, write_modules
 from aeroforge.physics_cli import load_design
 from aeroforge.reference import reference_genome, reference_names
-from aeroforge.split import blocked, module_kg, rule, split
+from aeroforge.split import blocked, centre_body, module_kg, rule, split
 
 HOME = Path(__file__).parent / "fixtures" / "docked" / "two"
 
@@ -230,3 +230,22 @@ def test_a_pod_may_hang_on_a_wing_that_is_small_enough_to_come_off_whole(
         assert set(pods) <= set(parts), name
         tried += 1
     assert tried
+
+
+@pytest.mark.parametrize("name", ["wing_only", "pods_only"])
+def test_a_drone_without_a_body_comes_apart_too(name: str) -> None:
+    home = Path(__file__).parent / "fixtures" / "no_body"
+    d = load_design(home / f"{name}.yaml")
+    text = (home / "requirements.json").read_text(encoding="utf-8")
+    assert centre_body(d) is None
+    s = split(d)
+    share: dict[str, float] = {}
+    for m in s.modules:
+        for p in m.pieces:
+            share[p.part] = share.get(p.part, 0.0) + p.end - p.start
+    assert all(v == pytest.approx(1.0) for v in share.values())
+    parts = [x for g in (d.surfaces, d.bodies, d.propulsors) for x in g]
+    assert set(share) == {n for x in parts for n in instance_names(x.name, x.mirrored)}
+    assert sum(m.kind == "wing" for m in s.modules) >= 2  # the pods are not taken for the body
+    kg = plan("x", d, Requirements.model_validate_json(text), 0.2).kg
+    assert set(kg) == {m.name for m in s.modules} and min(kg.values()) > 0
