@@ -6,7 +6,6 @@ stand-in for the visual critic agent) -> build --full -> render -> report. Slow:
 takes minutes per finalist on a small machine. The full run cuts the finalists to two with ten
 refine evaluations each; the release tier runs the sequence at full size (plan 4, T1)."""
 
-import functools
 import json
 import shutil
 from pathlib import Path
@@ -102,7 +101,10 @@ def _check_delivery(d: Path, verified: dict) -> None:
 @pytest.fixture
 def small_refine(monkeypatch: pytest.MonkeyPatch) -> None:
     """`refine` with SMALL_LIMITS (the workers get them as an argument)."""
-    limited = functools.partial(run_refine, limits=SMALL_LIMITS)
+
+    def limited(folder: Path, workers: int, _limits: RefineLimits) -> tuple[dict, float]:
+        return run_refine(folder, workers, SMALL_LIMITS)
+
     monkeypatch.setattr(refine_cli, "run_refine", limited)
 
 
