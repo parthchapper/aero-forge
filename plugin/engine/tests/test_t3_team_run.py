@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -245,45 +245,54 @@ def test_fewer_evaluations_keep_the_parts_in_proportion() -> None:
     assert Numbers(evaluations=full_evaluations()).limits().resolved() == full
 
 
+def _keep_one(path: Path) -> None:
+    payload = json.loads((path / "finalists.json").read_text(encoding="utf-8"))
+    payload["finalists"] = payload["finalists"][:1]
+    text = json.dumps(payload, indent=1)
+    (path / "finalists.json").write_text(text, encoding="utf-8", newline="\n")
+
+
+@pytest.fixture(scope="module")
+def worked(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
+    """Two types designed side by side on one pool, with the real stages. One finalist of each is
+    kept: two took over the 25 minutes a test may have."""
+
+    def search_short(job: Job) -> None:
+        job.state.update(job.name, seed=5)
+        team_stages.search_stage(job)
+        _keep_one(job.folder)
+
+    base = tmp_path_factory.mktemp("worked")
+    folder, history = _team(base), base / "history.jsonl"
+    stages = {k: v for k, v in STAGES.items() if k != "show"} | {"search": search_short}
+    numbers = dict.fromkeys(("mini", "carrier"), Numbers(40, 3))
+    with pytest.MonkeyPatch.context() as patch:
+        _use(patch, stages)
+        assert team_work.work(folder, None, numbers, history, 2, time.time()) == 0
+    yield folder
+
+
 @pytest.mark.slow
+@pytest.mark.parametrize("name", ["mini", "carrier"])
 def test_a_team_gives_the_same_bytes_as_the_normal_commands(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    name: str, worked: Path, tmp_path: Path
 ) -> None:
-    """Two types side by side on one pool, each against its own search, refine and verify with the
-    same seed. One finalist of each is kept: two took over the 25 minutes a test may have."""
+    """Each type of the team against its own derive, search, refine and verify, same seed."""
     from aeroforge.physics_cli import derive_cmd
     from aeroforge.refine_cli import refine_cmd
     from aeroforge.search_cli import search_cmd, verify_cmd
     from aeroforge.time_split import with_evaluations
 
-    folder, alone, history = _team(tmp_path), tmp_path / "alone", tmp_path / "history.jsonl"
-    stages = {k: v for k, v in STAGES.items() if k != "show"}
-
-    def keep_one(path: Path) -> None:
-        payload = json.loads((path / "finalists.json").read_text(encoding="utf-8"))
-        payload["finalists"] = payload["finalists"][:1]
-        text = json.dumps(payload, indent=1)
-        (path / "finalists.json").write_text(text, encoding="utf-8", newline="\n")
-
-    def search_short(job: Job) -> None:
-        job.state.update(job.name, seed=5)
-        team_stages.search_stage(job)
-        keep_one(job.folder)
-
-    _use(monkeypatch, stages | {"search": search_short})
-    numbers = dict.fromkeys(("mini", "carrier"), Numbers(40, 3))
-    assert team_work.work(folder, None, numbers, history, 2, time.time()) == 0
-    for name in numbers:
-        one = alone / name
-        one.mkdir(parents=True)
-        shutil.copyfile(folder / name / "brief.yaml", one / "brief.yaml")
-        assert derive_cmd(one / "brief.yaml", None)[1] == 0
-        search_cmd(one, 5, 40, history, 2, None)
-        keep_one(one)
-        refine_cmd(one, 2, with_evaluations(3))
-        verify_cmd(one, history, 2)
-        for file in ("finalists.json", "refined.json", "verified.json"):
-            assert (one / file).read_bytes() == (folder / name / file).read_bytes(), file
+    one, history = tmp_path / "alone" / name, tmp_path / "history.jsonl"
+    one.mkdir(parents=True)
+    shutil.copyfile(worked / name / "brief.yaml", one / "brief.yaml")
+    assert derive_cmd(one / "brief.yaml", None)[1] == 0
+    search_cmd(one, 5, 40, history, 2, None)
+    _keep_one(one)
+    refine_cmd(one, 2, with_evaluations(3))
+    verify_cmd(one, history, 2)
+    for file in ("finalists.json", "refined.json", "verified.json"):
+        assert (one / file).read_bytes() == (worked / name / file).read_bytes(), file
 
 
 if __name__ == "__main__":  # the second program of the tests above
