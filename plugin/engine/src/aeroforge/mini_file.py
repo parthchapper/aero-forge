@@ -2,6 +2,7 @@
 carrier's folder, and added to the carrier's requirements wherever they are read. A changed mini
 changes that one file, so the carrier's search and its finalists stay as they are."""
 
+import hashlib
 from pathlib import Path
 
 import numpy as np
@@ -105,3 +106,14 @@ def minis_wh(b: Brief, c: Carries) -> float:
     refill = c.cruise_w * away / 60.0 / number("dock_charge_efficiency") if c.air_docking else 0.0
     usual = c.cruise_w * (whole - away) / 60.0 + refill
     return c.count * max(stuck, usual) / number("battery_usable_frac")
+
+
+def stamp(team: Team, carrier: str, finalist: Path) -> str:
+    """What a carrier's docking checks belong to: the mini's finished design and its place."""
+    load = team.carried(carrier)
+    mini = team.types[load[0]] if load else None
+    place = (load, team.side(carrier), team.air_docking(carrier), mini and mini.job_min)
+    digest = hashlib.sha256(repr(place).encode())
+    for name in ("design.yaml", "check.json"):
+        digest.update((finalist / name).read_bytes())
+    return digest.hexdigest()[:16]

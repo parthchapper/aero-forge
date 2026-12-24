@@ -1,0 +1,10 @@
+cruise_speed_ms: 15.0
+dock_kg: 0.15
+endurance_min: 40.0
+launch: hand
+payload_box_m:
+- 0.05
+- 0.05
+- 0.04
+payload_mass_kg: 0.2
+span_max_m: 1.6

@@ -55,7 +55,9 @@ def _run_type(job: Job, needs: list[threading.Event], flags: dict[str, threading
             event.wait()
         job.state.update(job.name, status=RUNNING, message="")
         for stage, run in STAGES.items():
-            if stage not in job.state.type(job.name)["stages"]:
+            if stage == "mini":
+                run(job)
+            elif stage not in job.state.type(job.name)["stages"]:
                 start = time.perf_counter()
                 run(job)
                 job.state.finish(job.name, stage, time.perf_counter() - start)
@@ -86,7 +88,7 @@ def design(team: Team, folder: Path, state: State, pool: WorkerPool, history: Pa
             pool.wait_for_idle_worker(SETTLE_S)
         load = team.carried(name)
         needs = [flags[load[0]]["verify"]] if load else []
-        job = Job(name, folder / name, pool, state, history)
+        job = Job(name, folder / name, pool, state, history, team)
         thread = threading.Thread(target=_run_type, args=(job, needs, flags[name]), name=name)
         thread.start()
         threads.append(thread)

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from aeroforge.paths import TEAM_FILE
+from aeroforge.team import Team
 from aeroforge.team_state import State
 from aeroforge.time_split import Numbers
 from aeroforge.timings import record
@@ -16,6 +17,8 @@ from aeroforge.workers import WorkerPool
 
 OLDER = "older"  # where the files of a type's earlier runs go
 KEPT = ("brief.yaml", "brief.yours.yaml", OLDER)
+# what a carrier makes again for another mini
+REPEATED = ("mini.json", "verified.json", "tunnel", "report.md", "docked.md", "docked.html")
 
 
 class NotFeasibleError(RuntimeError):
@@ -31,6 +34,7 @@ class Job:
     pool: WorkerPool
     state: State
     history: Path
+    team: Team | None = None  # for a carrier, which follows its mini
 
     @property
     def numbers(self) -> Numbers:
@@ -79,8 +83,10 @@ def verify_stage(job: Job) -> None:
     start = time.perf_counter()
     payload, _ = run_verify(job.pool, job.folder, job.history)
     record(job.folder, "verify", time.perf_counter() - start)
-    first = next(iter(payload["critic_ids"] or payload["order"]), None)  # type: ignore[call-overload]
-    job.state.update(job.name, pick=first, picked_by="verify")
+    before = job.state.type(job.name).get("pick")  # of a carrier that gets another mini
+    if before is None:
+        first = next(iter(payload["critic_ids"] or payload["order"]), None)  # type: ignore[call-overload]
+        job.state.update(job.name, pick=first, picked_by="verify")
 
 
 def show_finalist(folder: Path, fid: str) -> tuple[bool, dict[str, float]]:
@@ -126,12 +132,41 @@ def show_stage(job: Job) -> None:
         short = count - len(shown)
         trying, spare = spare[:short], spare[short:]
     job.state.update(job.name, shown=shown)
-    pick = job.state.type(job.name).get("pick")
-    if shown and pick not in shown:
+    entry = job.state.type(job.name)
+    pick = entry.get("pick")
+    chosen = (job.folder / "genome.json").is_file() or entry.get("picked_by") == "user"
+    if shown and pick not in shown and not chosen:
         job.state.update(job.name, pick=shown[0])
 
 
+def mini_stage(job: Job) -> None:
+    """For a carrier: keep the finished mini it holds in mini.json. When that is another one than
+    before, a carrier that was finished repeats only what depends on it (its spar, the docking
+    checks, the pages); its search and its finalists stay."""
+    load = job.team.carried(job.name) if job.team else None
+    if load is None:
+        return
+    from aeroforge.mini_file import carried, measure, stamp, write_mini
+
+    mini = load[0]
+    home, fid = job.folder.parent / mini, job.state.type(mini).get("pick")
+    if fid is None:
+        raise NotFeasibleError(f"its mini {mini} has no finished design. Try: solve that first")
+    now = stamp(job.team, job.name, home / "finalists" / fid)  # type: ignore[arg-type]
+    entry = job.state.type(job.name)
+    if entry.get("mini") == now:
+        return
+    c = carried(job.team, job.name, mini, job.pool.submit(measure, home, fid).result())  # type: ignore[arg-type]
+    if "verify" in entry["stages"]:
+        put_aside(job.folder, REPEATED)
+        kept = {k: v for k, v in entry["stages"].items() if k not in ("verify", "show")}
+        job.state.update(job.name, stages=kept, finished=None)
+    write_mini(job.folder, c)
+    job.state.update(job.name, mini=now)
+
+
 STAGES: dict[str, Callable[[Job], None]] = {
+    "mini": mini_stage,  # always looked at again; the others run once
     "derive": derive_stage,
     "search": search_stage,
     "refine": refine_stage,
@@ -140,10 +175,11 @@ STAGES: dict[str, Callable[[Job], None]] = {
 }
 
 
-def put_aside(folder: Path) -> None:
-    """Move the files of a type's earlier run to older/<n>/, so nothing old mixes with the new run
-    and nothing is lost."""
+def put_aside(folder: Path, names: tuple[str, ...] | None = None) -> None:
+    """Move the files of a type's earlier run (or only the named ones) to older/<n>/, so nothing
+    old mixes with the new run and nothing is lost."""
     old = [p for p in folder.iterdir() if p.name not in KEPT and p.name != TEAM_FILE]
+    old = old if names is None else [p for p in old if p.name in names]
     if not old:
         return
     k = 1 + sum(1 for _ in (folder / OLDER).glob("*")) if (folder / OLDER).is_dir() else 1

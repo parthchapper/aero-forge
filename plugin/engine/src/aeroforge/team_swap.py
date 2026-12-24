@@ -144,11 +144,19 @@ def report_lines(
 
 
 def write_report(
-    folder: Path, team: Team, sizes: dict[str, Size], swaps: dict[tuple[str, str], Swap | str]
+    folder: Path,
+    team: Team,
+    sizes: dict[str, Size],
+    swaps: dict[tuple[str, str], Swap | str],
+    docked: dict[str, list[str]] | None = None,
 ) -> Path:
-    """team_report.md and team_size.json of a team folder."""
+    """team_report.md and team_size.json of a team folder. docked: the lines on each carrier with
+    its minis on."""
     path = folder / REPORT
-    text = "\n".join(report_lines(team, sizes, swaps)) + "\n"
+    lines = report_lines(team, sizes, swaps)
+    for name, told in (docked or {}).items():
+        lines += ["", f"## {name} with its minis", "", *told]
+    text = "\n".join(lines) + "\n"
     path.write_text(text, encoding="utf-8", newline="\n")
     data = {
         "counts": {n: vars(s) for n, s in sizes.items()},

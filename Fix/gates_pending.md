@@ -59,6 +59,26 @@ All three: 18 m/s cruise, 5 m/s of wind (16.6 m/s over the ground on average), 1
 - Each count has 1 spare, listed apart. Pass if: you agree with the numbers and the reasons.
 - Please check the assumed ones: 15 min on the ground, 40 min on station, flights of at most 90 min, a mini's job of 10 min.
 
+### T5 gate: minis on the wingtips. WAITING
+
+- Copy `plugin/engine/tests/fixtures/teams/two_minis` to `designs/two_minis`, then from `plugin/engine`:
+  `PY -m aeroforge team-run ../../designs/two_minis --minutes 120`, then `PY -m aeroforge team-finish ../../designs/two_minis`.
+  The same with `one_mini`. Then change the mini: `team-run ../../designs/two_minis --only mini` and `team-finish` again.
+- Look at: `designs/two_minis/carrier/docked.html` (turn it round) and `docked.md` beside it.
+- Pass if: the docked aircraft looks like your idea, the lopsided and docking numbers make sense, and the new mini
+  fits without a new carrier (the carrier's `finalists.json` keeps its date).
+- Tried so far on one hand-picked pair of designs, not on a searched team: with two minis 3.54 m wide and 3.66 kg, no aileron;
+  with one mini 1.0 deg at cruise and 2.1 at 11 m/s; docking at 15 m/s needs 2.5 of the 5 deg allowed.
+- The planner's 4.1 deg for docking is right at 11 m/s; at 14.4 m/s I get 2.4. The drones dock at cruise speed.
+
+### Question: one frozen test depends on the cloud machine's processor (nothing waits for this)
+
+`test_derive_on_the_sample_brief_reproduces_the_frozen_requirements` failed once in the cloud: L/D 12.2983263 instead of 12.2983333.
+It passes on the laptop and in the other cloud runs. Cause: a stopping rule in `derive` can end one step earlier or later when
+the last digit of an airfoil result differs. I made it happen on the laptop with rounding noise, also with the code from before T3.
+Recommended, and done: keep the test as strict as it is, name the processor in every red result, and run it again when it
+fails. The real cure is a stopping rule that is not so sharp, but that moves frozen values, so it needs your OK.
+
 ### Question: may the old experimental flow be deleted? (nothing waits for this)
 
 `viewer.html` no longer uses it. Recommended: yes, delete. Until you answer, everything stays on disk, unused:

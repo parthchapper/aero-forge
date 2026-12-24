@@ -80,6 +80,21 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
   `constants.yaml` (`team_*`): 15 min on the ground, flights of at most 90 min, 40 min on station, 10 min for a mini's job.
 - A brief that `team-run` wrote is marked; the user's own file stays as `brief.yours.yaml` and is what the next run reads.
 
+### T5: minis on the wingtips, with air docking (t5-wip, 2026-12-24)
+
+- **A docked mini carries its own weight on its own wing**, so the search does not change. `docked.py` joins carrier and minis,
+  `lateral.py` finds the aileron and motor split that hold one-sided aircraft straight.
+- **Shape rules** come from today's controls: level tips, no joined tips, the carrier's own propellers inboard, a mini's in the centre.
+- **Joints** (80 g per wingtip, 15 g charge board, both tips of both types) and the minis' energy count from `derive` on. The
+  spar is sized with the minis on, for 4 g with 30 % of their lift gone and 1.5 g with none.
+- **Nine checks** (`dock_checks.py`) in refine, verify and as built, never in the search. A carrier passes only with them.
+- `team-finish` adds `docked.html` (the docked aircraft in its own wind tunnel) and `docked.md` (checks, and weight, balance,
+  aileron and thrust in each state for the autopilot) to the carrier, and a section to `team_report.md`.
+- **Another mini repeats only the carrier's verify, previews and pages**; its search, finalists and refine stay as they were.
+- Planner's numbers: leftover roll 0.36 N m and aileron 1.7 deg at 14.4 m/s hold (1.64), 2.9 at 11 m/s too. The docking number,
+  4.1 deg, comes out at 11 m/s, not at 14.4 (2.4 there), so the test uses 11. Carriers dock at cruise speed, where it is easier.
+- All sizes, weights, forces and limits of docking are assumed, in `constants.yaml`.
+
 ## 1.1.0 (2026-12-24)
 
 ### Release of 1.1.0 (p7-release, 2026-12-24; design coastline-1-1-0 reviewed and accepted by the user)

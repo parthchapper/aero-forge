@@ -1,0 +1,246 @@
+family:
+  sweep_deg: 0.0
+  taper: 0.6
+  dihedral_deg: 3.0
+  tip_style: square
+  camber_frac: 0.02
+  camber_loc_frac: 0.4
+  tc: 0.12
+  body_fineness: 7.0
+  body_section_exp: 2.5
+  body_nose_frac: 0.22
+  body_tail_frac: 0.4
+  body_width_ratio: 1.0
+  body_tail_upsweep_deg: 0.0
+  body_rise_x_frac: null
+  body_panels_fixed: false
+  box_layout: inline
+  layout: free
+  shape:
+    style: smooth
+    sides: 8
+    stations: 3
+    chine_z_frac: 0.0
+    belly_flat_frac: 0.0
+    roof_pitch_deg: 45.0
+    side_tumblehome_deg: 0.0
+    lower_flare_deg: 0.0
+    nose: point
+    tail: point
+    tail_flatten: 0.0
+    tail_end_size_frac: 0.18
+    max_section_x_frac: 0.41
+    linear_edges: false
+    dropped: []
+    coarseness: 0.0
+  airfoil_facets: 0
+  edge_alignment: 'off'
+  edge_angles_deg: []
+  edge_body_angles_deg: []
+  facet_coarseness: 0.0
+  facet_notes: []
+lifting_area_m2: 0.3623341320249062
+surfaces:
+- name: surface0
+  host: body0
+  mirrored: true
+  camber_frac: 0.02
+  camber_loc_frac: 0.4
+  tc: 0.12
+  sweep_deg: 0.0
+  cant_deg: 3.0
+  taper: 0.6
+  aspect_ratio: 8.000000000000002
+  tip_style: square
+  joined_to: null
+  sections:
+  - le_m:
+    - 0.25766219978743193
+    - 0.0
+    - 0.019523406806639984
+    chord_m: 0.2265665824227133
+    cant_deg: 3.0
+    twist_deg: 0.0
+  - le_m:
+    - 0.28031885802970324
+    - 0.7240194585463298
+    - 0.057467658786763035
+    chord_m: 0.13593994945362797
+    cant_deg: 3.0
+    twist_deg: 0.0
+  n_structural: 2
+  area_m2: 0.26282197130602575
+  projected_area_m2: 0.26246178292861644
+  control:
+    chord_frac: 0.25
+    span_start_frac: 0.3
+    span_end_frac: 0.95
+  spar:
+    od_m: 0.014
+    id_m: 0.012
+    chord_frac: 0.3
+  incidence_deg: 0.0
+  airfoil_facets: 0
+- name: surface1
+  host: body0
+  mirrored: true
+  camber_frac: 0.02
+  camber_loc_frac: 0.4
+  tc: 0.12
+  sweep_deg: 0.0
+  cant_deg: 0.0
+  taper: 0.6
+  aspect_ratio: 4.5
+  tip_style: square
+  joined_to: null
+  sections:
+  - le_m:
+    - 0.5688066139763397
+    - 0.0
+    - 0.0
+    chord_m: 0.18622002843885316
+    cant_deg: 0.0
+    twist_deg: 0.0
+  - le_m:
+    - 0.587428616820225
+    - 0.33519605118993573
+    - 0.0
+    chord_m: 0.11173201706331189
+    cant_deg: 0.0
+    twist_deg: 0.0
+  n_structural: 2
+  area_m2: 0.09987234909628977
+  projected_area_m2: 0.09987234909628977
+  control:
+    chord_frac: 0.35
+    span_start_frac: 0.0
+    span_end_frac: 1.0
+  spar:
+    od_m: 0.006
+    id_m: 0.004
+    chord_frac: 0.3
+  incidence_deg: -4.478442323099689
+  airfoil_facets: 0
+- name: surface2
+  host: body0
+  mirrored: false
+  camber_frac: 0.0
+  camber_loc_frac: 0.4
+  tc: 0.12
+  sweep_deg: 8.0
+  cant_deg: 90.0
+  taper: 0.6
+  aspect_ratio: 1.9999999999999996
+  tip_style: square
+  joined_to: null
+  sections:
+  - le_m:
+    - 0.5330376345344424
+    - 0.0
+    - 0.0018142120278230303
+    chord_m: 0.22198900788075032
+    cant_deg: 90.0
+    twist_deg: 0.0
+  - le_m:
+    - 0.5801953516923706
+    - 1.0874325117882296e-17
+    - 0.17940541833242327
+    chord_m: 0.13319340472845018
+    cant_deg: 90.0
+    twist_deg: 0.0
+  n_structural: 2
+  area_m2: 0.03153863655672308
+  projected_area_m2: 1.931184515433131e-18
+  control:
+    chord_frac: 0.25
+    span_start_frac: 0.3
+    span_end_frac: 0.95
+  spar:
+    od_m: 0.006
+    id_m: 0.004
+    chord_frac: 0.3
+  incidence_deg: 0.0
+  airfoil_facets: 0
+bodies:
+- name: body0
+  mirrored: false
+  nose_m:
+  - 0.0
+  - 0.0
+  - 0.0
+  length_m: 0.7681623028328084
+  half_width_m: 0.05486873591662918
+  half_height_m: 0.03657915727775279
+  section_exp: 2.5
+  nose_frac: 0.22
+  tail_frac: 0.4
+  tail_radius_frac: 0.18
+  tail_upsweep_deg: 0.0
+  rise_x_frac: null
+  facets: null
+- name: pod
+  mirrored: true
+  nose_m:
+  - 0.13443973231830542
+  - 0.2172058375638989
+  - 0.0309066824006769
+  length_m: 0.28893214431512876
+  half_width_m: 0.020638010308223483
+  half_height_m: 0.020638010308223483
+  section_exp: 2.5
+  nose_frac: 0.22
+  tail_frac: 0.4
+  tail_radius_frac: 0.18
+  tail_upsweep_deg: 0.0
+  rise_x_frac: null
+  facets: null
+propulsors:
+- name: prop1
+  host: pod
+  mirrored: true
+  hub_m:
+  - 0.09235752739179033
+  - 0.2172058375638989
+  - 0.0309066824006769
+  attach_m:
+  - 0.13443973231830542
+  - 0.2172058375638989
+  - 0.0309066824006769
+  diameter_m: 0.19411596507403503
+  pusher: false
+boxes:
+- name: battery
+  host: body0
+  centre_m:
+  - 0.2323943268079588
+  - 0.0
+  - 0.0
+  size_m:
+  - 0.10190167507646725
+  - 0.05095083753823362
+  - 0.03396722502548908
+- name: payload
+  host: body0
+  centre_m:
+  - 0.3194054983470578
+  - 0.0
+  - 0.0
+  size_m:
+  - 0.05
+  - 0.05
+  - 0.04
+- name: avionics
+  host: body0
+  centre_m:
+  - 0.40440549834705775
+  - 0.0
+  - 0.0
+  size_m:
+  - 0.1
+  - 0.06
+  - 0.035
+notes:
+- 'surface0 spar: no catalogue tube that fits passes the trimmed load, kept the 14
+  mm stock tube that fits'
+- 'surface2 spar: fin, no load model, so the smallest catalogue tube that fits (6
+  mm) and no strength check'

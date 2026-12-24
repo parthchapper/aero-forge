@@ -9,46 +9,32 @@ from dataclasses import dataclass, field
 import numpy as np
 
 import aeroforge.checks as checks
-from aeroforge.airplane import span_m, wing
+from aeroforge.airplane import span_m
 from aeroforge.brief import resolve
 from aeroforge.constants import number
 from aeroforge.dock_path import (
     FAR,
-    Drone,
     bump,
     path_ailerons,
     propeller_room_m,
     sampled,
     way_out_m,
 )
+from aeroforge.dock_state import Case, Held, State, cg, motors_of, power_w
 from aeroforge.docked import (
     BOTH,
-    LEFT,
     RIGHT,
     dock_offset_m,
     docked_design,
     main_wing,
-    mini_item,
     tip,
     tip_angle_deg,
 )
-from aeroforge.lateral import (
-    Motor,
-    added,
-    halves,
-    lifting,
-    loads,
-    motor_split,
-    roll_per_deg,
-    turned,
-)
-from aeroforge.mass import BASIS_OWN, MassItem, cg_range, installed_power_w, total_mass_kg
-from aeroforge.mini_file import polar
+from aeroforge.mass import BASIS_OWN, cg_range, installed_power_w, total_mass_kg
 from aeroforge.missing_mass import flown_items
-from aeroforge.models import Brief, Carries, Design, Requirements
+from aeroforge.models import Brief, Design, Requirements
 from aeroforge.team_brief import flight_min
 from aeroforge.tier2 import tier2
-from aeroforge.trim import AeroResult
 
 # the normal checks the docked aircraft repeats. Weight limits, spars and the stall order belong to
 # each drone (the spars are sized with the minis on), and the energy is worked out per phase
@@ -63,18 +49,6 @@ DOCKED = (
 )
 
 
-@dataclass(frozen=True)
-class State:
-    """One row of the autopilot's table."""
-
-    name: str
-    speed_ms: float
-    mass_kg: float
-    cg_m: tuple[float, float, float]
-    aileron_deg: float
-    thrust_n: dict[str, float]
-
-
 @dataclass
 class Docking:
     """What the checks found out on the way: for the report and the autopilot's table."""
@@ -85,131 +59,6 @@ class Docking:
     flap_deg: float = 0.0
     states: list[State] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
-
-
-@dataclass(frozen=True)
-class Case:
-    """The finished carrier alone, and its mini."""
-
-    design: Design
-    brief: Brief
-    req: Requirements
-    mini: Carries
-    items: tuple[MassItem, ...]
-    aero: AeroResult
-
-    @property
-    def kg(self) -> float:
-        """Weight of the carrier alone."""
-        return total_mass_kg(self.items)
-
-    @property
-    def cruise_ms(self) -> float:
-        """The cruise speed of its finished design."""
-        return next(p.speed_ms for p in self.req.points if p.id == "P3")
-
-    def drag_n(self, v: float) -> float:
-        """Drag of the carrier alone in level flight."""
-        weight, rho = self.kg * number("gravity_m_s2"), self.aero.flight.rho_kg_m3
-        return _power_w(*polar(self.aero), self.design.lifting_area_m2, weight, v, rho) / v
-
-    def held(self, side: str) -> int:
-        """How many minis are on."""
-        return 2 if side == BOTH else 1
-
-    def docked_items(self, side: str) -> tuple[MassItem, ...]:
-        """The masses with the mini(s) of `side` on."""
-        by = dock_offset_m(self.design, self.mini.design)
-        return (*self.items, mini_item(self.mini, side, by))
-
-    def drone(self) -> Drone:
-        """The carrier for the solver."""
-        return _drone(self.design, self.kg, _cg(self.items))
-
-    def mini_drone(self) -> Drone:
-        """The mini for the solver, in its own frame."""
-        return _drone(self.mini.design, self.mini.mass_kg, np.asarray(self.mini.cg_m))
-
-
-def _cg(items: tuple[MassItem, ...]) -> np.ndarray:
-    fore, aft = cg_range(items)
-    return (fore + aft) / 2
-
-
-def _drone(d: Design, kg: float, cg_m: np.ndarray) -> Drone:
-    main = main_wing(d)
-    rest = [wing(s, 0.0, True) for s in d.surfaces if s.name != main.name]
-    return Drone(wing(main, 0.0, True), rest, kg * number("gravity_m_s2"), cg_m)
-
-
-def _power_w(cd0: float, k: float, area_m2: float, weight_n: float, v: float, rho: float) -> float:
-    """Drag power [W] of a drone in level flight."""
-    q_s = 0.5 * rho * v**2 * area_m2
-    return (cd0 + k * (weight_n / q_s) ** 2) * q_s * v
-
-
-def _motors_of(d: Design, most_n: float, name: str, move_m: float = 0.0) -> list[Motor]:
-    """The motors of one drone, moved sideways, sharing most_n of thrust."""
-    at = [
-        (f"{name}{p.name}{mark}", s * p.hub_m[1] + move_m)
-        for p in d.propulsors
-        for mark, s in ((("_L", -1.0), ("_R", 1.0)) if p.mirrored else (("", 1.0),))
-    ]
-    return [Motor(n, float(y), most_n / len(at)) for n, y in at]
-
-
-def _motors(x: Case, side: str, v: float) -> list[Motor]:
-    """Every motor of the docked aircraft and the most it pulls at a speed."""
-    usable = number("power_available_frac", "checks") * number("prop_efficiency") / v
-    out = _motors_of(x.design, installed_power_w(x.req) * usable, "")
-    by = float(dock_offset_m(x.design, x.mini.design)[1])
-    for s, mark in ((-1.0, LEFT), (1.0, RIGHT)):
-        if side in (BOTH, mark):
-            out += _motors_of(x.mini.design, x.mini.installed_w * usable, f"mini {mark} ", s * by)
-    return out
-
-
-class Held:
-    """The carrier with the mini(s) of `side` on, each held at the angle where it lifts its own
-    weight. One lift model and one aileron slope serve every speed."""
-
-    def __init__(self, x: Case, side: str, speed_ms: float) -> None:
-        self.x, self.side, self.rho = x, side, x.aero.flight.rho_kg_m3
-        self.big, self.small = x.drone(), x.mini_drone()
-        self.by = dock_offset_m(x.design, x.mini.design)
-        self.groups = [self.big.wings()]
-        for s in (RIGHT, LEFT):
-            if side in (BOTH, s):
-                by = (float(self.by[0]), float(self.by[1]), float(self.by[2]))
-                right = turned(self.small.wings(), 0.0, by)
-                self.groups.append(right if s == RIGHT else [halves(w)[1] for w in right])
-        self.model = lifting(self.groups, speed_ms, self.rho)
-        self.aileron = roll_per_deg(self.big.main, speed_ms, self.rho) / speed_ms**2
-        self.items = x.docked_items(side)
-
-    def at(self, v: float) -> tuple[float, State, float]:
-        """(the mini's angle to the carrier [deg], the state, the busiest motor's share of its
-        limit) in level flight at v."""
-        x, c, rho, cg = self.x, self.x.mini, self.rho, _cg(self.items)
-        minis = len(self.groups) - 1
-        want = [self.big.weight_n, *[self.small.weight_n] * minis]
-        angles = self.model.angles(want, v, rho)
-        held = [turned(g, a) for g, a in zip(self.groups, angles, strict=True)]
-        out = loads(held, v, rho)
-        roll = added([o.lifting(w) for o, w in zip(out, want, strict=True)]).roll_nm(cg)
-        area = c.design.lifting_area_m2
-        each = _power_w(c.cd0, c.k, area, self.small.weight_n, v, rho) / v
-        y = float(self.by[1]) * {BOTH: 0.0, LEFT: -1.0, RIGHT: 1.0}[self.side]
-        split = motor_split(_motors(x, self.side, v), x.drag_n(v) + minis * each, each * y)
-        state = State(
-            name="docked" if minis == c.count else "one mini left",
-            speed_ms=v,
-            mass_kg=total_mass_kg(self.items),
-            cg_m=(float(cg[0]), float(cg[1]), float(cg[2])),
-            aileron_deg=float(roll / (self.aileron * v**2)),
-            thrust_n=split.thrust_n,
-        )
-        return float(angles[1] - angles[0]), state, split.share
 
 
 # --- the checks ------------------------------------------------------------------------------
@@ -317,7 +166,7 @@ def docking(x: Case, info: Docking) -> list[checks.CheckResult]:
     g = number("gravity_m_s2")
     used = {
         "carrier": x.drag_n(v) * v / installed_power_w(x.req),
-        "mini": _power_w(c.cd0, c.k, c.design.lifting_area_m2, c.mass_kg * g, v, rho)
+        "mini": power_w(c.cd0, c.k, c.design.lifting_area_m2, c.mass_kg * g, v, rho)
         / c.installed_w,
     }
     share = number("power_available_frac", "checks") * number("prop_efficiency")
@@ -357,22 +206,32 @@ def docking(x: Case, info: Docking) -> list[checks.CheckResult]:
 # --- together --------------------------------------------------------------------------------
 
 
+def _case(d: Design, brief: Brief, req: Requirements) -> Case:
+    if req.carries is None:
+        raise checks.CheckError("this drone carries nothing (no mini.json)")
+    items = flown_items(d, req, brief.payload_mass_kg, BASIS_OWN)
+    aero = tier2(d, req, cg_range(items), total_mass_kg(items))
+    return Case(d, brief, req, req.carries, items, aero)
+
+
+def docked_inputs(d: Design, brief: Brief, req: Requirements, angle_deg: float) -> checks.Inputs:
+    """The whole docked aircraft, its masses and its air, for its page."""
+    x = _case(d, brief, req)
+    return _docked_inputs(x, x.mini.side, angle_deg)
+
+
 def judged(
     d: Design, report: checks.CheckReport, brief: Brief, req: Requirements
 ) -> tuple[list[checks.CheckResult], Docking]:
     """Every docking check of a carrier's finished design, and what they found out."""
-    c = req.carries
-    if c is None:
-        raise checks.CheckError("this drone carries nothing (no mini.json)")
-    items = flown_items(d, req, brief.payload_mass_kg, BASIS_OWN)
-    aero = tier2(d, req, cg_range(items), total_mass_kg(items))
-    x, info = Case(d, brief, req, c, items, aero), Docking()
+    x, info = _case(d, brief, req), Docking()
+    c = x.mini
     one = Held(x, RIGHT if c.side == BOTH else c.side, x.cruise_ms)
     lop = lopsided(x, one, info)
     if c.side == BOTH:
         info.angle_deg, state, _ = Held(x, BOTH, x.cruise_ms).at(x.cruise_ms)
         info.states.insert(0, state)
-    alone = checks.Inputs(d, resolve(brief), req, items, aero, False, BASIS_OWN)
+    alone = checks.Inputs(d, resolve(brief), req, x.items, x.aero, False, BASIS_OWN)
     alone_w = float(checks.check_energy(alone).detail["electric_power_w"])
     whole = _docked_inputs(x, c.side, info.angle_deg)
     info.span_m = span_m(whole.design)
@@ -380,10 +239,10 @@ def judged(
     results = [shape(x), first, lop, way_out(x), stuck(x, whole, power_w)]
     if c.air_docking:
         results += docking(x, info)
-    own = [p.name for p in _motors_of(x.design, 1.0, "")]
-    at, each = _cg(items), x.drag_n(x.cruise_ms) / len(own)
-    cg = (float(at[0]), float(at[1]), float(at[2]))
-    info.states.append(State("alone", x.cruise_ms, x.kg, cg, 0.0, dict.fromkeys(own, each)))
+    own = [p.name for p in motors_of(x.design, 1.0, "")]
+    at, each = cg(x.items), x.drag_n(x.cruise_ms) / len(own)
+    place = (float(at[0]), float(at[1]), float(at[2]))
+    info.states.append(State("alone", x.cruise_ms, x.kg, place, 0.0, dict.fromkeys(own, each)))
     if info.span_m > number("dock_catapult_span_m") and brief.launch == "hand":
         info.notes.append(f"docked it is {info.span_m:.2f} m wide: launch it from a catapult")
     if info.flap_deg:

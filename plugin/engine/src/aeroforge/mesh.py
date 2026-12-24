@@ -37,7 +37,8 @@ class PartMesh:
 
 
 def part_kind(name: str) -> str:
-    """Part family from its stable name prefix."""
+    """Part family from its stable name prefix; a docked mini's parts start with mini_."""
+    name = name.removeprefix("mini_")
     for prefix, kind in KIND_PREFIXES:
         if name.startswith(prefix):
             return kind
