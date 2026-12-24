@@ -250,7 +250,7 @@ def test_a_team_gives_the_same_bytes_as_the_normal_commands(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Two types side by side on one pool, each against its own search, refine and verify with the
-    same seed. Two finalists are kept, to save time."""
+    same seed. One finalist of each is kept: two took over the 25 minutes a test may have."""
     from aeroforge.physics_cli import derive_cmd
     from aeroforge.refine_cli import refine_cmd
     from aeroforge.search_cli import search_cmd, verify_cmd
@@ -259,19 +259,19 @@ def test_a_team_gives_the_same_bytes_as_the_normal_commands(
     folder, alone, history = _team(tmp_path), tmp_path / "alone", tmp_path / "history.jsonl"
     stages = {k: v for k, v in STAGES.items() if k != "show"}
 
-    def keep_two(path: Path) -> None:
+    def keep_one(path: Path) -> None:
         payload = json.loads((path / "finalists.json").read_text(encoding="utf-8"))
-        payload["finalists"] = payload["finalists"][:2]
+        payload["finalists"] = payload["finalists"][:1]
         text = json.dumps(payload, indent=1)
         (path / "finalists.json").write_text(text, encoding="utf-8", newline="\n")
 
-    def search_two(job: Job) -> None:
+    def search_short(job: Job) -> None:
         job.state.update(job.name, seed=5)
         team_stages.search_stage(job)
-        keep_two(job.folder)
+        keep_one(job.folder)
 
-    _use(monkeypatch, stages | {"search": search_two})
-    numbers = dict.fromkeys(("mini", "carrier"), Numbers(40, 4))
+    _use(monkeypatch, stages | {"search": search_short})
+    numbers = dict.fromkeys(("mini", "carrier"), Numbers(40, 3))
     assert team_work.work(folder, None, numbers, history, 2, time.time()) == 0
     for name in numbers:
         one = alone / name
@@ -279,8 +279,8 @@ def test_a_team_gives_the_same_bytes_as_the_normal_commands(
         shutil.copyfile(folder / name / "brief.yaml", one / "brief.yaml")
         assert derive_cmd(one / "brief.yaml", None)[1] == 0
         search_cmd(one, 5, 40, history, 2, None)
-        keep_two(one)
-        refine_cmd(one, 2, with_evaluations(4))
+        keep_one(one)
+        refine_cmd(one, 2, with_evaluations(3))
         verify_cmd(one, history, 2)
         for file in ("finalists.json", "refined.json", "verified.json"):
             assert (one / file).read_bytes() == (folder / name / file).read_bytes(), file

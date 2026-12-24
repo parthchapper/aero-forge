@@ -181,12 +181,13 @@ def _aitken(x0: float, x1: float, x2: float) -> float:
 
 
 def _accelerate(x0: Guess, x1: Guess, x2: Guess) -> Guess:
-    """Steffensen step on MTOW and battery (the closure contracts by ~0.6 per plain step)."""
-    return replace(
-        x2,
-        mtow_kg=_aitken(x0.mtow_kg, x1.mtow_kg, x2.mtow_kg),
-        battery_wh=_aitken(x0.battery_wh, x1.battery_wh, x2.battery_wh),
-    )
+    """Steffensen step on MTOW and battery (the closure contracts by ~0.6 per plain step). A
+    closure that hardly contracts can extrapolate below zero: it takes the plain step instead."""
+    mtow = _aitken(x0.mtow_kg, x1.mtow_kg, x2.mtow_kg)
+    battery = _aitken(x0.battery_wh, x1.battery_wh, x2.battery_wh)
+    if mtow <= 0.0 or battery <= 0.0:
+        return x2
+    return replace(x2, mtow_kg=mtow, battery_wh=battery)
 
 
 def derive(brief: Brief) -> Requirements:
