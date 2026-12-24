@@ -29,6 +29,7 @@ from aeroforge.mini_file import with_mini
 from aeroforge.models import Brief, Design, Recovery, Requirements
 from aeroforge.modules import section as module_section
 from aeroforge.panels import write_panels
+from aeroforge.parts_fit import buy_parts
 from aeroforge.paths import design_id
 from aeroforge.physics_cli import (
     CHECK_FILE,
@@ -196,8 +197,6 @@ def build_cmd(folder: Path, full: bool, finalist: str | None = None) -> tuple[Su
         return preview_cmd(folder, finalist)
     b, req = load_folder(folder)
     if full and b.real_parts == "on":
-        from aeroforge.parts_fit import buy_parts
-
         buy_parts(folder)
     errors: list[str] = []
     for fid, design in _candidates(folder):
@@ -270,9 +269,8 @@ def adopted_requirements(folder: Path) -> Requirements:
 def plain_desc(genome: np.ndarray, folder: Path) -> np.ndarray:
     """Descriptor of the plain decoded genome under the delivered design's requirements, decoded
     inside the brief's control bounds (the same space the search scored it in)."""
-    b, _ = load_folder(folder)
     req = adopted_requirements(folder)
-    x = decoded_desc(genome, req, bounds_of(b))
+    x = decoded_desc(genome, req, bounds_of(load_folder(folder)[0]))
     if x is None:
         raise SpecError(f"{folder / GENOME_FILE}: genome does not decode")
     return np.array(x, dtype=float)
@@ -380,8 +378,7 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
     )
     text += refine_section(gen.get("refine"))
     tunnel = tunnel_or_none(folder, name)
-    text += stability_section(design, b, req, tunnel)
-    text += module_section(folder, design, req, b.payload_mass_kg)
+    text += stability_section(design, b, req, tunnel) + module_section(folder, design, req, b)
     text += tunnel_section(tunnel, name) + cutoffs_section(folder) + timings_section(folder)
     banner = looks_only_banner(report, repaired)
     text = with_pick_note(text, banner, folder)

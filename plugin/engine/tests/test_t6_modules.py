@@ -136,7 +136,7 @@ def test_off_is_off(tmp_path: Path) -> None:
     )
     assert not {"modules", "real_parts"} & set(b.model_dump())
     assert not {"modules", "stock"} & set(_req().model_dump())
-    assert section(tmp_path, load_design(HOME / "design.yaml"), _req(), 0.2) == ""
+    assert section(tmp_path, load_design(HOME / "design.yaml"), _req(), b) == ""
     assert list(tmp_path.iterdir()) == []
 
 

@@ -15,7 +15,7 @@ from aeroforge.joints import Sized, joints_of, team_sizes, with_size
 from aeroforge.mass import BATTERY as BATTERY_ITEM
 from aeroforge.mass import MODULES, PAYLOAD, MassItem, cg_range, total_mass_kg
 from aeroforge.missing_mass import GEAR, GLUE, LINKAGES, WIRING, flown_items
-from aeroforge.models import Design, Requirements, Surface, instance_names
+from aeroforge.models import Brief, Design, Requirements, Surface, instance_names
 from aeroforge.shapes import body_radius_frac
 from aeroforge.split import (
     BATTERY,
@@ -253,12 +253,12 @@ def write_modules(path: Path, plans: list[Plan], sizes: tuple[float, ...]) -> No
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def section(folder: Path, d: Design, req: Requirements, payload_kg: float) -> str:
+def section(folder: Path, d: Design, req: Requirements, b: Brief) -> str:
     """The report section of a drone that comes apart, '' for any other. Alone, a drone gets its
     joint sizes here; in a team they are in modules.yaml already, chosen for all types together."""
     if req.modules is None:
         return ""
-    p = plan(folder.name, d, req, payload_kg)
+    p = plan(folder.name, d, req, b.payload_mass_kg)
     path = folder / MODULES_FILE
     kept = yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else {}
     sizes = tuple(round(v / 1000, 4) for v in kept.get("joint_tubes_mm", ()))
