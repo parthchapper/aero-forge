@@ -40,9 +40,10 @@ def _instances(d: Design) -> int:
     return sum(2 if p.mirrored else 1 for p in d.propulsors)
 
 
-def electric_w(req: Requirements) -> float:
-    """What the motors of a drone take from the battery at full power, as calculated."""
-    shaft = installed_power_w(req.model_copy(update={"stock": None}))
+def electric_w(req: Requirements, least_w: float = 0.0) -> float:
+    """What the motors of a drone take from the battery at full power, as calculated, or for
+    least_w on the shafts when that is more."""
+    shaft = max(installed_power_w(req.model_copy(update={"stock": None})), least_w)
     return shaft / number("motor_efficiency") / number("esc_efficiency")
 
 
@@ -54,9 +55,9 @@ def pack_box_m(p: Part, count: int) -> tuple[float, float, float]:
     return length + room, across * width + room, high * height + room
 
 
-def batteries(req: Requirements, need_wh: float) -> list[Option]:
+def batteries(req: Requirements, need_wh: float, least_w: float = 0.0) -> list[Option]:
     """Packs, one or a few side by side, with the energy and the current the drone needs."""
-    amps = electric_w(req) / volts()
+    amps = electric_w(req, least_w) / volts()
     out = []
     for p in parts("battery"):
         for k in range(1, int(rule("part_max_packs")) + 1):
@@ -86,15 +87,18 @@ def hinge_nm(d: Design, req: Requirements) -> float:
     return most
 
 
-def strong(d: Design, req: Requirements, need_wh: float) -> dict[str, list[Option]]:
-    """The real parts that are strong enough for each calculated one, the lightest first."""
+def strong(
+    d: Design, req: Requirements, need_wh: float, least_w: float = 0.0
+) -> dict[str, list[Option]]:
+    """The real parts that are strong enough for each calculated one, the lightest first.
+    least_w: what all motors together must give on the shafts at least."""
     n = _instances(d)
-    each_w = electric_w(req) * number("esc_efficiency") / n  # into one motor
+    each_w = electric_w(req, least_w) * number("esc_efficiency") / n  # into one motor
     torque = hinge_nm(d, req) * rule("part_servo_reserve")
     servos = sum((2 if s.mirrored else 1) for s in d.surfaces if s.control is not None)
     shaft = n * number("motor_efficiency")
     return {
-        "battery": batteries(req, need_wh),
+        "battery": batteries(req, need_wh, least_w),
         "motor": [
             Option(
                 p.name,
@@ -126,12 +130,14 @@ def strong(d: Design, req: Requirements, need_wh: float) -> dict[str, list[Optio
     }
 
 
-def options(d: Design, req: Requirements, need_wh: float) -> dict[str, list[Option]]:
+def options(
+    d: Design, req: Requirements, need_wh: float, least_w: float = 0.0
+) -> dict[str, list[Option]]:
     """The strong parts the drone also has room for. (A battery sizes its own bay.)"""
     size = {p.name: p for kind in FITS for p in parts(kind)}
     return {
         kind: [o for o in row if kind not in FITS or FITS[kind](d, size[o.name])]
-        for kind, row in strong(d, req, need_wh).items()
+        for kind, row in strong(d, req, need_wh, least_w).items()
     }
 
 
@@ -179,6 +185,14 @@ class _Fit:
 
         return evaluate_placed(self.genome, self.brief, req, "own")
 
+    def least_w(self) -> float:
+        """Shaft power the power check asks for, when the calculated motor is too weak; else 0."""
+        if "power" not in self.failed:
+            return 0.0
+        needs = next(c.detail["power_required_w"] for c in self.report.checks if c.id == "power")
+        gives = number("power_available_frac", "checks") * number("prop_efficiency")
+        return float(needs) / gives * rule("part_power_reserve")
+
     def tried(self, chosen: dict[str, Option]) -> tuple[Requirements, Design, CheckReport] | None:
         """The drone with these parts; None when a check fails that passed before, or when a part
         has no room."""
@@ -199,9 +213,21 @@ class _Fit:
 def choose_parts(
     genome: np.ndarray, brief: Brief, req: Requirements, used: tuple[str, ...]
 ) -> tuple[Requirements, Design, CheckReport]:
-    """The drone with as many bought parts as pass, and with the team's own parts where it can."""
+    """The drone with as many bought parts as pass, and with the team's own parts where it can.
+    When only its calculated motor is too weak, it gets a real one that is strong enough."""
     fit = _Fit(genome, brief, req)
-    rows = options(fit.design, fit.req, fit.need_wh)
+    if least_w := fit.least_w():
+        done = _chosen(fit, used, least_w)
+        if all(c.passed for c in done[2].checks if c.id == "power"):
+            return done
+    return _chosen(fit, used, 0.0)
+
+
+def _chosen(
+    fit: _Fit, used: tuple[str, ...], least_w: float
+) -> tuple[Requirements, Design, CheckReport]:
+    """`choose_parts` among the motors, controllers and batteries for least_w or more."""
+    rows = options(fit.design, fit.req, fit.need_wh, least_w)
     kg = next(float(c.detail["component_sum_kg"]) for c in fit.report.checks if c.id == "mass")
     budget = rule("part_mass_gain_max") * kg
     lightest = {k: row[0] for k, row in rows.items() if row}
@@ -315,7 +341,7 @@ def buy_parts(folder: Path) -> None:
 
 def _update_verified(folder: Path, fid: str, report: CheckReport) -> None:
     """The finalist's row in verified.json, as its new check.json has it."""
-    from aeroforge.acceptance import required_shortfalls
+    from aeroforge.acceptance import pick_note, required_shortfalls
     from aeroforge.search_cli import VERIFIED_FILE, write_json
 
     path = folder / VERIFIED_FILE
@@ -324,6 +350,11 @@ def _update_verified(folder: Path, fid: str, report: CheckReport) -> None:
     row["failed"] = [c.id for c in report.checks if not c.passed]
     row["feasible"] = report.feasible
     row["short"] = required_shortfalls(report)
+    if payload.get("pick_note"):
+        payload["pick_note"] = pick_note(payload["finalists"]) or (
+            f"{fid} passes every required check with its bought parts; with the calculated ones"
+            " no finalist did."
+        )
     write_json(path, payload)
 
 

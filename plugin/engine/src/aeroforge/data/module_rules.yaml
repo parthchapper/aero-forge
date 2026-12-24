@@ -17,6 +17,7 @@ part_mass_gain_max: {value: 0.03, unit: "-", source: "assumed (plan4 T6): most w
 part_tries: {value: 3, unit: "-", source: "assumed (plan4 T6): real sizes tried for one part before it stays as calculated"}
 part_hinge_coeff: {value: 0.1, unit: "-", source: "assumed (plan4 T6): hinge moment coefficient of a flap at its working angle"}
 part_servo_reserve: {value: 2.0, unit: "-", source: "assumed (plan4 T6): stall torque of a servo over the torque it has to hold"}
+part_power_reserve: {value: 1.03, unit: "-", source: "assumed (plan4 T6): motor power over what the power check needs, for a drone whose calculated motor is too weak"}
 part_servo_clear_m: {value: 0.0005, unit: m, source: "assumed (plan4 T6): room between a servo and its tray; the mounting tabs go through slots"}
 part_motor_clear_m: {value: 0.0005, unit: m, source: "assumed (plan4 T6): room round a motor inside its pod"}
 part_esc_clear_m: {value: 0.001, unit: m, source: "assumed (plan4 T6): room round a speed controller"}
