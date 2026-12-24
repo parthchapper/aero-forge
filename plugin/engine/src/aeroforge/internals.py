@@ -193,8 +193,7 @@ def _hinge(s: Surface) -> Internal | None:
 def _tray_sizes(design: Design) -> tuple[Vec3, ...]:
     """The servo tray of a design, and how else it may stand in a body: a bought servo upright."""
     if design.servo_tray_m is None:
-        length, width, height = numbers("servo_tray_m")
-        return ((length, width, height),)
+        return (_vec(np.array(numbers("servo_tray_m"))),)
     long, across, high = design.servo_tray_m
     return ((long, across, high), (long, high, across))
 
@@ -276,8 +275,7 @@ def _body_tray(s: Surface, body: Body, centre: Vec3, size: Vec3) -> Internal:
 
 
 def _servo(s: Surface, bodies: dict[str, Body], sizes: tuple[Vec3, ...]) -> Internal | None:
-    """Servo tray at mid control span, else at the root section, else in the host body (there in
-    the first of `sizes` that fits)."""
+    """Servo tray at mid control span, else at the root section, else in the host body."""
     if s.control is None:
         return None
     mid = (s.control.span_start_frac + s.control.span_end_frac) / 2
