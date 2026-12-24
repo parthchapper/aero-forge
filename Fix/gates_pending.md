@@ -19,6 +19,13 @@ or close; the user gates below were not waited for. Review them in any order. Co
 - Pass if: both look as good as `f05_wind_tunnel.html`.
 - Known: three.js loads from cdn.jsdelivr.net, so the page needs a network connection, like `viewer.html`.
 
+### T2 gate: the team plan. WAITING
+
+- Run, from `plugin/engine`: `PY -m aeroforge team-plan tests/fixtures/teams/one_drone`, then `ten_copies`, `two_minis`
+  (four propellers) and `one_mini` (three propellers). Read the `table` lines.
+- Pass if: the tables say what you meant. Ten copies take the same minutes as one, minis come first, and the
+  carrier's row says "2 (4 docked)" and "2 (3 docked)".
+
 ### Question: may the old experimental flow be deleted? (nothing waits for this)
 
 `viewer.html` no longer uses it. Recommended: yes, delete. Until you answer, everything stays on disk, unused:

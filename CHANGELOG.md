@@ -37,6 +37,19 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
   unused, until the user decides (`Fix/gates_pending.md`); their tests are not collected.
 - f05: this method's lift is within 20 % of the engine's (tested); pages are about 1.1 MB.
 
+### T2: the team file (t2-wip, 2026-12-24)
+
+- **`designs/<team>/team.yaml`** (`team.py`): one job (`route`, `area`, `points` or `always_on`) and up to 6 types (assumed), each
+  with its own ordinary design folder. A choice made in team.yaml (controls, alienness, seed, avionics) wins over the type's brief.
+- **`team-plan T`** checks the file, runs today's feasibility check per type, minis first, and returns one table. It searches
+  nothing and writes nothing. Copies cost no time.
+- A mini gets the carrier's launch and cruise speed; the plan notes every value of its own brief that this replaces.
+- Refusals carry a plain message and their own fix. Beyond the plan's list, also refused: two types of mini on one carrier,
+  `side` or `air_docking` where they would do nothing, and a `prop_pattern` that contradicts `propellers`.
+- Assumed: a mini without `propellers` has one, in the centre; a carrier without it has its own pair.
+- **`avionics_kg` and `avionics_box_m`** in the brief. Unset, they are left out of every file, so 1.1 briefs keep their hash and results.
+- The hook also checks `designs/**/team.yaml`.
+
 ## 1.1.0 (2026-12-24)
 
 ### Release of 1.1.0 (p7-release, 2026-12-24; design coastline-1-1-0 reviewed and accepted by the user)
