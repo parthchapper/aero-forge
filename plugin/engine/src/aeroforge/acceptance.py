@@ -24,8 +24,10 @@ def payload_randomness(payload: dict, source: Path) -> float:
 
 
 def accepted(rows: list[dict], max_other: int, limit: int) -> list[str]:
-    """Passable rows with at most max_other failed checks, in finalist (score) order."""
+    """Passable rows with at most max_other failed checks, in finalist (score) order; repaired
+    ones first, so the limit never cuts a repaired finalist in favour of a failing one (P7)."""
     ok = [r for r in rows if r["passable"] and len(r["failed"]) <= max_other]
+    ok.sort(key=lambda r: r.get("refine") not in REPAIRED_STATUSES)
     return [r["id"] for r in ok][:limit]
 
 

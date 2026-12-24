@@ -8,14 +8,14 @@ import pytest
 from progress_log import LOG, relative_arg
 
 import aeroforge.derive as derive_module
-from aeroforge.acceptance import closest_first, critic_ids, none_pass, pick_note
+from aeroforge.acceptance import accepted, closest_first, critic_ids, none_pass, pick_note
 from aeroforge.checks import CheckReport, CheckResult
 from aeroforge.constants import number
 from aeroforge.derive import Guess, InfeasibleError, own_mass_target_kg
 from aeroforge.flyable import LABEL, looks_only_banner
-from aeroforge.mass import BASIS_OWN
+from aeroforge.mass import BASIS_OWN, installed_power_w
 from aeroforge.models import Brief, Requirements
-from aeroforge.own_mass import mass_margins, mass_target_kg
+from aeroforge.own_mass import mass_margins, mass_target_kg, own_requirements
 from aeroforge.report_extra import with_pick_note
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -89,6 +89,14 @@ def test_a_design_over_the_users_limit_fails_mass_even_under_the_target(req: Req
     assert detail["mass_target_kg"] == 1.5
 
 
+def test_only_refine_fits_the_motor_of_the_target(req: Requirements) -> None:
+    aimed = req.model_copy(update={"mtow_kg": 1.0, "mass_target_kg": 1.5})
+    per_kg = number("installed_power_w_per_kg")
+    assert installed_power_w(aimed) == pytest.approx(per_kg)  # what the search reads
+    assert installed_power_w(own_requirements(aimed)) == pytest.approx(1.5 * per_kg)
+    assert own_requirements(req) == req  # a file written before the target
+
+
 def test_the_target_never_passes_the_users_limit(
     sample_brief: Brief, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -146,6 +154,17 @@ def test_looks_choose_only_among_equally_close_finalists() -> None:
     ]
     assert closest_first(rows) == ["f03", "f00", "f01", "f02"]
     assert critic_ids(closest_first(rows), rows, 3) == ["f03", "f00", "f01"]
+
+
+def test_a_repaired_finalist_late_in_the_list_is_kept() -> None:
+    """Only f09 was repaired, and verify kept the first three passable ones instead."""
+    rows = [
+        {"id": f"f0{i}", "passable": True, "failed": ["power"], "refine": "PARTIAL"}
+        for i in range(9)
+    ]
+    rows.append({"id": "f09", "passable": True, "failed": [], "refine": "REPAIRED"})
+    assert accepted(rows, 9, 3) == ["f09", "f00", "f01"]
+    assert critic_ids(["f09", "f00", "f01"], rows, 3) == ["f09"]
 
 
 def test_the_rule_is_off_when_a_finalist_passes_or_none_was_refined() -> None:

@@ -111,14 +111,15 @@ class Requirements(Frozen):
     # the MTOW closure on the mass model that judges a design at its own mass (P5 lines
     # included): refine and verify hold the own mass to it; None (older files) = mtow_kg
     mass_target_kg: PositiveFloat | None = None
+    # the MTOW the motor is sized for when refine fits the one of the mass target; None = mtow_kg
+    motor_mtow_kg: PositiveFloat | None = None
 
     @model_serializer(mode="wrap")
     def _without_unset_target(self, handler: SerializerFunctionWrapHandler) -> dict:
-        """An unset mass target is left out, so files written without one keep their bytes."""
+        """Unset own-mass fields are left out, so files written without them keep their bytes."""
         out = handler(self)
-        if self.mass_target_kg is None:
-            out.pop("mass_target_kg", None)
-        return out
+        unset = [k for k in ("mass_target_kg", "motor_mtow_kg") if getattr(self, k) is None]
+        return {k: v for k, v in out.items() if k not in unset}
 
 
 class SparTube(Frozen):

@@ -24,6 +24,13 @@ def mass_target_kg(req: Requirements, own: bool) -> float:
     return req.mass_target_kg or req.mtow_kg if own else req.mtow_kg
 
 
+def own_requirements(req: Requirements) -> Requirements:
+    """req with the motor of the mass target (P7: refine and what follows it, never the search).
+    The target's closure weighs a motor sized at the target, so the design flies that one: its
+    mass is in the own mass and the power check keeps its limit. Unchanged without a target."""
+    return req.model_copy(update={"motor_mtow_kg": req.mass_target_kg})
+
+
 def mass_margins(
     total_kg: float, req: Requirements, mass_max_kg: float | None, own: bool
 ) -> tuple[dict[str, float], dict[str, float | str]]:

@@ -124,8 +124,10 @@ def sheet_material() -> str:
 
 
 def installed_power_w(req: Requirements, mass_kg: float | None = None) -> float:
-    """Total motor shaft power [W]: per kg of the baseline MTOW, or of mass_kg (own-mass basis)."""
-    return number("installed_power_w_per_kg") * (req.mtow_kg if mass_kg is None else mass_kg)
+    """Total motor shaft power [W]: per kg of the MTOW the motor is sized for (the baseline's, or
+    the mass target's once refine fitted that motor), or of mass_kg (own-mass basis)."""
+    sized_for = req.motor_mtow_kg or req.mtow_kg
+    return number("installed_power_w_per_kg") * (sized_for if mass_kg is None else mass_kg)
 
 
 def drive_masses_kg(d: Design, req: Requirements) -> tuple[float, float]:
