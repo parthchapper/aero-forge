@@ -11,6 +11,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
+from conftest import use_small_grid
 
 from aeroforge import team_run_cli, team_stages, team_work
 from aeroforge.team_run_cli import team_pick_cmd, team_run_cmd
@@ -268,6 +269,7 @@ def worked(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
     numbers = dict.fromkeys(("mini", "carrier"), Numbers(40, 3))
     with pytest.MonkeyPatch.context() as patch:
         _use(patch, stages)
+        use_small_grid(patch)
         assert team_work.work(folder, None, numbers, history, 2, time.time()) == 0
     yield folder
 
@@ -275,7 +277,7 @@ def worked(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
 @pytest.mark.slow
 @pytest.mark.parametrize("name", ["mini", "carrier"])
 def test_a_team_gives_the_same_bytes_as_the_normal_commands(
-    name: str, worked: Path, tmp_path: Path
+    name: str, worked: Path, tmp_path: Path, small_grid: None
 ) -> None:
     """Each type of the team against its own derive, search, refine and verify, same seed."""
     from aeroforge.physics_cli import derive_cmd

@@ -14,7 +14,7 @@ from aeroforge.derive import derive
 from aeroforge.models import Brief, Requirements
 from aeroforge.search_cli import brief_hash
 from aeroforge.team import TeamError, load_team, parse_team
-from aeroforge.team_brief import type_brief
+from aeroforge.team_brief import LEVEL_TIPS, type_brief
 
 FIXTURES = Path(__file__).parent / "fixtures"
 TEAMS = FIXTURES / "teams"
@@ -117,6 +117,9 @@ def test_what_the_file_leaves_out() -> None:
     assert one.side("carrier") == "right" and not one.air_docking("carrier")
 
 
+LEVEL = {k: list(v) if isinstance(v, tuple) else v for k, v in LEVEL_TIPS.items()}
+
+
 def test_a_mini_takes_the_carriers_launch_and_speed_and_the_choices_of_the_team() -> None:
     folder = TEAMS / "two_minis"
     team = load_team(folder / "team.yaml")
@@ -125,9 +128,10 @@ def test_a_mini_takes_the_carriers_launch_and_speed_and_the_choices_of_the_team(
     assert (own.launch, own.cruise_speed_ms) == ("hand", 15)
     assert (mini.launch, mini.cruise_speed_ms) == (lead.launch, lead.cruise_speed_ms)
     assert (mini.avionics_kg, mini.alienness) == (0.05, 0.8)
-    assert mini.controls == {"prop_pattern": "centre"}
+    # T5 adds the level wingtips a joint needs, to the mini and the carrier
+    assert mini.controls == {"prop_pattern": "centre"} | dict(LEVEL)
     assert any("launch is catapult" in n for n in notes)
-    assert type_brief(team, folder, "carrier")[0].controls == {"prop_pattern": "pods"}
+    assert type_brief(team, folder, "carrier")[0].controls == {"prop_pattern": "pods"} | dict(LEVEL)
 
 
 def _plan(capsys: pytest.CaptureFixture, team: str) -> dict:
