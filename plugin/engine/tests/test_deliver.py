@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from aeroforge import tunnel_page
 from aeroforge.cli import main
 from aeroforge.descriptor import DESC_VERSION, desc
 from aeroforge.hardpoints import hardpoints
@@ -49,12 +50,28 @@ def built(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, list[int]]:
     past = [float(v) for v in desc(Design.model_validate(_winner(1)["design"]))]
     row = {"id": "past_run", "desc": past, "desc_version": DESC_VERSION}
     history.write_text(json.dumps(row) + "\n")
-    codes = [
-        main(["build", str(folder), "--full"]),
-        main(["render", str(folder)]),
-        main(["report", str(folder), "--history", str(history)]),
-    ]
+    codes = [main(["build", str(folder), "--full"]), main(["render", str(folder)])]
+    with pytest.MonkeyPatch.context() as patch:  # test_t1_page.py solves the air of real pages
+        patch.setattr(tunnel_page, "Flow", _no_air)
+        codes.append(main(["report", str(folder), "--history", str(history)]))
     return folder, codes
+
+
+def _no_air(_shape: object) -> None:
+    raise ArithmeticError("no air today")
+
+
+def test_when_the_air_cannot_be_solved_report_goes_on_and_the_page_shows_the_model(
+    built: tuple[Path, list[int]],
+) -> None:
+    folder, codes = built
+    text = (folder / "wind_tunnel.html").read_text("utf-8")
+    data = json.loads(text.split('id="data">', 1)[1].split("</script>", 1)[0])
+    assert codes[-1] == 0 and (folder / "report.md").is_file()
+    assert data["air"] is False and data["note"] == tunnel_page.NO_AIR
+    assert data["frames"][0]["n"] == [] and len(data["pos"]) > 10_000
+    assert data["finalist"] == "f00"
+    assert 'href="wind_tunnel.html"' in (folder / "viewer.html").read_text("utf-8")
 
 
 def _expected_parts(folder: Path) -> list[str]:
@@ -216,9 +233,12 @@ def test_build_rejects_a_critique_pick_outside_the_verified_order(tmp_path: Path
     assert main(["build", str(tmp_path)]) == 2
 
 
-def test_report_appends_the_delivery_to_history_once(built: tuple[Path, list[int]]) -> None:
+def test_report_appends_the_delivery_to_history_once(
+    built: tuple[Path, list[int]], monkeypatch: pytest.MonkeyPatch
+) -> None:
     folder, _ = built
     history = folder / "history.jsonl"
+    monkeypatch.setattr(tunnel_page, "Flow", _no_air)
     main(["report", str(folder), "--history", str(history)])
     ids = [json.loads(line)["id"] for line in history.read_text().splitlines() if line]
     assert ids == ["past_run", folder.name]

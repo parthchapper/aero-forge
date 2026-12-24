@@ -2,6 +2,8 @@
 """The wind tunnel page's HTML, styles and script (plan 4, T1 part B): the look and the controls of
 the user's prototype. tunnel_page.py fills in __DATA__ (JSON) and __V__ (the three.js release)."""
 
+PAGE_FILE = "wind_tunnel.html"
+
 PAGE = r"""<!doctype html>
 <html lang="en">
 <head>

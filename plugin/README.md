@@ -67,8 +67,9 @@ triangulated faces of a merged sheet.
   best and cruise L/D, gaps against the engine's tiers, limitations) and Timings sections.
 - `tunnel/<finalist>.json` and `.md`: the wind tunnel sweep of each finalist shown to the critic.
 - `viewer.html`: opens from a disk (three.js loads from cdn.jsdelivr.net, so it needs a network
-  connection); click a part for its name and design fields; the Wind tunnel tab shows the pick in
-  the tunnel.
+  connection); click a part for its name and design fields.
+- `wind_tunnel.html`: the pick in moving air, with air lines coloured by speed and the pressure on its
+  skin, at several nose angles. It is for looking at; lift, drag and L/D on it are the engine's.
 - Delivered designs are appended to `~/.aero-forge/history.jsonl`; the next design must differ.
 
 ## Run time
@@ -102,8 +103,8 @@ Conceptual design only: low-order aerodynamics, analytic structure and mass esti
 
 - **No aero-forge design has been flown.** Nothing here is flight-cleared.
 - **The wind tunnel is a vortex-lattice (VLM) calculation**, not a tunnel and not CFD: no flow
-  separation, no body thickness. The "Experimental flow" view (a lattice-Boltzmann simulation) is
-  qualitative only; its lift is about half of the VLM's.
+  separation, no body thickness. The air on `wind_tunnel.html` (a panel method) is for looking
+  at: it never shows stall, and no check uses it.
 - **CFD is unvalidated.** An OpenFOAM trial read 37 % low in lift on a plain NACA 0012 wing. It is
   parked on branch `p6-cfd`; no check, report or viewer uses it.
 - **The stability methods disagree.** On the reference designs their static margins differ by up to

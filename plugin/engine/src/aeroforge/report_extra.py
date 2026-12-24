@@ -6,12 +6,12 @@ from pathlib import Path
 from aeroforge.constants import number
 from aeroforge.timings import read_timings, totals
 
-TUNNEL_TAB = "viewer.html, Wind tunnel tab"
+TUNNEL_PAGE = "[wind_tunnel.html](wind_tunnel.html)"
 LIMITS = """## Limits: read before building
 
 - **No aero-forge design has been flown.** Nothing here is flight-cleared.
 - **The wind tunnel is a vortex-lattice (VLM) calculation**, not a tunnel and not CFD: no flow
-  separation, no body thickness. The viewer's "Experimental flow" is qualitative only.
+  separation, no body thickness. The air on wind_tunnel.html is for looking at.
 - **CFD is unvalidated.** An OpenFOAM trial read 37 % low in lift on a plain NACA 0012 wing. No
   check uses it.
 - **The stability methods disagree**, by up to 41 % of the mean chord on the reference designs. See
@@ -23,18 +23,18 @@ LIMITS = """## Limits: read before building
 
 def tunnel_section(res: dict | None, finalist: str) -> str:
     """Key numbers of the pick's tunnel file, flagged gaps and limitations; a note when the
-    tunnel has not run on the pick."""
+    tunnel failed on the pick."""
     lines = ["", "## Wind tunnel", ""]
     if res is None:
         lines.append(
-            f"No tunnel file for {finalist}: run `tunnel D --finalist {finalist}` and "
-            "`report` again to add this section and the viewer tab."
+            f"No tunnel file for {finalist} (the tunnel failed on it): {TUNNEL_PAGE} shows the "
+            f"model only. Run `tunnel D --finalist {finalist}` to see why, then `report` again."
         )
         return "\n".join(lines) + "\n"
     d, p, f = res["derived"], res["design_point"], res["flow"]
     lines += [
         f"VLM sweep of {finalist} at {f['speed_ms']:.1f} m/s, own mass "
-        f"(see `tunnel/{finalist}.md` and the {TUNNEL_TAB}).",
+        f"(see `tunnel/{finalist}.md`). The aircraft in the air: {TUNNEL_PAGE}.",
         "",
         "| quantity | value |",
         "|---|---|",

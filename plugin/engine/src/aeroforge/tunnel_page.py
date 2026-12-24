@@ -18,15 +18,16 @@ from aeroforge.constants import constant, number
 from aeroforge.facet_query import slice_section
 from aeroforge.mesh import read_glb
 from aeroforge.models import Body, Design, Surface
-from aeroforge.tunnel_page_html import PAGE
-from aeroforge.tunnel_panels import MIRROR, Flow, Patch, Shape, panel_data
+from aeroforge.tunnel_page_html import PAGE, PAGE_FILE
+from aeroforge.tunnel_panels import Flow
+from aeroforge.tunnel_shape import MIRROR, Patch, Shape, panel_data
 
 log = logging.getLogger(__name__)
-PAGE_FILE = "wind_tunnel.html"
 NO_AIR = "The air around this shape could not be worked out, so this page shows the model only."
 PER_METRE = 26  # air lines per metre of leading edge
+UNITS = 8000  # line points are stored in 1/8000 m (the script divides by the same number)
 OFF_M = 0.006  # start points this far above and below the leading edge
-CHECK_M = 0.003  # a line is checked against the aircraft at least this often
+CHECK_M = 0.0015  # a line is checked against the aircraft at least this often
 NOSE_RING_AT = 0.12  # share of a body's length where the ring of start points sits
 
 # --- start points ----------------------------------------------------------------------------
@@ -141,14 +142,18 @@ def good_lines(flow: Flow, alpha: float, seeds: np.ndarray, box: list[float]) ->
         whole = raw[-1, 0] > x1 + 0.7 * span and raw[0, 0] < x0 - 0.2 * span
         line = tidy(raw) if whole and np.isfinite(raw).all() else None
         if line is not None and sharpest(line) < 60:
+            line[:, :3] = np.round(line[:, :3] * UNITS) / UNITS  # as the page draws it
             out.append(line)
     if not out:
         return []
-    dense = [between(g) for g in out]
-    bad = np.split(
-        flow.shape.inside(np.concatenate(dense), None), np.cumsum([len(d) for d in dense])[:-1]
-    )
-    return [g for g, b in zip(out, bad, strict=True) if not b.any()]
+    return [g for g in out if not hits(flow.shape, g, box)]
+
+
+def hits(shape: Shape, line: np.ndarray, box: list[float]) -> bool:
+    """Whether a drawn line passes through the aircraft (`box`: its x range first)."""
+    pts = between(line)
+    pts = pts[(pts[:, 0] >= box[0] - 0.01) & (pts[:, 0] <= box[1] + 0.01)]
+    return bool(shape.inside(pts, None).any())
 
 
 # --- the model -------------------------------------------------------------------------------
@@ -304,7 +309,7 @@ def _frame(alpha: float, lines: list[np.ndarray], known: dict) -> dict[str, obje
     return {
         "alpha": alpha,
         "n": [len(g) for g in lines],
-        "p": b64(np.round(pts[:, :3] * 8000), "<i2"),
+        "p": b64(np.round(pts[:, :3] * UNITS), "<i2"),
         "v": b64(np.clip(np.round(pts[:, 3] * 100), 0, 255), "u1"),
         **known,
     }
@@ -317,7 +322,7 @@ def air_data(design: Design, tun: dict) -> dict[str, object]:
     box: list[float] = model["box"]  # type: ignore[assignment]
     seeds = seeds_for(design, not flow.symmetric)
     seeds = seeds[~flow.shape.inside(seeds, None)]  # a start point may fall inside a pod
-    if max(abs(box[1]) + 0.8 * box[2], box[2]) * 8000 > 32767:
+    if max(abs(box[1]) + 0.8 * box[2], box[2]) * UNITS > 32767:
         raise ArithmeticError("the aircraft is too large for the page's line format")
     frames = [_frame(a, good_lines(flow, a, seeds, box), _numbers(tun, a)) for a in _angles(tun)]
     if not all(f["n"] for f in frames):
@@ -350,33 +355,34 @@ def model_only(design: Design, tun: dict | None, glb: Path) -> dict[str, object]
     }
 
 
-def page_html(
+def page_data(
     design: Design, tun: dict | None, glb: Path, name: str, finalist: str, banner: str = ""
-) -> str:
-    """The page of one design; `tun` is its tunnel file's dict, None when there is none."""
+) -> dict[str, object]:
+    """Everything the page shows; `tun` is the design's tunnel file, None when there is none."""
     data: dict[str, object] | None = None
     if tun is not None:
         try:
             data = air_data(design, tun)
         except Exception as exc:  # the page is for looks: whatever goes wrong, the run goes on
-            log.warning(
-                "wind tunnel page of %s: no air lines (%s: %s)", name, type(exc).__name__, exc
-            )
-    if data is None:
-        data = model_only(design, tun, glb)
-    fl = tun["flow"] if tun else {}
+            log.warning("no air lines for %s: %s: %s", finalist, type(exc).__name__, exc)
+    data = model_only(design, tun, glb) if data is None else data
+    flow = tun["flow"] if tun else {}
     point = tun["design_point"] if tun else {}
-    data |= {
+    return data | {
         "name": name,
         "finalist": finalist,
         "banner": banner,
-        "speed": fl.get("speed_ms", 0.0),
-        "q": fl.get("dynamic_pressure_pa", 0.0),
-        "s_ref": fl.get("s_ref_m2", 0.0),
+        "speed": flow.get("speed_ms", 0.0),
+        "q": flow.get("dynamic_pressure_pa", 0.0),
+        "s_ref": flow.get("s_ref_m2", 0.0),
         "cruise": round(point.get("alpha_deg", 0.0), 2),
         "engine_cl": round(point.get("cl", 0.0), 3),
         "props": props(design),
     }
+
+
+def page_html(data: dict[str, object]) -> str:
+    """The self-contained page (three.js comes from cdn.jsdelivr.net)."""
     text = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
     version = str(constant("constants", "viewer_three_version"))
     return PAGE.replace("__V__", version).replace("__DATA__", text)
@@ -384,9 +390,10 @@ def page_html(
 
 def write_page(
     folder: Path, design: Design, tun: dict | None, glb: Path, finalist: str, banner: str = ""
-) -> Path:
-    """Write wind_tunnel.html of a design dir and return its path."""
+) -> tuple[Path, str]:
+    """Write wind_tunnel.html of a design dir; returns its path and the note it shows ("" when
+    the air was solved)."""
     out = folder / PAGE_FILE
-    page = page_html(design, tun, glb, folder.name, finalist, banner)
-    out.write_text(page, encoding="utf-8", newline="\n")
-    return out
+    data = page_data(design, tun, glb, folder.name, finalist, banner)
+    out.write_text(page_html(data), encoding="utf-8", newline="\n")
+    return out, str(data.get("note", ""))

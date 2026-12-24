@@ -3,7 +3,7 @@
 build picks the delivered design (design.yaml, else the first verified finalist whose CAD builds)
 and writes parts/*.step, assembly.step and assembly.glb; --full adds the internals and checks
 their completeness and containment. render draws the four views from assembly.glb; report
-writes report.md and viewer.html."""
+writes report.md, viewer.html and wind_tunnel.html."""
 
 import json
 import shutil
@@ -60,6 +60,7 @@ from aeroforge.search_cli import (
     write_json,
 )
 from aeroforge.stability import stability_section
+from aeroforge.tunnel_page_html import PAGE_FILE
 from aeroforge.viewer import part_table, viewer_html
 
 GENOME_FILE, PARTS_DIR, VIEWS_DIR = "genome.json", "parts", "views"
@@ -304,13 +305,6 @@ def _deliver(folder: Path, b: Brief, seed: int, x: np.ndarray, history: Path) ->
     return True
 
 
-def _tunnel_of(folder: Path, finalist: str) -> dict | None:
-    """The pick's tunnel file (`tunnel D --finalist F`) for the viewer's Wind tunnel tab; None
-    when the tunnel has not run on it."""
-    path = folder / "tunnel" / f"{finalist}.json"
-    return _read_json(path) if path.is_file() else None
-
-
 def _critique_of(folder: Path) -> Critique | None:
     """The folder's critique.json, None when the critic has not run."""
     try:
@@ -322,8 +316,7 @@ def _critique_of(folder: Path) -> Critique | None:
 def _write_viewer(
     folder: Path, name: str, design: Design, recovery: Recovery, glb_path: Path, banner: str
 ) -> None:
-    """viewer.html of the pick: model, part table, banner, and the Wind tunnel tab when
-    `tunnel/<pick>.json` exists."""
+    """viewer.html of the pick: model, part table, banner, and a link to wind_tunnel.html."""
     names = [m.name for m in read_glb(glb_path)]
     table = part_table(design, hardpoints(design, recovery), names)
     page = viewer_html(
@@ -331,13 +324,16 @@ def _write_viewer(
         glb_path.read_bytes(),
         table,
         banner,
-        _tunnel_of(folder, name),
+        PAGE_FILE,
     )
     (folder / VIEWER_FILE).write_text(page, encoding="utf-8", newline="\n")
 
 
 def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
-    """`report`: report.md and viewer.html of a built design dir."""
+    """`report`: report.md, viewer.html and wind_tunnel.html of a built design dir."""
+    from aeroforge.tunnel_cli import tunnel_or_none
+    from aeroforge.tunnel_page import write_page
+
     b, _ = load_folder(folder)
     req = adopted_requirements(folder)
     design = load_design(folder / DESIGN_FILE)
@@ -368,13 +364,14 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
         repaired,
     )
     text += refine_section(gen.get("refine"))
-    tunnel = _tunnel_of(folder, name)
+    tunnel = tunnel_or_none(folder, name)
     text += stability_section(design, b, req, tunnel)
     text += tunnel_section(tunnel, name) + cutoffs_section(folder) + timings_section(folder)
     banner = looks_only_banner(report, repaired)
     text = with_pick_note(text, banner, folder)
     (folder / REPORT_FILE).write_text(text, encoding="utf-8", newline="\n")
     _write_viewer(folder, name, design, req.recovery, glb_path, banner)
+    wind_tunnel, note = write_page(folder, design, tunnel, glb_path, name, banner)
     appended = _deliver(folder, b, int(gen["seed"]), plain_desc(genome, folder), history)
     return {
         "cmd": "report",
@@ -385,4 +382,6 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
         "nearest_past": [novelty.past, novelty.past_distance],
         "report": str(folder / REPORT_FILE),
         "viewer": str(folder / VIEWER_FILE),
+        "wind_tunnel": str(wind_tunnel),
+        "wind_tunnel_note": note,
     }, EXIT_OK

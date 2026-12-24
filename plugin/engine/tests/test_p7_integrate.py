@@ -63,9 +63,9 @@ def _tunnel() -> dict:
     }
 
 
-def test_the_report_tunnel_section_gives_the_numbers_gaps_limits_and_the_tab() -> None:
+def test_the_report_tunnel_section_gives_the_numbers_gaps_limits_and_the_page() -> None:
     text = tunnel_section(_tunnel(), "f03")
-    assert "## Wind tunnel" in text and "Wind tunnel tab" in text
+    assert "## Wind tunnel" in text and "](wind_tunnel.html)" in text
     assert "| static margin | 0.120 MAC |" in text and "| cruise L/D | 10.00 |" in text
     assert "CL alpha, tier 1: 25 % (body lift)" in text and "tier 2" not in text
     assert "- body thickness not modelled" in text
