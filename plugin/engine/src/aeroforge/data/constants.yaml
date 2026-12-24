@@ -151,6 +151,9 @@ glue_reinforcement_frac: {value: 0.5, unit: "-", source: "assumed: glue, tape, h
 wiring_frac_of_electrical: {value: 0.2, unit: "-", source: "assumed: leads, connectors and switches as a share of motor, ESC, battery, avionics and servo mass; calibrated as above"}
 linkage_mass_per_servo_kg: {value: 0.015, unit: kg, source: "assumed: pushrod, horn, hinges per servo, on top of servo_mass_kg; calibrated as above"}
 landing_gear_frac: {value: 0.13, unit: "-", source: "assumed: wheels and legs as a share of the other component masses without payload, recovery wheels only; calibrated as above"}
+# --- error against real aircraft (P5, Fix/validation.md): report note only, no check reads these ---
+known_error_stall_speed: {value: 1.16, unit: "-", source: "P5 validation: real / predicted stall speed (Ultra Stick 25e, 10.0 against 8.6 m/s; one aircraft)"}
+known_error_cruise_power: {value: 1.79, unit: "-", source: "P5 validation: real / predicted cruise power (Skywalker X8, 129 against 72 W; one aircraft); used for energy too"}
 mass_growth_frac: {value: 0.05, unit: "-", source: "assumed design growth margin on sum of component masses"}
 # --- propulsion performance ---
 prop_efficiency: {value: 0.65, unit: "-", source: "small fixed-pitch prop in cruise"}

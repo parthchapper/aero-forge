@@ -79,8 +79,8 @@ after each write, and `scripts/` holds setup and cache refresh.
 
 ## Status
 
-v1.1.0: P1-P7 done (`plan2.md`). P8-P12 are a separate later build (`Fix/plan3.md`; WIP on `p8-wip` and
-`p9-wip`, not merged). `cg_rule.py` places the CG in refine, verify, tunnel and check, never in the
+1.1 released, 1.2 not started. 1.1 is P1-P7 (`plan2.md`). P8-P12 are a separate later build
+(`Fix/plan3.md`; WIP on `p8-wip` and `p9-wip`, not merged). `cg_rule.py` places the CG in refine, verify, tunnel and check, never in the
 search. The OpenFOAM trial is parked on branch
 `p6-cfd`; no check or viewer uses it. `Fix/validation.md` lists the known biases against real
 aircraft. `missing_mass.py` adds itemized masses on the own-mass basis only.
@@ -107,4 +107,4 @@ From `plan2.md` (finished at P7), `Fix/plan3.md` (P8-P12, the next build) and th
 `plan2.md` sits at the repo root, although older text calls it `Fix/plan2.md`. `RULES.md`,
 `Fix/plan.md`, `Fix/SYSTEM_BAREBONES.md` and `Fix/design_eval_coastline.md` are not in this repo;
 the SPEC cited in docstrings as `SPEC §N` is `SPEC.md`. For current status and known failures, read
-"Unreleased" and "Known issues" in `CHANGELOG.md`.
+"1.1.0" and "Known issues" in `CHANGELOG.md`.

@@ -75,12 +75,11 @@ triangulated faces of a merged sheet.
 Every engine command records its wall time in `designs/<id>/timings.json`; report.md ends with a
 Timings table, and the run's stages are copied to `~/.aero-forge/timings.jsonl`. Before "go",
 `/forge new` shows the expected total for the chosen budget: from the newest run recorded on
-this machine, or from assumed stage times until there is one. **Measured: 44 to 71 minutes.** 44
-for one whole `/forge new` at the default budget of 1,500 (coastline survey mission, 16 workers, the
-dev laptop on mains power with nothing else running, inside a Claude Code session, 2026-12-23):
-search 15.1 min, refine 24.3, verify 1.1, everything else about 4. A second run the next day took
-**71 minutes** (search 18.3, refine 46.4): refine's time depends on how much the finalists need
-repairing. The table offers the budget that fits about
+this machine, or from assumed stage times until there is one. **Measured: 71 minutes** for one
+whole `/forge new` at the default budget of 1,500 (coastline survey mission, 16 workers, the dev
+laptop, 2026-12-24), **46 of them in refine**; search took 18 and verify 1. It is the sum of the
+stages, not one unbroken run: refine stopped once on a bug, since fixed, and was restarted. Refine's
+time depends on how much the finalists need repairing. The table offers the budget that fits about
 45 minutes; `--budget` sets any other. On Windows, keep the terminal in front: Windows slows
 programs behind another window. The workers of `search`, `refine` and `verify` opt out of that, the
 short single-process stages do not. A command warns when it got too little processor time. `search`,
@@ -113,6 +112,12 @@ Conceptual design only: low-order aerodynamics, analytic structure and mass esti
 - **Mass was within 15 % on 3 of 5 real aircraft.** The other two came out 42 % and 34 % too light,
   after the mass lines were calibrated on those same five. Power, endurance and static margin are
   also optimistic. Weigh every part. Details: `Fix/validation.md` in the repository.
+- **A pass can be thinner than the engine's error.** Real stall speed was 1.16 times the predicted
+  one and real cruise power 1.79 times (one aircraft each), so only a stall margin of +0.14, a power
+  margin of +0.44 or an energy margin of +0.79 would cover them. Below that, report.md prints
+  "passes on paper; margin is smaller than the engine's known error" under its check table. The
+  1.1 test design (coastline survey, f05) gets it on all three: stall +0.07, power +0.02,
+  energy +0.09.
 
 Faceted wings are the smooth parent section plus an assumed corner drag; strict edge alignment is
 exact for wings and tails but best effort for bodies. Some bodies give up panels when they cannot
