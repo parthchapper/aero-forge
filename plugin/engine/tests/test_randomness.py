@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from conftest import SAMPLE_BRIEF
+from conftest import POOL_WORKERS, SAMPLE_BRIEF, sized
 from pydantic import ValidationError
 
 from aeroforge.brief import BriefError, effective_randomness, load_brief
@@ -28,8 +28,7 @@ PLAN_TABLE = {
 }
 R_POINTS = (0.0, 0.5, 1.0)
 BATCH = int(number("search_batch_size"))
-SMALL_BUDGET = 100
-SEED_WORKERS = 8
+BUDGETS = sized(40, 100)
 LONG_SEED = 2**100 + 12345  # beyond 64 bits: any int64 cast would break
 
 
@@ -140,30 +139,39 @@ def design_dir(tmp_path: Path, sample_req: Requirements) -> Path:
     return tmp_path
 
 
-def _search(folder: Path, history: Path, *extra: str) -> dict:
-    args = ["search", str(folder), "--budget", str(SMALL_BUDGET), "--history", str(history)]
-    assert main([*args, "--workers", str(SEED_WORKERS), *extra]) == 0
+@pytest.fixture(params=BUDGETS)
+def budget(request: pytest.FixtureRequest) -> int:
+    """The evaluations of a test search; the small one also gets the small grid."""
+    if request.param == BUDGETS[0].values[0]:
+        request.getfixturevalue("small_grid")
+    return request.param
+
+
+def _search(folder: Path, history: Path, budget: int, *extra: str) -> dict:
+    args = ["search", str(folder), "--budget", str(budget), "--history", str(history)]
+    assert main([*args, "--workers", str(POOL_WORKERS), *extra]) == 0
     return json.loads((folder / FINALISTS_FILE).read_text(encoding="utf-8"))
 
 
 @pytest.mark.slow
 def test_search_without_a_seed_records_it_and_replays_byte_for_byte(
-    design_dir: Path, tmp_path: Path
+    design_dir: Path, tmp_path: Path, budget: int
 ) -> None:
     history = tmp_path / "history.jsonl"
-    first = _search(design_dir, history)
+    first = _search(design_dir, history, budget)
     first_bytes = (design_dir / FINALISTS_FILE).read_bytes()
     assert first["randomness"] == 0.5 and isinstance(first["seed"], int)
-    replay = _search(design_dir, history, "--seed", str(first["seed"]), "--randomness", "0.5")
+    again = ("--seed", str(first["seed"]), "--randomness", "0.5")
+    replay = _search(design_dir, history, budget, *again)
     assert replay["seed"] == first["seed"]
     assert (design_dir / FINALISTS_FILE).read_bytes() == first_bytes
 
 
 @pytest.mark.slow
 def test_a_seed_beyond_64_bits_survives_the_run_and_the_json(
-    design_dir: Path, tmp_path: Path
+    design_dir: Path, tmp_path: Path, budget: int
 ) -> None:
-    out = _search(design_dir, tmp_path / "history.jsonl", "--seed", str(LONG_SEED))
+    out = _search(design_dir, tmp_path / "history.jsonl", budget, "--seed", str(LONG_SEED))
     assert out["seed"] == LONG_SEED
 
 

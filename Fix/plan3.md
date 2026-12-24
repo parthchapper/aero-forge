@@ -57,14 +57,14 @@ the finalists in `tests/fixtures/p1_ref/`.
 
 **Rules for every step.**
 - Branch `pN-wip` from main (P8 and P9: merge main into the existing branch; no rebase, no force-push).
-  Commit after each build item. Log progress in `CHANGELOG.md` and `testUpdate.md`.
+  Commit after each build item. Log progress in `CHANGELOG.md`.
 - Merge and push only after the user's gate passes, then run `/aero-forge:forge refresh`.
 - Every Decision has a recommended option. If nobody answers, take it and say so at the top of the
   step's CHANGELOG entry.
 - Stop and ask before changing a frozen or reference value, or anything that slows the search.
 - Assumed constants go in yaml, marked assumed. No silent dead controls.
-- Tests: the standard tier, the step's own tests, then the affected slow files one at a time and never
-  beside a search. Gates never re-run a search.
+- Tests: the step's own tests and the quick tests while building, then one full run in the cloud
+  (`run_tests.py --cloud`, see CLAUDE.md), never waited for. Gates never re-run a search.
 - `Fix/SYSTEM_BAREBONES.md` and `Fix/plan.md`, named in older text, are not in this repo.
 
 ---
@@ -182,6 +182,6 @@ Tests:
 
 Build: version 1.2.0, README (print workflow, recommended printer and material settings, limitations), CHANGELOG release section.
 
-Tests: run the standard tier plus all 1.2 tests, and the affected slow files one by one.
+Tests: one full run in the cloud (`run_tests.py --cloud`) and all 1.2 tests.
 
 **User gate:** a clean-install run (1.0 U10 acceptance method) with `build_method: print`, then print one small wing section to check fit and the lattice in reality. Pass = it prints and the dowels align. Tag `v1.2.0`, then push.

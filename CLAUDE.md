@@ -25,22 +25,35 @@ Run everything else from `plugin/engine` with the venv's Python
 
 ```
 PY -m aeroforge --help
-PY -m pytest -m smoke                  # fast tier, 90 s limit: run after every edit
-PY -m pytest -m "not slow"             # standard tier (includes smoke), about 20 min
-PY -m pytest -m slow                   # full 1,000-genome populations and searches: hours
+PY -m pytest -m "smoke and not timing" # quick tests, about 70 s: run after every edit
 PY -m pytest tests/test_vec3.py        # one file; add ::test_name for one test
 PY -m ruff check .
 PY -m ruff format --check .
 ```
 
+From the repo root, with any Python:
+
+```
+python plugin/scripts/run_tests.py --cloud                 # full run of HEAD on GitHub's machines
+python plugin/scripts/run_tests.py --cloud --failed NAME   # only what run NAME left red
+python plugin/scripts/run_tests.py --cloud --release       # full-size tier, before a version tag
+python plugin/scripts/run_tests.py --here                  # full run on this PC (no internet)
+```
+
+- **Never wait for a test.** Commit, start the full run in the background, and write the next
+  step's code. Do not poll it. When it ends, read only `test_runs/<name>/summary.txt` (15 lines);
+  for a red test, its entry in `failures.txt` there. The run uses its own checkout of the commit.
+- **Use both computers.** The full run goes to the cloud, so the laptop is free for a design run.
+  On the laptop, run one heavy job at a time: the per-candidate timeout has a wall-clock limit.
+- Markers: `slow`, `release` (left out unless `-m release`), `timing` (runs alone), `windows`,
+  `laptop`. The shared random designs are decoded once into `~/.aero-forge/test_cache/`.
+
 - **Check which code is being imported.** The venv is shared per user, and its editable install
   may point at a different clone, in which case tests and the CLI silently run that clone.
   `PY -c "import aeroforge; print(aeroforge.__file__)"` shows it. Setting `PYTHONPATH=src`
   (PowerShell: `$env:PYTHONPATH='src'`) makes this repo's code win without reinstalling.
-- **Every pytest run appends to the tracked `testUpdate.md`** (`tests/progress_log.py`). It is the
-  crash-safe record of long runs; pass `-p no:progress_log` for throwaway checks.
-- Run slow test files one at a time, and never while a search is running: the per-candidate
-  timeout has a wall-clock safety limit.
+- Every pytest run appends to `test_runs/log.md` (not in git). `testUpdate_1.1.md` is the old log
+  (2.2 MB): never open it.
 - A test module joins the smoke tier by being listed in `SMOKE_MODULES` in `tests/conftest.py`.
 - Ruff: line length 100, and `ANN` rules are on, so functions need type annotations.
 
@@ -79,18 +92,20 @@ after each write, and `scripts/` holds setup and cache refresh.
 
 ## Status
 
-1.1 released, 1.2 not started. 1.1 is P1-P7 (`plan2.md`). P8-P12 are a separate later build
-(`Fix/plan3.md`; WIP on `p8-wip` and `p9-wip`, not merged). `cg_rule.py` places the CG in refine, verify, tunnel and check, never in the
+1.1 released. **The active plan is `Fix/plan4.md`** (T1-T8, release 2.0: any number of drones);
+read its Goal, Rules and the current step only. 1.1 was P1-P7 (`plan2.md`, an old reference).
+P8-P12 come after plan 4 (`Fix/plan3.md`; WIP on `p8-wip` and `p9-wip`, not merged). `cg_rule.py` places the CG in refine, verify, tunnel and check, never in the
 search. The OpenFOAM trial is parked on branch
 `p6-cfd`; no check or viewer uses it. `Fix/validation.md` lists the known biases against real
 aircraft. `missing_mass.py` adds itemized masses on the own-mass basis only.
 
 ## Project rules
 
-From `plan2.md` (finished at P7), `Fix/plan3.md` (P8-P12, the next build) and the README:
+From `Fix/plan4.md` (its Rules win) and the README:
 
-- Branch `pN-wip` from main, commit after each build item (`pN: …`), and log progress in
-  `CHANGELOG.md` and `testUpdate.md`. Merge and push only after the user's gate passes.
+- Branch `tN-wip` from the step before, commit after each build item (`tN: …`), push the branch,
+  and log each step in `CHANGELOG.md` (15 lines at most). Merge to main only when the full run is
+  green and the user has passed the step's gate. Questions go in `Fix/gates_pending.md`.
 - **Stop and ask** before changing any frozen or reference value (`tests/fixtures/baseline_*`,
   `winners/`, `reference.yaml` outputs) or anything that would slow the search stage.
 - If a plan Decision goes unanswered, take the recommended option and say so at the top of that

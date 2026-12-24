@@ -1,7 +1,8 @@
-"""pytest plugin: append every test result to <repo>/testUpdate.md as it happens (crash-safe).
+"""pytest plugin: append every test result to <repo>/test_runs/log.md as it happens (crash-safe;
+the folder is not in git, the log of 1.1 is testUpdate_1.1.md).
 
 One line per test, written and fsynced when its call phase ends, so an interrupted run leaves a
-record of how far it got (see the description at the top of testUpdate.md)."""
+record of how far it got."""
 
 import os
 import time
@@ -9,9 +10,10 @@ from pathlib import Path
 
 import pytest
 
-LOG = Path(__file__).resolve().parents[3] / "testUpdate.md"
+REPO = Path(__file__).resolve().parents[3]
+LOG = REPO / "test_runs" / "log.md"
 HEADER = (
-    "# testUpdate.md: running log of test results\n\n"
+    "# Running log of test results\n\n"
     "Crash-safe, append-only log written by plugin/engine/tests/progress_log.py: one line per "
     "test as it finishes. Read it first when a suite run is interrupted.\n\n## Live log\n"
 )
@@ -19,6 +21,7 @@ HEADER = (
 
 def _append(text: str) -> None:
     if not LOG.exists():
+        LOG.parent.mkdir(exist_ok=True)
         LOG.write_text(HEADER, encoding="utf-8")
     with LOG.open("a", encoding="utf-8", newline="\n") as f:
         f.write(text)
@@ -28,12 +31,12 @@ def _append(text: str) -> None:
 
 def relative_arg(arg: str) -> str:
     """A command-line argument with any absolute path shortened: relative to the repo when inside
-    it, else only its last part (testUpdate.md is public: no user or temp folders)."""
+    it, else only its last part (no user or temp folders in a log that may be shared)."""
     head, eq, value = arg.partition("=") if arg.startswith("-") else ("", "", arg)
     slashed = value.replace("\\", "/")
     if not (slashed.startswith("/") or slashed[1:3] == ":/"):
         return arg
-    repo = LOG.parent.as_posix() + "/"
+    repo = REPO.as_posix() + "/"
     inside = slashed.lower().startswith(repo.lower())
     short = slashed[len(repo) :] if inside else f"<outside>/{slashed.rstrip('/').split('/')[-1]}"
     return f"{head}{eq}{short}"

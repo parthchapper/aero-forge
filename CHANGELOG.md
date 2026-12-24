@@ -5,6 +5,21 @@ This bundle had no CHANGELOG.md, CLAUDE.md, RULES.md, setup_env.py-built venv, `
 manifests. This file was created in P1 setup (2026-12-07). "Known issues" and "Deviations" from
 the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded below.
 
+## 2.0.0 (plan 4, in progress)
+
+### T1 part A: the full run in the cloud (t1a-wip, 2026-12-24)
+
+- **`plugin/scripts/run_tests.py`** runs the standard and slow tests as one full run: `--cloud` (18 Linux machines and one
+  Windows machine on GitHub Actions, `full-run.yml`), `--here`, `--part K/N`, `--failed NAME`, `--release`. The result is
+  `test_runs/<name>/summary.txt`. A test that never ends is stopped and shown as NOT RUN, which makes the run red.
+- **Shared random designs are decoded once** (`tests/decode_cache.py`), keyed by the genomes, the brief, the data tables and
+  every source file `genome.py` imports. GitHub's cache is per branch and each run has its own branch, so in the cloud
+  the designs travel between runs as an artifact named after the key.
+- **Long tests got a small size**; the old sizes are the `release` tier (`-m release`). Small searches use 200 centroid
+  samples and 40 cells (assumed). A test compares the names with the 1,162 of 1.1: none is lost.
+- `run_refine` and `refine_finalist` take `RefineLimits` (three evaluation limits); the yaml values stay the default.
+- New markers `timing`, `windows`, `laptop`. The test log moved to `test_runs/log.md`; the old one is `testUpdate_1.1.md`.
+
 ## 1.1.0 (2026-12-24)
 
 ### Release of 1.1.0 (p7-release, 2026-12-24; design coastline-1-1-0 reviewed and accepted by the user)

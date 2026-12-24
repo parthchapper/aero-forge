@@ -22,6 +22,8 @@ from aeroforge.search import Scored, SearchResult
 from aeroforge.timings import record
 from aeroforge.workers import Load, last_load, worker_pool
 
+pytestmark = [pytest.mark.timing, pytest.mark.windows]
+
 
 def _throttling() -> tuple[int, int]:
     """(control mask, state mask) of this process' power throttling."""

@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 import trimesh
 from conftest import u2_random_genomes
+from decode_cache import cached_decode
 
 import aeroforge.facet_hatch as fh
 import aeroforge.facet_query as q
@@ -40,7 +41,7 @@ WINNERS = Path(__file__).parent / "fixtures" / "winners"
 
 def _faceted(n: int, req: Requirements) -> list[Design]:
     genomes = pin_choice(u2_random_genomes(SEED, n), "body_style", "faceted")
-    return [decode(g, req) for g in genomes]
+    return cached_decode(genomes, req)
 
 
 @pytest.fixture(scope="module")

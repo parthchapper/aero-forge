@@ -3,8 +3,10 @@ import re
 from pathlib import Path
 
 import pytest
+from conftest import sized
 
 from aeroforge.cli import main
+from aeroforge.constants import load_table
 from aeroforge.gallery import Tile, gallery_html
 
 
@@ -79,9 +81,15 @@ def test_cli_gallery_writes_page_and_tiles(
 
 
 @pytest.mark.slow
+@pytest.mark.parametrize("pool", sized(100, 1000))
 def test_cli_top_by_style_gallery_exports_scores(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    pool: int,
 ) -> None:
+    table = load_table("constants")
+    monkeypatch.setitem(table, "style_pool_size", {**table["style_pool_size"], "value": pool})
     args = ["gallery", "--n", "2", "--seed", "3", "--top-by-style", "--out", str(tmp_path)]
     assert main(args) == 0
     assert json.loads(capsys.readouterr().out)["top_by_style"] is True

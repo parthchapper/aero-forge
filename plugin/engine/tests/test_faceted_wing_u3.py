@@ -150,6 +150,7 @@ def test_corner_turns_of_the_polygon_are_positive_and_shrink_with_facets() -> No
     assert all(t > 0 for t in turns) and turns == sorted(turns, reverse=True)
 
 
+@pytest.mark.timing
 def test_checks_take_less_than_twenty_percent_longer_with_faceted_wings() -> None:
     brief = load_brief(SAMPLE_BRIEF)
     r = derive(brief)

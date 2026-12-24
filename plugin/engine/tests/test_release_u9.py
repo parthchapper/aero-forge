@@ -225,6 +225,7 @@ def test_a_refresh_reads_utf8_output_without_a_traceback(
     assert "UnicodeDecodeError" not in capfd.readouterr().err
 
 
+@pytest.mark.timing
 def test_validate_starts_in_under_three_seconds() -> None:
     _cli("validate", str(BRIEF))  # warm the file cache; the limit is for a normal start
     start = time.perf_counter()

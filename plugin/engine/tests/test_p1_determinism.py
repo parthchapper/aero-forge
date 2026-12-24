@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from conftest import SAMPLE_BRIEF
+from conftest import SAMPLE_BRIEF, sized
 
 from aeroforge.models import Requirements
 from aeroforge.paths import HISTORY_FILE
@@ -27,9 +27,12 @@ def _folder(tmp: Path, req: Requirements) -> Path:
 
 
 @pytest.mark.slow
+@pytest.mark.parametrize("grid", sized("small", "full"))
 def test_same_seed_gives_the_same_finalists_idle_and_under_cpu_load(
-    sample_req: Requirements, tmp_path: Path
+    sample_req: Requirements, tmp_path: Path, grid: str, request: pytest.FixtureRequest
 ) -> None:
+    if grid == "small":
+        request.getfixturevalue("small_grid")
     history = tmp_path / HISTORY_FILE
     idle_dir, busy_dir = (
         _folder(tmp_path / "idle", sample_req),
