@@ -304,9 +304,9 @@ def split(d: Design) -> Split:
     groups, rest = _groups(d)
     for k, g in enumerate(groups):
         c.wing(g, "wing" if k == 0 else f"wing {k + 1}")
-    for b in pods(d):
-        c.pod(b)
     c.tail(rest)
+    for b in pods(d):  # last: a pod may hang on a wing that is small enough to come off whole
+        c.pod(b)
     c.body.pieces.append(Piece(d.bodies[0].name, 0.0, c.body_end))
     for box in d.boxes:
         kind = {"battery": BATTERY, "payload": CAMERA}.get(box.name)

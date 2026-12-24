@@ -211,3 +211,22 @@ def test_modules_yaml_holds_what_the_joints_need(team: list[Plan], tmp_path: Pat
             assert j["contacts"] and j["magnets"]["number"] > 0
     power = {r["module"] for r in rows for j in r["joints"] if len(j["contacts"]) > 1}
     assert power == {"battery", "motor pod left", "motor pod right"}
+
+
+def test_a_pod_may_hang_on_a_wing_that_is_small_enough_to_come_off_whole(
+    drones: dict[str, Design],
+) -> None:
+    """A front wing much smaller than the rear one is no `wing` of the split; one random design in
+    600 is like this, and it stopped a whole search."""
+    tried = 0
+    for name, d in drones.items():
+        behind = [s for s in d.surfaces[1:] if s.mirrored and s.host == d.bodies[0].name]
+        if not any(b.mirrored for b in d.bodies) or not behind:
+            continue
+        small = d.surfaces[0].model_copy(update={"area_m2": 0.1 * behind[0].area_m2})
+        odd = d.model_copy(update={"surfaces": (small, *d.surfaces[1:])})
+        parts = [p.part for m in split(odd).modules for p in m.pieces]
+        pods = [n for b in d.bodies if b.mirrored for n in instance_names(b.name, True)]
+        assert set(pods) <= set(parts), name
+        tried += 1
+    assert tried
