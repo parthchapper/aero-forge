@@ -77,7 +77,8 @@ All three: 18 m/s cruise, 5 m/s of wind (16.6 m/s over the ground on average), 1
 - Pass if: you could order the parts from the list, and you know what to swap after a crash.
 - Please check: the camera comes out through its hatch (no nose that comes off, the battery sits in front of it), and tails are not shared.
 - Not bought from a list: propellers and ESP32 boards. They are in the file, marked.
-- Known limit: servo pockets are drawn for a 30 x 15 x 12 mm servo; some real ones are taller.
+- Fixed on 2026-12-25: servo trays, motor mounts and the place of the speed controller follow the bought part; one that does not fit
+  is refused. Assumed: a servo lies on its side, 0.5 mm room round servos and motors, 1 mm round a speed controller.
 
 ### T7 gate: the team page. WAITING
 

@@ -18,6 +18,7 @@ from aeroforge.checks import CheckReport
 from aeroforge.constants import number
 from aeroforge.mass import battery_kg, drive_masses_kg, installed_power_w, servo_mass_kg
 from aeroforge.models import Brief, Design, Requirements, Stock
+from aeroforge.pockets import FITS, misfits, motor_can, servo_tray
 from aeroforge.split import rule
 from aeroforge.stock import Part, parts, volts
 
@@ -85,7 +86,7 @@ def hinge_nm(d: Design, req: Requirements) -> float:
     return most
 
 
-def options(d: Design, req: Requirements, need_wh: float) -> dict[str, list[Option]]:
+def strong(d: Design, req: Requirements, need_wh: float) -> dict[str, list[Option]]:
     """The real parts that are strong enough for each calculated one, the lightest first."""
     n = _instances(d)
     each_w = electric_w(req) * number("esc_efficiency") / n  # into one motor
@@ -98,7 +99,12 @@ def options(d: Design, req: Requirements, need_wh: float) -> dict[str, list[Opti
             Option(
                 p.name,
                 n * p.mass_kg,
-                {"motor": p.name, "motor_kg": p.mass_kg, "motors_w": shaft * p.watts},
+                {
+                    "motor": p.name,
+                    "motor_kg": p.mass_kg,
+                    "motors_w": shaft * p.watts,
+                    "motor_can_m": motor_can(p),
+                },
             )
             for p in parts("motor")
             if p.watts >= each_w
@@ -109,10 +115,23 @@ def options(d: Design, req: Requirements, need_wh: float) -> dict[str, list[Opti
             if p.amps >= each_w / number("esc_efficiency") / volts()
         ],
         "servo": [
-            Option(p.name, servos * p.mass_kg, {"servo": p.name, "servo_kg": p.mass_kg})
+            Option(
+                p.name,
+                servos * p.mass_kg,
+                {"servo": p.name, "servo_kg": p.mass_kg, "servo_tray_m": servo_tray(p)},
+            )
             for p in parts("servo")
             if servos and p.torque_nm >= torque
         ],
+    }
+
+
+def options(d: Design, req: Requirements, need_wh: float) -> dict[str, list[Option]]:
+    """The strong parts the drone also has room for. (A battery sizes its own bay.)"""
+    size = {p.name: p for kind in FITS for p in parts(kind)}
+    return {
+        kind: [o for o in row if kind not in FITS or FITS[kind](d, size[o.name])]
+        for kind, row in strong(d, req, need_wh).items()
     }
 
 
@@ -161,7 +180,8 @@ class _Fit:
         return evaluate_placed(self.genome, self.brief, req, "own")
 
     def tried(self, chosen: dict[str, Option]) -> tuple[Requirements, Design, CheckReport] | None:
-        """The drone with these parts; None when a check fails that passed before."""
+        """The drone with these parts; None when a check fails that passed before, or when a part
+        has no room."""
         from aeroforge.candidate import CANDIDATE_ERRORS
 
         req = with_parts(self.req, self.need_wh, chosen)
@@ -171,6 +191,8 @@ class _Fit:
             log.info("%s: %s", sorted(o.name for o in chosen.values()), exc)
             return None
         new = {c.id for c in report.checks if not c.passed} - self.failed
+        if req.stock is not None and misfits(d, req.stock):
+            return None
         return None if new else (req, d, report)
 
 
@@ -212,17 +234,24 @@ def unbought(d: Design, req: Requirements) -> list[str]:
         return []
     motor, esc = drive_masses_kg(d, req)
     each = installed_power_w(req) / _instances(d)
-    out = []
+    room, out = options(d, req, s.needs_wh), []
+
+    def why(kind: str) -> str:
+        """Said when the list has parts that are strong enough, but none of them fits."""
+        enough = strong(d, req, s.needs_wh)[kind]
+        return f"no {kind} that is strong enough fits, " if enough and not room[kind] else ""
+
     if s.battery is None:
         out.append(f"battery, {req.battery_wh:.0f} Wh, {battery_kg(req) * 1000:.0f} g")
     if s.motor is None:
-        out.append(f"motor, {each:.0f} W on the shaft, {motor * 1000:.0f} g")
+        out.append(f"motor, {each:.0f} W on the shaft, {why('motor')}{motor * 1000:.0f} g")
     if s.esc is None:
         amps = electric_w(req) / _instances(d) / volts()
-        out.append(f"speed controller, {amps:.0f} A, {esc * 1000:.0f} g")
+        out.append(f"speed controller, {amps:.0f} A, {why('esc')}{esc * 1000:.0f} g")
     if s.servo is None and any(x.control for x in d.surfaces):
         torque = hinge_nm(d, req) * rule("part_servo_reserve")
-        out.append(f"servo, {torque * 10.2:.1f} kg cm, {servo_mass_kg(req) * 1000:.0f} g")
+        kg_cm = f"{torque * 10.2:.1f} kg cm"
+        out.append(f"servo, {kg_cm}, {why('servo')}{servo_mass_kg(req) * 1000:.0f} g")
     return out
 
 

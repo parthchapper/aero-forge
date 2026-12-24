@@ -146,6 +146,8 @@ def finish_design(
         propulsors=(),
         boxes=_boxes(ctx, lay, fits),
         notes=notes,
+        servo_tray_m=ctx.req.stock and ctx.req.stock.servo_tray_m,
+        motor_can_m=ctx.req.stock and ctx.req.stock.motor_can_m,
     )
     obstacles = np.vstack(list(component_points(bare, include_props=False).values()))
     props = _props(ctx, lay, pusher, pattern, obstacles)

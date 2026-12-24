@@ -66,9 +66,6 @@ def population(request: pytest.FixtureRequest) -> int:
 # `-m release` runs the long tests at full size, before a version tag. `timing` marks tests that
 # measure time or processor share, `windows` tests that need Windows, `laptop` tests that pass only
 # on the laptop. A module joins the smoke tier here, by file name.
-# The old experimental flow (LBM) left viewer.html in plan 4, T1: its files wait on disk for the
-# user's word, and its tests are not collected.
-collect_ignore_glob = ["test_p6_lbm*.py"]
 
 SMOKE_MODULES = frozenset(
     {

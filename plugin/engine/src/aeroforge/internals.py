@@ -190,12 +190,21 @@ def _hinge(s: Surface) -> Internal | None:
     )
 
 
-def _tray_in_surface(s: Surface, f: float) -> Internal | None:
+def _tray_sizes(design: Design) -> tuple[Vec3, ...]:
+    """The servo tray of a design, and how else it may stand in a body: a bought servo upright."""
+    if design.servo_tray_m is None:
+        length, width, height = numbers("servo_tray_m")
+        return ((length, width, height),)
+    long, across, high = design.servo_tray_m
+    return ((long, across, high), (long, high, across))
+
+
+def _tray_in_surface(s: Surface, f: float, size: Vec3) -> Internal | None:
     """Servo tray between spar and hinge at structural fraction f, None when it does not fit."""
     if s.control is None:
         return None
     xy, skin = outline(s), number("spar_skin_thickness_m")
-    length, width, height = numbers("servo_tray_m")
+    length, width, height = size
     span = float(
         np.linalg.norm(np.subtract(s.sections[s.n_structural - 1].le_m, s.sections[0].le_m))
     )
@@ -229,10 +238,10 @@ def _tray_in_surface(s: Surface, f: float) -> Internal | None:
     )
 
 
-def _tray_in_body(s: Surface, body: Body) -> Internal:
+def _tray_in_body(s: Surface, body: Body, size: Vec3) -> Internal:
     """Servo tray in the host body beside the root chord (pushrod drive): a thin surface, at mid
     chord or else the nearest position along the root chord where the body holds it."""
-    width = numbers("servo_tray_m")[1]
+    width = size[1]
     root = s.sections[0]
     # a mirrored surface on the centre body puts its right tray beside the centreline; on a pod
     # (mirrored itself) the right tray sits on the right pod's axis
@@ -243,16 +252,15 @@ def _tray_in_body(s: Surface, body: Body) -> Internal:
     first = None
     for f in sorted(np.linspace(-span, span, steps + 1), key=abs):
         x = mid + float(f) * root.chord_m
-        tray = _body_tray(s, body, (x, y, axis_z_at_x(body, x)))
+        tray = _body_tray(s, body, (x, y, axis_z_at_x(body, x)), size)
         first = first or tray
         if inside_body(body, probe_points(tray)).all():
             return tray
     return first  # nothing fits: mid chord, so containment reports the misfit
 
 
-def _body_tray(s: Surface, body: Body, centre: Vec3) -> Internal:
+def _body_tray(s: Surface, body: Body, centre: Vec3, size: Vec3) -> Internal:
     """The body-hosted servo tray of surface s centred at `centre`."""
-    length, width, height = numbers("servo_tray_m")
     return Internal(
         name=f"servo_{s.name}",
         item="servo_tray",
@@ -260,32 +268,36 @@ def _body_tray(s: Surface, body: Body, centre: Vec3) -> Internal:
         mirrored=s.mirrored,
         shape="box",
         centre_m=centre,
-        size_m=(length, width, height),
+        size_m=size,
         hollow="open_top",
         wall_m=number("servo_tray_wall_m"),
         within=(body.name,),
     )
 
 
-def _servo(s: Surface, bodies: dict[str, Body]) -> Internal | None:
-    """Servo tray at mid control span, else at the root section, else in the host body."""
+def _servo(s: Surface, bodies: dict[str, Body], sizes: tuple[Vec3, ...]) -> Internal | None:
+    """Servo tray at mid control span, else at the root section, else in the host body (there in
+    the first of `sizes` that fits)."""
     if s.control is None:
         return None
     mid = (s.control.span_start_frac + s.control.span_end_frac) / 2
     for f in (mid, 0.0):
-        tray = _tray_in_surface(s, f)
+        tray = _tray_in_surface(s, f, sizes[0])
         if tray is not None:
             return tray
     if s.host in bodies:
-        return _tray_in_body(s, bodies[s.host])
+        body = bodies[s.host]
+        trays = [_tray_in_body(s, body, size) for size in sizes]
+        held = (t for t in trays if inside_body(body, probe_points(t)).all())
+        return next(held, trays[0])
     # No room anywhere: keep the mid-span tray so containment reports the misfit.
-    return _forced_tray(s, mid)
+    return _forced_tray(s, mid, sizes[0])
 
 
-def _forced_tray(s: Surface, f: float) -> Internal:
+def _forced_tray(s: Surface, f: float, size: Vec3) -> Internal:
     """Mid-span tray with its section corners recorded even though they do not fit."""
     xy = outline(s)
-    length, width, height = numbers("servo_tray_m")
+    length, width, height = size
     _, c = _blend(s, f, 0.0, 0.0)
     xcen = (s.spar.chord_frac + 1.0 - s.control.chord_frac) / 2 if s.control else 0.5
     ym = mid_half(xy, xcen)[0]
@@ -356,17 +368,19 @@ def contained(design: Design, it: Internal) -> bool:
 def servo_trays(design: Design) -> dict[str, Internal]:
     """The servo tray of every surface with a control, by surface name."""
     bodies = {b.name: b for b in design.bodies}
-    trays = {s.name: _servo(s, bodies) for s in design.surfaces}
+    sizes = _tray_sizes(design)
+    trays = {s.name: _servo(s, bodies, sizes) for s in design.surfaces}
     return {n: t for n, t in trays.items() if t is not None}
 
 
 def surface_items(design: Design) -> list[Internal]:
     """Spars, joiners, hinge markers and servo trays."""
     bodies = {b.name: b for b in design.bodies}
+    sizes = _tray_sizes(design)
     items: list[Internal] = []
     for s in design.surfaces:
         items += _spar_items(s)
-        items += [x for x in (_hinge(s), _servo(s, bodies)) if x is not None]
+        items += [x for x in (_hinge(s), _servo(s, bodies, sizes)) if x is not None]
     return items
 
 
