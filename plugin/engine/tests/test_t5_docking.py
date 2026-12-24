@@ -175,3 +175,15 @@ def test_the_mini_file_is_rewritten_only_when_it_changes(tmp_path: Path, one: Ca
     assert c is not None
     assert write_mini(tmp_path, c) and not write_mini(tmp_path, c)
     assert write_mini(tmp_path, c.model_copy(update={"mass_kg": c.mass_kg + 0.1}))
+
+
+def test_the_weight_table_of_a_carrier_names_its_joints_and_adds_up(two: Carrier) -> None:
+    from aeroforge.mass import total_mass_kg
+    from aeroforge.mass_report import mass_breakdown_rows, part_masses_kg
+    from aeroforge.missing_mass import flown_items
+
+    d, _, b, req = two
+    parts = part_masses_kg(d, req, b.payload_mass_kg)
+    assert parts["wingtip_joints"] == req.dock_kg
+    assert sum(parts.values()) == pytest.approx(total_mass_kg(flown_items(d, req, 0.2)), rel=1e-9)
+    assert any("wingtip_joints" in row for row in mass_breakdown_rows(d, req, 0.2))

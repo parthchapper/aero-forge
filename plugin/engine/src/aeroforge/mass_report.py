@@ -28,6 +28,7 @@ KINDS = (
     LINKAGES,
     GEAR,
 )
+JOINTS = "wingtip_joints"  # plan 4 T5: a row only for a drone that docks
 
 
 def _instances(mirrored: bool) -> int:
@@ -55,6 +56,9 @@ def part_masses_kg(d: Design, req: Requirements, payload_mass_kg: float) -> dict
             kind = "propellers"
         elif it.name.endswith("_drive"):
             continue  # split into motors and ESC below, from the same sizing
+        elif it.name == JOINTS:
+            kind = JOINTS
+            out[kind] = 0.0
         elif it.name in (BATTERY, PAYLOAD, "avionics", GLUE, WIRING, LINKAGES, GEAR):
             kind = it.name
         else:
@@ -77,6 +81,7 @@ def mass_breakdown_rows(d: Design, req: Requirements, payload_mass_kg: float) ->
         WIRING: "assumed share of electrical mass",
         LINKAGES: "assumed per servo",
         GEAR: "assumed share; wheels only",
+        JOINTS: "assumed: pin, funnel, latch, winch, line and fork on both tips",
     }
     rows = ["| part | mass g | share | basis |", "|---|---|---|---|"]
     for name, kg in parts.items():
