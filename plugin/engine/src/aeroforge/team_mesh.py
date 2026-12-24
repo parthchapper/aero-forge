@@ -10,7 +10,18 @@ import trimesh
 from aeroforge.constants import number
 from aeroforge.mesh import export_mesh, read_glb
 from aeroforge.models import Body, Design, Surface
-from aeroforge.split import BATTERY, BODY, CAMERA, TAIL, Module, Piece, Split, split, station_line
+from aeroforge.split import (
+    BATTERY,
+    BODY,
+    CAMERA,
+    TAIL,
+    Module,
+    Piece,
+    Split,
+    centre_body,
+    split,
+    station_line,
+)
 
 RULES = "team_page_rules"
 OUTER = ("surface", "body", "pod", "prop")
@@ -93,7 +104,8 @@ def _away(d: Design, sp: Split, size_m: float) -> dict[str, np.ndarray]:
     """Where each module goes when the drone is taken apart: away from the one it sits on, and
     along with it."""
     step, out = rule("team_apart_frac") * size_m, {BODY: np.zeros(3)}
-    body = d.bodies[0]
+    body, root = centre_body(d), d.surfaces[0].sections[0]
+    middle = body.nose_m[2] if body is not None else root.le_m[2]
     by_name = {s.name: s for s in d.surfaces}
     boxes = {b.name: b for b in d.boxes}
 
@@ -101,12 +113,12 @@ def _away(d: Design, sp: Split, size_m: float) -> dict[str, np.ndarray]:
         j = m.joints[0]
         side = -1.0 if m.name.replace(",", "").split()[-1] == "left" or " left" in m.name else 1.0
         if m.kind in LIFTED:
-            above = boxes[LIFTED[m.kind]].centre_m[2] >= body.nose_m[2]
+            above = boxes[LIFTED[m.kind]].centre_m[2] >= middle
             fore = -0.6 if m.kind == CAMERA else 0.6
             return np.array([fore, 0.0, 1.0 if above and m.kind == BATTERY else -1.0])
         if j.surface is not None:
             return _plane(d, j.surface, j.station)[1] * [1.0, side, 1.0]
-        if any(p.part == body.name for p in m.pieces):
+        if body is not None and any(p.part == body.name for p in m.pieces):
             return np.array([1.0, 0.0, 0.0])
         first = m.pieces[0].part
         if twin(first).removesuffix("_R") in by_name:  # a fin or a canard, off at its root

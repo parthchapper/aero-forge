@@ -237,3 +237,14 @@ def test_the_timeline_of_a_carrier_with_minis(req: Requirements) -> None:
         assert told in text
     three = timeline(team, {"carrier": replace(size, copies=3), "mini": size}, flyers, reqs)
     assert sum("takes off with" in r for r in three) == 3
+
+
+@pytest.mark.parametrize("name", ["wing_only", "pods_only"])
+def test_a_drone_without_a_body_is_drawn_and_taken_apart(name: str, tmp_path: Path) -> None:
+    d = load_design(HOME.parents[1] / "no_body" / f"{name}.yaml")
+    write_glb(tmp_path / "a.glb", tessellate(build_parts(d), exact_volumes_m3(d)))
+    shape = shapes(tmp_path / "a.glb", d, True, {})
+    away = {m["name"]: m["away"] for m in shape["modules"]}
+    assert list(away) == [m.name for m in split(d).modules]
+    assert away["body"] == [0.0, 0.0, 0.0]
+    assert away["wing right, inner"][1] > 0.1 > -0.1 > away["wing left, inner"][1]
