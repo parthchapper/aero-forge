@@ -31,7 +31,22 @@ or close; the user gates below were not waited for. Review them in any order. Co
 - Copy `plugin/engine/tests/fixtures/teams/two_types` to `designs/two_types`, then from `plugin/engine`:
   `PY -m aeroforge team-run ../../designs/two_types --minutes 120`. If it says `still_running`, run it again.
 - Pass if: it ends in time, and each type has a passing design or says plainly that none passed.
-- Weight rule, old way against new on the coastline brief: the comparison is running; its numbers come here.
+- **Please decide: the new weight rule gives heavier drones.** Coastline brief, one run each way, same seed and budget:
+
+  | | old rule | new rule |
+  |---|---|---|
+  | finalists that pass every check, same L/D bar | 6 of 10 | 7 of 10 |
+  | the same, each against its own L/D bar (11.8 and 13.5) | 6 of 10 | 4 of 10 |
+  | time in refine | 1,732 s | 648 s |
+  | median weight of the repaired ones | 1.27 kg | 2.33 kg |
+
+  Before refine, none passes every check either way. The new rule plans a heavier drone, so the search has room for
+  big wings (up to 0.79 m2 at 2 m span), and refine has no reason to shrink one that passes.
+  I kept the new rule, as the plan says to when at least as many pass. `mass_max_kg` in a brief still caps the weight.
+  Say so if you want refine to look for the lightest passing version as well; that costs refine time.
+- The first run of the new rule had a fault that made it worse (2.70 kg): a wing that was large enough grew with the
+  weight anyway. Fixed. The time is from a laptop that also did other work, so read it as "about half or less".
+- No frozen or reference value moves: files without a finished weight are judged as before.
 
 ### T4 gate: the counts. WAITING
 
