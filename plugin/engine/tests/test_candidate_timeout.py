@@ -6,6 +6,7 @@ import subprocess
 import sys
 import threading
 import time
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -14,6 +15,9 @@ from aeroforge.candidate import WALL_CLOCK, run_limited
 from aeroforge.constants import number
 
 pytestmark = pytest.mark.timing
+
+
+NO_MINI = SimpleNamespace(carries=None)  # all that verify_candidate reads of the requirements
 
 
 def test_a_finished_task_gives_its_value() -> None:
@@ -123,13 +127,13 @@ def test_verify_candidate_takes_its_own_limit_and_names_it_in_the_reason(
     monkeypatch.setattr(candidate, "number", lambda *_a: 0.2)
     stop = threading.Event()
     monkeypatch.setattr(candidate, "_checked", lambda *_a, **_k: stop.wait(30) or None)
-    c, design = candidate.verify_candidate(np.zeros(3), None, None, "own", limit_s=0.3)  # type: ignore[arg-type]
+    c, design = candidate.verify_candidate(np.zeros(3), None, NO_MINI, "own", limit_s=0.3)  # type: ignore[arg-type]
     stop.set()
     assert design is None and c.report is None and c.reason is not None
     assert c.reason.startswith(WALL_CLOCK) and "CPU limit 0.3 s" in c.reason  # it slept, no CPU
     stop = threading.Event()
     monkeypatch.setattr(candidate, "_checked", lambda *_a, **_k: stop.wait(30) or None)
-    c, _ = candidate.verify_candidate(np.zeros(3), None, None)  # type: ignore[arg-type]
+    c, _ = candidate.verify_candidate(np.zeros(3), None, NO_MINI)  # type: ignore[arg-type]
     stop.set()
     assert (
         c.reason is not None and "CPU limit 0.2 s" in c.reason
