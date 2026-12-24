@@ -57,7 +57,7 @@ Use when the plugin behaves like an old version (a stale copy is cached by versi
    finalists when any exist; when none passes, only the one closest to passing and any that tie
    with it; `fallback` is true when none was accepted). `pick_note` is not empty when no finalist
    passes: give the user that line. For each id F: `PY -m aeroforge tunnel D --finalist F` (virtual wind tunnel, about
-   30 s; a failure here is a warning, not a stop), then `PY -m aeroforge build D --finalist F`,
+   30 s; a failure here is a warning, not a stop: `report` tries the pick again in step 7), then `PY -m aeroforge build D --finalist F`,
    then `PY -m aeroforge render D --finalist F`. If a build exits 1, replace F with the next id in
    `preferred` that is not already shown, keeping to REPAIRED ids while any are left.
 6. Agent `aero-forge:visual-critic` with: the design dir D, the ids of step 5, their views
@@ -68,16 +68,17 @@ Use when the plugin behaves like an old version (a stale copy is cached by versi
    run the critic **once more**, telling it the error text; if the second file fails too, stop
    and show the error (never go on with an unchecked critique).
 7. `PY -m aeroforge build D --full` (adopts the pick), `PY -m aeroforge render D`,
-   `PY -m aeroforge report D`. report.md has Refine, Wind tunnel and Timings sections, and
-   viewer.html a Wind tunnel tab when the pick was tunnelled in step 5. A build exit 1 lists missing or uncontained internals: report it.
-8. Reply: the absolute path of `D/viewer.html`, then a 5-line summary from the JSON you have:
+   `PY -m aeroforge report D`. report.md has Refine, Wind tunnel and Timings sections.
+   `report` also writes `D/wind_tunnel.html` (about a minute), the pick in moving air. Without the
+   air it shows the model only and the report JSON has a `wind_tunnel_note`: a warning, not a
+   stop. A build exit 1 lists missing or uncontained internals: report it.
+8. Reply: the absolute paths of `D/viewer.html` and `D/wind_tunnel.html`, then a 5-line summary from the JSON you have:
    (1) picked finalist + the critic's reason; (2) own mass against the mass target (derive JSON
-   `mass_target_kg`) and battery;
-   (3) failed checks of the pick (verify JSON `failed`, "all PASS" if none) and, when the pick
-   was refined, its refine status with what changed (verify JSON `refine`, `D/refined.md`);
+   `mass_target_kg`) and battery; (3) failed checks of the pick (verify JSON `failed`, or "all PASS") and, when it was refined,
+   its refine status with what changed (verify JSON `refine`, `D/refined.md`);
    (4) nearest reference and nearest past design with distances (report JSON);
-   (5) warnings: `pick_note`, fallback, CAD errors, missing internals — or "no warnings". If the report JSON
-   has a `looks_only` text, start the whole reply with it (report.md and viewer.html start with it).
+   (5) warnings: `pick_note`, fallback, CAD errors, missing internals, `wind_tunnel_note` — or "no warnings". If the report JSON
+   has a `looks_only` text, start the whole reply with it (report.md, viewer.html and wind_tunnel.html start with it).
    Then three more lines: panel count of the pick's body (`D/panels/panels.csv`, "none" for a smooth
    body), the `alienness` used, and the funnel's top filter (finalists.json `funnel`: the filter
    that removed most, with its count), plus the path to `D/panels/panels.svg` when it exists.

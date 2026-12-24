@@ -4,6 +4,8 @@ Reads the design dir like `check` does (the finalist asked for, else the adopted
 verified pick; a refined finalist with its refined genome and requirements), judges it at its own
 mass and writes `tunnel/<finalist>.json` (and `.md`, the same in words) in the design dir."""
 
+import json
+import logging
 import time
 from pathlib import Path
 
@@ -16,6 +18,7 @@ from aeroforge.tunnel import analyse
 from aeroforge.tunnel_model import TunnelResult
 from aeroforge.tunnel_report import tunnel_md
 
+log = logging.getLogger(__name__)
 TUNNEL_DIR = "tunnel"
 
 
@@ -36,6 +39,19 @@ def run_tunnel(folder: Path, finalist: str | None) -> tuple[TunnelResult, Path]:
     write_json(out, result.model_dump(mode="json"))
     out.with_suffix(".md").write_text(tunnel_md(result), encoding="utf-8", newline="\n")
     return result, out
+
+
+def tunnel_or_none(folder: Path, finalist: str) -> dict | None:
+    """The tunnel file of the pick for `report`, made first when there is none. None when the
+    tunnel fails on the pick: that never stops a report."""
+    path = tunnel_path(folder, finalist)
+    try:
+        if not path.is_file():
+            run_tunnel(folder, finalist)
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:  # whatever the tunnel does, the report goes on without it
+        log.warning("no tunnel file for %s: %s: %s", finalist, type(exc).__name__, exc)
+        return None
 
 
 def tunnel_cmd(folder: Path, finalist: str | None) -> tuple[Summary, int]:

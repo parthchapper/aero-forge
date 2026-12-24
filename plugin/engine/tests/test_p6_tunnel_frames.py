@@ -1,6 +1,5 @@
 """P6 on the real engine: the tunnel file of f00 (P1 reference) carries one frame per sweep alpha,
-each as long as the panel list, and the viewer page built from it is under 15 MB. Slow: the f00
-tunnel takes a minute or two."""
+each as long as the panel list. Slow: the f00 tunnel takes a minute or two."""
 
 import itertools
 import json
@@ -16,8 +15,6 @@ from aeroforge.mass import BASIS_OWN
 from aeroforge.models import Requirements
 from aeroforge.tunnel_model import TunnelResult
 from aeroforge.tunnel_solver import sweep_alphas
-from aeroforge.viewer import viewer_html
-from aeroforge.viewer_tunnel import check_payload, max_page_bytes, tunnel_payload
 
 pytestmark = pytest.mark.slow
 
@@ -66,10 +63,3 @@ def test_the_frame_at_the_cruise_alpha_agrees_with_the_design_point_panels(
     assert np.all(mid >= np.minimum(lo_cp, hi_cp) - 1e-3) and np.all(
         mid <= np.maximum(lo_cp, hi_cp) + 1e-3
     )  # the VLM is linear: the cruise point lies between its neighbours
-
-
-def test_the_page_of_the_pick_is_under_the_size_limit(result: TunnelResult) -> None:
-    data = result.model_dump(mode="json")
-    check_payload(tunnel_payload(data))
-    page = viewer_html("f00", b"glTF" + bytes(1_000_000), {}, "", data)
-    assert len(page.encode("utf-8")) < max_page_bytes()

@@ -12,7 +12,25 @@ import pytest
 
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 OLD_NAMES = Path(__file__).parent / "fixtures" / "test_names_1.1.txt"
-RETIRED: dict[str, str] = {}  # test file or test of 1.1 -> why a later step took it out
+LBM = "T1: the experimental flow left viewer.html"
+TAB = "T1: wind_tunnel.html replaced the tab (tests/test_t1_page.py)"
+VIEWER = "tests/test_p6_viewer.py::test_"
+RETIRED: dict[str, str] = {  # test file or test of 1.1 -> why a later step took it out
+    "tests/test_p6_lbm.py": LBM,
+    "tests/test_p6_lbm_drag.py": LBM,
+    "tests/test_p6_lbm_ml.py": LBM,
+    "tests/test_p6_lbm_ml_gpu.py": LBM,
+    "tests/test_p6_lbm_numeric.py": LBM,
+    "tests/test_p6_lbm_view_gpu.py": LBM,
+    "tests/test_p6_lbm_zone.py": LBM,
+    f"{VIEWER}a_page_with_a_tunnel_keeps_every_old_section_and_adds_the_tab": TAB,
+    f"{VIEWER}there_is_one_frame_per_alpha_plus_the_cruise_point_in_alpha_order": TAB,
+    f"{VIEWER}a_file_without_sweep_frames_still_gets_its_cruise_frame": TAB,
+    f"{VIEWER}a_ragged_frame_is_refused": TAB,
+    "tests/test_p6_tunnel_frames.py::test_the_page_of_the_pick_is_under_the_size_limit": TAB,
+    "tests/test_p7_integrate.py::"
+    "test_the_report_tunnel_section_gives_the_numbers_gaps_limits_and_the_tab": TAB,
+}
 
 
 def _runner() -> ModuleType:

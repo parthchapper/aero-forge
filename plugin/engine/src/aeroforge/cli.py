@@ -125,7 +125,7 @@ def _deliver_parsers(sub: argparse._SubParsersAction) -> None:
     render = sub.add_parser("render", help="design dir -> views/{iso,top,front,side}.png")
     render.add_argument("folder", type=Path)
     render.add_argument("--finalist", default=None, help="render finalists/<id>/ instead")
-    report = sub.add_parser("report", help="design dir -> report.md, viewer.html")
+    report = sub.add_parser("report", help="design dir -> report.md, viewer.html, wind_tunnel.html")
     report.add_argument("folder", type=Path)
     report.add_argument("--history", type=Path, default=DEFAULT_HISTORY)
 

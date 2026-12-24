@@ -1,0 +1,171 @@
+family:
+  sweep_deg: 22.939796647332273
+  taper: 0.423665163079334
+  dihedral_deg: 17.389048118279057
+  tip_style: rounded
+  camber_frac: 0.04
+  camber_loc_frac: 0.4
+  tc: 0.14767774407804043
+  body_fineness: 6.808255470930494
+  body_section_exp: 3.571418905687849
+  body_nose_frac: 0.3309466568150472
+  body_tail_frac: 0.26125507606309334
+  body_width_ratio: 1.6658186640631314
+  body_tail_upsweep_deg: 9.392770627702362
+  body_rise_x_frac: null
+  body_panels_fixed: false
+  box_layout: wing_root
+  layout: flying_wing
+  shape:
+    style: smooth
+    sides: 6
+    stations: 5
+    chine_z_frac: 0.8768877863728837
+    belly_flat_frac: 0.02715732771705237
+    roof_pitch_deg: 13.76601652973602
+    side_tumblehome_deg: 34.7026481055107
+    lower_flare_deg: 11.300922983930263
+    nose: point
+    tail: knife
+    tail_flatten: 0.2647425326917079
+    tail_end_size_frac: 0.3057560784618749
+    max_section_x_frac: 0.6282525590341801
+    linear_edges: false
+    dropped: []
+    coarseness: 0.0
+  airfoil_facets: 1003
+  edge_alignment: strict
+  edge_angles_deg:
+  - -65.170355735
+  - -24.829644265
+  - 0.0
+  - 24.829644265
+  - 65.170355735
+  - 90.0
+  edge_body_angles_deg:
+  - -86.89629446690292
+  - -83.79258893380585
+  - -77.58517786761168
+  - -65.170355735
+  - -24.829644265
+  - 0.0
+  - 24.829644265
+  - 65.170355735
+  - 77.58517786761168
+  - 83.79258893380585
+  - 86.89629446690292
+  - 90.0
+  facet_coarseness: 1.0
+  facet_notes:
+  - 'coarseness 1.00: wing sections 3 -> 3 upper / 2 lower flat segments (flattest
+    corners dropped; largest vertex move 0.1% of the chord, cap 3%)'
+  - 'coarseness 1.00: wing section upper side: a corner turning under 15 deg stays
+    (dropping it would move vertices over 3% of the chord): merge blocked by the cap'
+lifting_area_m2: 0.9687489802937587
+surfaces:
+- name: surface0
+  host: centre
+  mirrored: true
+  camber_frac: 0.04
+  camber_loc_frac: 0.4
+  tc: 0.14767774407804043
+  sweep_deg: -24.61350093782598
+  cant_deg: 8.0613155675794
+  taper: 0.423665163079334
+  aspect_ratio: 5.07114191562519
+  tip_style: square
+  joined_to: null
+  sections:
+  - le_m:
+    - 0.2843319204351624
+    - 0.0
+    - 0.0
+    chord_m: 1.258103592524696
+    cant_deg: 0.0
+    twist_deg: -0.0
+  - le_m:
+    - 0.2843319204351624
+    - 0.4855254269652474
+    - 0.06876608064333341
+    chord_m: 0.20875649134484964
+    cant_deg: 9.230388242810166
+    twist_deg: -0.0
+  - le_m:
+    - 1.8913712657830928e-05
+    - 1.1
+    - 0.18153729249339812
+    chord_m: 0.20875649134484964
+    cant_deg: 10.399460918040932
+    twist_deg: -1.1487066607799585
+  n_structural: 3
+  area_m2: 0.9801414584656626
+  projected_area_m2: 0.9687489802937588
+  control: null
+  spar:
+    od_m: 0.025
+    id_m: 0.022
+    chord_frac: 0.3
+  incidence_deg: 0.0
+  airfoil_facets: 1003
+bodies: []
+propulsors:
+- name: prop0
+  host: surface0
+  mirrored: false
+  hub_m:
+  - 1.5811284433906878
+  - 0.0
+  - 0.0
+  attach_m:
+  - 1.5424355129598584
+  - 0.0
+  - 0.0
+  diameter_m: 0.3352251948055124
+  pusher: true
+boxes:
+- name: battery
+  host: surface0
+  centre_m:
+  - 0.7633837166975104
+  - 0.0
+  - 0.04468905458413176
+  size_m:
+  - 0.13388659001643394
+  - 0.06694329500821697
+  - 0.04462886333881131
+- name: payload
+  host: surface0
+  centre_m:
+  - 0.9303270117057274
+  - 0.0
+  - 0.043752235098898966
+  size_m:
+  - 0.18
+  - 0.1
+  - 0.07
+- name: avionics
+  host: surface0
+  centre_m:
+  - 1.0803270117057275
+  - 0.0
+  - 0.034542782718409604
+  size_m:
+  - 0.1
+  - 0.06
+  - 0.035
+notes:
+- 'strict alignment: edges snapped to [-65.170355735, -24.829644265, 0.0, 24.829644265,
+  65.170355735, 90.0] deg'
+- 'strict alignment: rounded tips made square (their outline is curved)'
+- 'strict alignment: tip joins of surfaces [1, 2] dropped'
+- 'strict alignment: a smooth body has no straight outline edge to snap'
+- 'coarseness 1.00: wing sections 3 -> 3 upper / 2 lower flat segments (flattest corners
+  dropped; largest vertex move 0.1% of the chord, cap 3%)'
+- 'coarseness 1.00: wing section upper side: a corner turning under 15 deg stays (dropping
+  it would move vertices over 3% of the chord): merge blocked by the cap'
+- 'surface0: coarseness: washout -1.1 deg in 1 step(s), not linear'
+- 'coarseness 1.00: surface0: 10 strip quads made flat by moving vertices up to 12.6
+  mm (1.0% of the part length, cap 3%)'
+- 'coarseness 1.00: surface0 has 8 sheets (6 upper / 2 lower; budget 12 on the busier
+  side), 6 face directions on its busier side (budget 8), 3 of 12 creases under 15
+  deg'

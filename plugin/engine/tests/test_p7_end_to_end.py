@@ -90,10 +90,11 @@ def _check_delivery(d: Path, verified: dict) -> None:
     report = (d / "report.md").read_text("utf-8")
     for section in ("## Wind tunnel", "## Timings"):
         assert section in report
-    viewer = (d / "viewer.html").read_text("utf-8")
+    assert 'href="wind_tunnel.html"' in (d / "viewer.html").read_text("utf-8")
+    page = (d / "wind_tunnel.html").read_text("utf-8")
     pick = json.loads((d / "genome.json").read_text("utf-8"))["finalist"]
-    if (d / "tunnel" / f"{pick}.json").is_file():
-        assert 'id="tab-tunnel"' in viewer
+    assert (d / "tunnel" / f"{pick}.json").is_file()  # `report` makes it when step 5 did not
+    assert '"air":true' in page and f'"finalist":"{pick}"' in page
     stages = {r["stage"] for r in read_timings(d)}
     assert {"refine", "verify", "build", "render", "critic", "build_full", "report"} <= stages
 

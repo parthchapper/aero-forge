@@ -4,6 +4,27 @@ Steps P6-P12 ran unattended (2026-12-21). Each step was merged when its numeric 
 or close; the user gates below were not waited for. Review them in any order. Commands run from
 `plugin/engine` with the venv's Python (`PY`); `D` is a design folder.
 
+## Plan 4 (started 2026-12-24)
+
+### T1 gate A: the full run in the cloud. WAITING
+
+- Look at: `test_runs/<newest name>/summary.txt`, first two lines. Pass if: GREEN and at most 60 minutes.
+- So far: the second run took 15 minutes with 10 red tests, all from comparing two machines; fixed since.
+- Part B's commits were made while the runs went on; the laptop ran only the tests of the step being built.
+
+### T1 gate B: the wind tunnel page. WAITING
+
+- Look at: `designs/coastline-1-1-0/wind_tunnel.html` (smooth) and `designs/coastline-survey-bwb/wind_tunnel.html`
+  (flat panels, LOOKS-ONLY, so it carries the red banner). Press every button and move the slider.
+- Pass if: both look as good as `f05_wind_tunnel.html`.
+- Known: three.js loads from cdn.jsdelivr.net, so the page needs a network connection, like `viewer.html`.
+
+### Question: may the old experimental flow be deleted? (nothing waits for this)
+
+`viewer.html` no longer uses it. Recommended: yes, delete. Until you answer, everything stays on disk, unused:
+`lbm*.py`, `viewer_lbm.py` and `viewer_tunnel.py` (the old tab) in `src/aeroforge/`, `test_p6_lbm*.py` and
+`lbm_harness.py` in `tests/`, and the `viewer_lbm_*` lines of `constants.yaml`. Git keeps the history either way.
+
 ## P6: Wind tunnel tab (plan2 P6 gate): PASSED by the user, 2026-12-22
 
 Look at: the pick's `viewer.html`, tab **Wind tunnel**.

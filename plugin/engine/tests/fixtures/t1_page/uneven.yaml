@@ -1,0 +1,339 @@
+family:
+  sweep_deg: 48.103758210580246
+  taper: 0.369808969902904
+  dihedral_deg: -1.2452286296299686
+  tip_style: raked
+  camber_frac: 0.0
+  camber_loc_frac: 0.0
+  tc: 0.10306833166777514
+  body_fineness: 5.923537654933856
+  body_section_exp: 3.9513386697712054
+  body_nose_frac: 0.3388188559135706
+  body_tail_frac: 0.24469085981758923
+  body_width_ratio: 1.1863682405817582
+  body_tail_upsweep_deg: 11.894555117577891
+  body_rise_x_frac: null
+  body_panels_fixed: false
+  box_layout: stacked
+  layout: flying_wing
+  shape:
+    style: faceted
+    sides: 5
+    stations: 7
+    chine_z_frac: -0.9952900895182244
+    belly_flat_frac: 0.7712122377796174
+    roof_pitch_deg: 15.88950200960603
+    side_tumblehome_deg: 19.364713876419277
+    lower_flare_deg: 25.949985989659556
+    nose: point
+    tail: point
+    tail_flatten: 0.1575858071262718
+    tail_end_size_frac: 0.34967098943095654
+    max_section_x_frac: 0.626911202341475
+    linear_edges: false
+    dropped:
+    - 0
+    coarseness: 0.35
+  airfoil_facets: 0
+  edge_alignment: soft
+  edge_angles_deg: []
+  edge_body_angles_deg: []
+  facet_coarseness: 0.35
+  facet_notes: []
+lifting_area_m2: 1.1351855073197792
+surfaces:
+- name: surface0
+  host: body0
+  mirrored: true
+  camber_frac: 0.0
+  camber_loc_frac: 0.0
+  tc: 0.10306833166777514
+  sweep_deg: 46.53388006748734
+  cant_deg: 10.518786700861606
+  taper: 0.369808969902904
+  aspect_ratio: 4.5192372169516775
+  tip_style: raked
+  joined_to: null
+  sections:
+  - le_m:
+    - 0.5076759733659315
+    - 0.0
+    - -0.04866729976721217
+    chord_m: 0.7761792936502169
+    cant_deg: 10.518786700861606
+    twist_deg: -0.0
+  - le_m:
+    - 1.6933405294280357
+    - 0.9969176863383384
+    - 0.13643860026253826
+    chord_m: 0.31253719613086206
+    cant_deg: 38.51510014562701
+    twist_deg: -4.827477398888935
+  - le_m:
+    - 1.8388722365607126
+    - 1.0624287751169392
+    - 0.28718590296787305
+    chord_m: 0.25251281957435884
+    cant_deg: 66.51141359039241
+    twist_deg: -5.61003229231385
+  - le_m:
+    - 2.077863234607752
+    - 1.1
+    - 0.3736408973215472
+    chord_m: 0.08837948685102559
+    cant_deg: 66.51141359039241
+    twist_deg: -5.61003229231385
+  n_structural: 3
+  area_m2: 1.2289218513712483
+  projected_area_m2: 1.1351855073197785
+  control: null
+  spar:
+    od_m: 0.025
+    id_m: 0.022
+    chord_frac: 0.3
+  incidence_deg: 0.0
+  airfoil_facets: 0
+bodies:
+- name: body0
+  mirrored: false
+  nose_m:
+  - 0.11351426617426781
+  - 0.0
+  - 0.0
+  length_m: 2.1022234719206296
+  half_width_m: 0.13082597231181692
+  half_height_m: 0.2091119736357691
+  section_exp: 3.9513386697712054
+  nose_frac: 0.626911202341475
+  tail_frac: 0.373088797658525
+  tail_radius_frac: 0.34967098943095654
+  tail_upsweep_deg: 11.894555117577891
+  rise_x_frac: null
+  facets:
+    vertices_m:
+    - - 0.26358148887444643
+      - 0.0039199621953740745
+      - 0.12891469657469865
+    - - 0.26358148887444643
+      - 0.08341446459613623
+      - -0.12525326923826258
+    - - 0.26358148887444643
+      - -0.07494490809838285
+      - -0.1252530158192891
+    - - 0.5271629777488929
+      - -0.003172352754547742
+      - 0.169675933756332
+    - - 0.5271629777488929
+      - 0.10216192123220892
+      - -0.16710959657667346
+    - - 0.5271629777488929
+      - -0.1076723320559211
+      - -0.1671092607835962
+    - - 0.7907444666233391
+      - -0.002265892048821979
+      - 0.18486266608553056
+    - - 0.7907444666233391
+      - 0.11568528604280083
+      - -0.19226292241935028
+    - - 0.7907444666233391
+      - -0.11928284391670955
+      - -0.19226254640509055
+    - - 1.0543259554977857
+      - -0.0013594313430962028
+      - 0.20004939841472918
+    - - 1.0543259554977857
+      - 0.12544404696655592
+      - -0.20537967110119304
+    - - 1.0543259554977857
+      - -0.12715856924161914
+      - -0.20537926686685812
+    - - 1.317907444372232
+      - -0.0004529706373704273
+      - 0.21523613074392778
+    - - 1.317907444372232
+      - 0.13214591992363067
+      - -0.20872262445449474
+    - - 1.317907444372232
+      - -0.13200161852335515
+      - -0.20872220174507813
+    - - 1.5793461202216978
+      - 0.00044612090212460407
+      - 0.23029940095907253
+    - - 1.5793461202216978
+      - 0.11026060114798243
+      - -0.12081070373956021
+    - - 1.5793461202216978
+      - -0.10849857941570369
+      - -0.12081035366412078
+    - - 1.8407847960711636
+      - 0.00017796961631812963
+      - 0.19769965786114194
+    - - 1.8407847960711636
+      - 0.07115971894257477
+      - 0.02214457978814679
+    - - 1.8407847960711636
+      - -0.06791633186069039
+      - 0.022144802348450177
+    - - 0.0
+      - 0.0
+      - 0.0
+    - - 2.1022234719206296
+      - -9.018166948834507e-05
+      - 0.1650999147632113
+    faces:
+    - - 0
+      - 1
+      - 21
+    - - 1
+      - 2
+      - 21
+    - - 2
+      - 0
+      - 21
+    - - 3
+      - 4
+      - 1
+      - 0
+    - - 4
+      - 5
+      - 2
+      - 1
+    - - 5
+      - 3
+      - 0
+      - 2
+    - - 6
+      - 7
+      - 4
+      - 3
+    - - 7
+      - 8
+      - 5
+      - 4
+    - - 8
+      - 6
+      - 3
+      - 5
+    - - 9
+      - 10
+      - 7
+      - 6
+    - - 10
+      - 11
+      - 8
+      - 7
+    - - 11
+      - 9
+      - 6
+      - 8
+    - - 12
+      - 13
+      - 10
+      - 9
+    - - 13
+      - 14
+      - 11
+      - 10
+    - - 14
+      - 12
+      - 9
+      - 11
+    - - 15
+      - 16
+      - 13
+      - 12
+    - - 16
+      - 17
+      - 14
+      - 13
+    - - 17
+      - 15
+      - 12
+      - 14
+    - - 20
+      - 18
+      - 15
+    - - 15
+      - 17
+      - 20
+    - - 15
+      - 18
+      - 19
+    - - 19
+      - 16
+      - 15
+    - - 19
+      - 20
+      - 17
+    - - 17
+      - 16
+      - 19
+    - - 22
+      - 19
+      - 18
+    - - 22
+      - 20
+      - 19
+    - - 22
+      - 18
+      - 20
+propulsors:
+- name: prop0
+  host: body0
+  mirrored: false
+  hub_m:
+  - 0.046931527272771736
+  - 0.0
+  - 0.0
+  attach_m:
+  - 0.28431992326781896
+  - 0.0
+  - 0.0011863361588304658
+  diameter_m: 0.3352251948055124
+  pusher: false
+boxes:
+- name: battery
+  host: body0
+  centre_m:
+  - 1.4314217105465
+  - 0.0
+  - -0.059243246855283496
+  size_m:
+  - 0.13388659001643394
+  - 0.06694329500821697
+  - 0.04462886333881131
+- name: payload
+  host: body0
+  centre_m:
+  - 1.4314217105465
+  - 0.0
+  - 0.008071184814122168
+  size_m:
+  - 0.18
+  - 0.1
+  - 0.07
+- name: avionics
+  host: body0
+  centre_m:
+  - 1.4314217105465
+  - 0.0
+  - 0.07057118481412217
+  size_m:
+  - 0.1
+  - 0.06
+  - 0.035
+notes:
+- 'body forced on: boxes do not fit surface0'
+- 'coarseness 0.35: curved body nose and tail kept: straight edges would move the
+  skin 3.5% of the body length, over the cap'
+- 'coarseness 0.35: body section 5 -> 3 corners (flattest dropped first; largest vertex
+  move 1.7% of the body length, cap 3%)'
+- 'firewall of prop0 moved inside 0.171 m (8% of the host length): the body0 end is
+  too slim for a motor plate'
+- 'coarseness 0.35: body0: 12 pairs of neighbouring sheets under 5 deg made coplanar
+  by moving vertices up to 7.2 mm (0.3% of the body length, cap 3%)'
+- 'coarseness 0.35: body0: 6 pairs stay creases (the merge would move vertices over
+  the cap or conflict with another): blocked by the cap'
+- 'coarseness 0.35: body0 has 14 sheets (7 upper / 7 lower; budget 30 on the busier
+  part), 7 face directions on its busier side (budget 8), 6 of 31 creases under 5
+  deg'
