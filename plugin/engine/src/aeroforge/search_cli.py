@@ -43,6 +43,7 @@ from aeroforge.filters import References
 from aeroforge.funnel import search_funnel
 from aeroforge.genome import decode, random_genomes
 from aeroforge.mass import BASIS_BASELINE
+from aeroforge.mini_file import with_mini
 from aeroforge.models import Brief, Design, Requirements
 from aeroforge.physics_cli import (
     BRIEF_FILE,
@@ -107,7 +108,7 @@ def load_folder(folder: Path) -> tuple[Brief, Requirements]:
         )
     except (OSError, ValueError) as exc:
         raise SpecError(f"{folder / REQUIREMENTS_FILE}: {exc} (run derive first)") from exc
-    return b, req
+    return b, with_mini(folder, req)
 
 
 def _descs(

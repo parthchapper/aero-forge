@@ -4,10 +4,23 @@ unmirrored parts on one side. Nothing here changes either drone's own design."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 
+from aeroforge.constants import number
 from aeroforge.mass import MassItem
-from aeroforge.models import Body, Design, Polyhedron, Propulsor, Section, Surface, Vec3
+from aeroforge.models import (
+    Body,
+    Carries,
+    Design,
+    Polyhedron,
+    Propulsor,
+    Requirements,
+    Section,
+    Surface,
+    Vec3,
+)
 from aeroforge.style import wing_surfaces
 
 MINI = "mini_"  # every part of a docked mini starts with it
@@ -78,11 +91,12 @@ def _moved(part: Part, by_m: np.ndarray, angle_deg: float) -> Part:
     """The part moved, a surface also held at the mini's angle. Bodies keep level: the angle is a
     few degrees, and only wings feel it."""
     if isinstance(part, Surface):
+        level = float(np.cos(np.radians(part.cant_deg)))  # a fin does not turn with the wing
         secs = tuple(
             c.model_copy(update={"le_m": _vec(np.asarray(c.le_m) + by_m)}) for c in part.sections
         )
         return part.model_copy(
-            update={"sections": secs, "incidence_deg": part.incidence_deg + angle_deg}
+            update={"sections": secs, "incidence_deg": part.incidence_deg + level * angle_deg}
         )
     keys = ("nose_m",) if isinstance(part, Body) else ("hub_m", "attach_m")
     return part.model_copy(update={k: _vec(np.asarray(getattr(part, k)) + by_m) for k in keys})
@@ -150,19 +164,42 @@ def docked_design(
     )
 
 
-def mini_masses(items: tuple[MassItem, ...], side: str, by_m: np.ndarray) -> tuple[MassItem, ...]:
-    """The mass items of the docked mini(s), moved with them. A pair is one item on the centre
-    line, as everywhere in the engine."""
-    out = []
-    for it in items:
-        xyz = np.asarray(it.xyz_m) + by_m
-        if side == BOTH:
-            xyz[1] = 0.0
-        elif side == LEFT:
-            xyz[1] = -xyz[1]
-        kg = it.mass_kg * (2 if side == BOTH else 1)
-        out.append(MassItem(name=f"{MINI}{it.name}", mass_kg=kg, xyz_m=_vec(xyz)))
-    return tuple(out)
+def mini_item(c: Carries, side: str, by_m: np.ndarray) -> MassItem:
+    """The docked mini(s) as one mass item. A pair sits on the centre line, as everywhere in the
+    engine."""
+    x, y, z = np.asarray(c.cg_m) + by_m
+    y = {BOTH: 0.0, LEFT: -y, RIGHT: y}[side]
+    count = 2 if side == BOTH else 1
+    return MassItem(name=f"{MINI}{c.name}", mass_kg=count * c.mass_kg, xyz_m=(x, y, z))
+
+
+@dataclass(frozen=True)
+class TipLoad:
+    """One load case of a mini on a wingtip: its pull [N], how far beyond the tip it acts, and the
+    share of the wing's own checked load that goes with it."""
+
+    force_n: float
+    beyond_m: float
+    wing_share: float
+
+
+def tip_loads(d: Design, req: Requirements) -> dict[str, tuple[TipLoad, ...]]:
+    """The two cases the carrier's spar is sized for, by wing name; {} for a drone that carries
+    nothing: the pull-up with the mini's lift 30 % off, and 1.5 g with no lift from the mini."""
+    c = req.carries
+    if c is None:
+        return {}
+    wing = main_wing(d)
+    pull_g = max(p.load_factor for p in req.points)
+    weight = c.mass_kg * number("gravity_m_s2")
+    beyond = abs(float(c.cg_m[1] - (tip_spar_m(main_wing(c.design)) * FLIP)[1]))
+    off, dead = number("dock_lift_off_frac"), number("dock_no_lift_g")
+    return {
+        wing.name: (
+            TipLoad(off * pull_g * weight, beyond, 1.0),
+            TipLoad(dead * weight, beyond, dead / pull_g),
+        )
+    }
 
 
 def joint_xyz_m(d: Design) -> Vec3:

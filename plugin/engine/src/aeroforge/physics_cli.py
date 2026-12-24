@@ -12,6 +12,7 @@ from aeroforge.controls import ControlError
 from aeroforge.derive import InfeasibleError, design_requirements
 from aeroforge.errors import SpecError
 from aeroforge.mass import BASIS_BASELINE, require_mass_basis
+from aeroforge.mini_file import minis_wh, read_mini, with_mini
 from aeroforge.models import Adjust, Brief, Design, Requirements
 from aeroforge.plain import explain
 from aeroforge.resolve import bounds_of, resolve_controls
@@ -62,6 +63,9 @@ def derive_cmd(brief_path: Path, out: Path | None) -> tuple[Summary, int]:
     """Write requirements.json next to the brief (or to out); an infeasible brief exits 1."""
     b = load_brief(brief_path)
     try:
+        carries = read_mini(brief_path.parent)
+        if carries is not None:
+            b = b.model_copy(update={"dock_wh": minis_wh(b, carries)})
         req = design_requirements(b)
     except InfeasibleError as exc:
         return {
@@ -123,7 +127,8 @@ def load_design(path: Path) -> Design:
 def requirements(path: Path) -> Requirements:
     """Validated requirements.json."""
     try:
-        return Requirements.model_validate_json(path.read_text(encoding="utf-8"))
+        req = Requirements.model_validate_json(path.read_text(encoding="utf-8"))
+        return with_mini(path.parent, req)
     except (OSError, ValidationError) as exc:
         raise SpecError(f"{path}: {exc}") from exc
 
@@ -148,7 +153,7 @@ def _folder_genome(
     if finalist is None and genome_file.is_file():
         adopted = load("genome.json")
         own = adopted.get("requirements")
-        req = Requirements.model_validate(own) if own is not None else base
+        req = with_mini(folder, Requirements.model_validate(own)) if own is not None else base
         return np.array(adopted["genome"], float), str(adopted["finalist"]), req
     fid = finalist or str(load(VERIFIED_FILE)["preferred"][0])
     rows = {f["id"]: f for f in load(FINALISTS_FILE)["finalists"]}

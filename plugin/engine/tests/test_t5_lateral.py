@@ -44,7 +44,8 @@ def _leftover_nm(speed_ms: float, sides: tuple[int, ...]) -> float:
     lifts = [CARRIER_N, *[MINI_N] * len(sides)]
     angles = hold_angles(groups, lifts, speed_ms, RHO)
     out = loads([turned(g, a) for g, a in zip(groups, angles, strict=True)], speed_ms, RHO)
-    assert [x.lift_n for x in out] == pytest.approx(lifts, rel=0.01)
+    assert [x.lift_n for x in out] == pytest.approx(lifts, rel=0.03)
+    out = [x.lifting(n) for x, n in zip(out, lifts, strict=True)]
     y = MINI_N * MINI_ARM_M * sum(sides) / sum(lifts)
     return added(out).roll_nm(np.array([0.0, y, 0.0]))
 

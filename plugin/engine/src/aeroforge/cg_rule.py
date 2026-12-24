@@ -95,7 +95,20 @@ def _noted(judged: Judged, note: str) -> Judged:
 def evaluate_placed(
     genome: np.ndarray, brief: Brief, req: Requirements, mass_basis: str
 ) -> tuple[Design, checks.CheckReport]:
-    """What verify and refine judge: tier 2, spars sized, the CG placed by the rule."""
+    """What verify and refine judge: tier 2, spars sized, the CG placed by the rule; for a carrier
+    also with its minis on (plan 4 T5)."""
+    d, report = _placed(genome, brief, req, mass_basis)
+    if req.carries is None:
+        return d, report
+    from aeroforge.dock_checks import with_docking
+
+    return d, with_docking(d, report, brief, req)
+
+
+def _placed(
+    genome: np.ndarray, brief: Brief, req: Requirements, mass_basis: str
+) -> tuple[Design, checks.CheckReport]:
+    """The drone alone, judged with its CG placed by the rule."""
     base = checks.evaluate(genome, brief, req, 2, mass_basis, size_spars=True)
     floor, low2 = numbers("static_margin_band", "checks")[0], _tier2_low(base[1])
     if low2 is None or low2 < floor:  # tier 2 already fails static: nothing to arbitrate

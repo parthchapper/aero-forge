@@ -44,4 +44,6 @@ def finalist_inputs(
             " now holds (search ran again): run refine again"
         )
     req = Requirements.model_validate(row["requirements"])
+    if base.carries is not None:
+        req = req.model_copy(update={"carries": base.carries})
     return np.array(row["genome"], float), req, str(row["status"])

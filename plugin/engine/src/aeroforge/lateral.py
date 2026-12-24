@@ -36,6 +36,12 @@ class Load:
         """Rolling moment about a point: positive lowers the left wing."""
         return float((self.moment_nm - np.cross(at_m, self.force_n))[0])
 
+    def lifting(self, lift_n: float) -> Load:
+        """The same load made to lift exactly lift_n. A metre from the middle, a tenth of a newton
+        too much is a third of a degree of aileron."""
+        k = lift_n / self.lift_n
+        return Load(self.force_n * k, self.moment_nm * k)
+
 
 def added(loads: list[Load]) -> Load:
     """Several groups as one."""
@@ -57,15 +63,27 @@ def halves(w: asb.Wing) -> tuple[asb.Wing, asb.Wing]:
     return _moved(w, list(w.xsecs), False), _moved(w, left, False)
 
 
+def _level(w: asb.Wing) -> list[float]:
+    """How level each section of a wing is: 1 flat, 0 for a fin."""
+    le = np.array([x.xyz_le for x in w.xsecs], float)
+    step = np.diff(le, axis=0)
+    flat = np.abs(step[:, 1]) / np.hypot(step[:, 1], step[:, 2])
+    return [float(v) for v in [flat[0], *(flat[:-1] + flat[1:]) / 2, flat[-1]]]
+
+
 def turned(group: Group, deg: float, offset_m: tuple[float, float, float] = (0, 0, 0)) -> Group:
-    """The group with every section turned nose-up by deg, moved by offset_m. A mirrored wing that
-    moves sideways becomes its two halves: the solver mirrors about the centre line."""
+    """The group turned nose-up by deg, moved by offset_m: a level section twists by all of it and a
+    fin by nothing. A mirrored wing that moves sideways becomes its two halves: the solver mirrors
+    about the centre line."""
     move = np.asarray(offset_m, float)
     wings = [h for w in group for h in (halves(w) if w.symmetric and move[1] else (w,))]
     return [
         _moved(
             w,
-            [_section(x, np.asarray(x.xyz_le) + move, x.twist + deg, x.chord) for x in w.xsecs],
+            [
+                _section(x, np.asarray(x.xyz_le) + move, x.twist + deg * share, x.chord)
+                for x, share in zip(w.xsecs, _level(w), strict=True)
+            ],
             w.symmetric,
         )
         for w in wings
@@ -126,23 +144,40 @@ def loads(groups: list[Group], speed_ms: float, rho_kg_m3: float) -> list[Load]:
     return out
 
 
-def hold_angles(
-    groups: list[Group], lifts_n: list[float], speed_ms: float, rho_kg_m3: float
-) -> np.ndarray:
-    """The angle of each group [deg] at which every one of them lifts what it should, side by
-    side."""
-    angles, want = np.zeros(len(groups)), np.asarray(lifts_n, float)
+@dataclass(frozen=True)
+class Lifting:
+    """How the lift of each group follows the angles of all of them, per unit of rho v^2. It is
+    nearly straight and scales with v^2, so one model serves every speed."""
+
+    base: np.ndarray
+    slope: np.ndarray
+
+    def angles(self, lifts_n: list[float], speed_ms: float, rho_kg_m3: float) -> np.ndarray:
+        """The angle of each group [deg] at which every one of them lifts what it should, side by
+        side."""
+        want = np.asarray(lifts_n, float) / (rho_kg_m3 * speed_ms**2)
+        return np.linalg.solve(self.slope, want - self.base)
+
+
+def lifting(groups: list[Group], speed_ms: float, rho_kg_m3: float) -> Lifting:
+    """The lift model of groups that fly side by side."""
+    step = number("lateral_angle_step_deg")
 
     def lift(at: np.ndarray) -> np.ndarray:
         turned_groups = [turned(g, a) for g, a in zip(groups, at, strict=True)]
         return np.array([x.lift_n for x in loads(turned_groups, speed_ms, rho_kg_m3)])
 
-    now = lift(angles)
-    slope = np.column_stack([lift(angles + step) - now for step in np.eye(len(groups))])
-    for _ in range(int(number("lateral_angle_passes"))):
-        angles = angles + np.linalg.solve(slope, want - now)
-        now = lift(angles)
-    return angles
+    unit = rho_kg_m3 * speed_ms**2
+    base = lift(np.zeros(len(groups))) / unit
+    steps = step * np.eye(len(groups))
+    return Lifting(base, np.column_stack([(lift(s) / unit - base) / step for s in steps]))
+
+
+def hold_angles(
+    groups: list[Group], lifts_n: list[float], speed_ms: float, rho_kg_m3: float
+) -> np.ndarray:
+    """`Lifting.angles` for a single speed."""
+    return lifting(groups, speed_ms, rho_kg_m3).angles(lifts_n, speed_ms, rho_kg_m3)
 
 
 def roll_per_deg(main_wing: asb.Wing, speed_ms: float, rho_kg_m3: float) -> float:

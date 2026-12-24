@@ -34,6 +34,7 @@ UnitInterval = Annotated[float, Field(ge=0.0, le=1.0)]
 
 AVIONICS = ("avionics_kg", "avionics_box_m")
 OWN_WEIGHT = ("mass_target_kg", "motor_mtow_kg", "finished_kg")
+DOCK = ("dock_kg", "dock_wh")
 
 
 class Frozen(BaseModel):
@@ -75,11 +76,15 @@ class Brief(Frozen):
     controls: dict[str, Any] | None = None  # U5: control name -> value, [lo, hi] or choices
     avionics_kg: PositiveFloat | None = None  # plan 4: electronics; None = constants.yaml's 0.15
     avionics_box_m: tuple[PositiveFloat, PositiveFloat, PositiveFloat] | None = None
+    # plan 4 T5, set by team-run: both wingtip joints, and what the docked minis take from the
+    # carrier's battery
+    dock_kg: PositiveFloat | None = None
+    dock_wh: PositiveFloat | None = None
 
     @model_serializer(mode="wrap")
     def _without_unset_avionics(self, handler: SerializerFunctionWrapHandler) -> dict:
         """Left out when unset, so a brief without them keeps its hash."""
-        return _drop_unset(self, handler(self), AVIONICS)
+        return _drop_unset(self, handler(self), AVIONICS + DOCK)
 
     @model_validator(mode="after")
     def _one_mission(self) -> "Brief":
@@ -134,11 +139,14 @@ class Requirements(Frozen):
     finished_kg: PositiveFloat | None = None
     avionics_kg: PositiveFloat | None = None  # the brief's; None = constants.yaml avionics_mass_kg
     avionics_box_m: tuple[PositiveFloat, PositiveFloat, PositiveFloat] | None = None
+    dock_kg: PositiveFloat | None = None  # plan 4 T5: both wingtip joints
+    # the mini this carrier holds: read from mini.json beside the file, never written with it
+    carries: "Carries | None" = Field(default=None, exclude=True, repr=False)
 
     @model_serializer(mode="wrap")
     def _without_unset_target(self, handler: SerializerFunctionWrapHandler) -> dict:
         """Unset optional fields are left out, so files written without them keep their bytes."""
-        return _drop_unset(self, handler(self), OWN_WEIGHT + AVIONICS)
+        return _drop_unset(self, handler(self), OWN_WEIGHT + AVIONICS + DOCK[:1])
 
 
 class SparTube(Frozen):
@@ -334,6 +342,31 @@ class Design(Frozen):
     propulsors: tuple[Propulsor, ...]
     boxes: tuple[Box, ...]
     notes: tuple[str, ...]
+
+
+class Carries(Frozen):
+    """The finished mini a carrier holds, as its own checks measured it (plan 4 T5)."""
+
+    name: str
+    finalist: str
+    count: int  # 1 or 2
+    side: Literal["both", "left", "right"]
+    air_docking: bool
+    design: Design
+    mass_kg: PositiveFloat
+    cg_m: Vec3
+    stall_ms: PositiveFloat
+    cruise_ms: PositiveFloat
+    cd0: float  # drag = cd0 + k CL^2 on its lifting area
+    k: float
+    installed_w: PositiveFloat
+    battery_wh: PositiveFloat
+    cruise_w: PositiveFloat  # electric, flying alone at its cruise speed
+    away_min: NonNegativeFloat  # its job and the way back
+    need_min: NonNegativeFloat  # the longest it may have to fly on its own battery
+
+
+Requirements.model_rebuild()
 
 
 def instance_names(name: str, mirrored: bool) -> tuple[str, ...]:

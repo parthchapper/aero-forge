@@ -167,6 +167,10 @@ def mass_items(d: Design, req: Requirements, payload_mass_kg: float) -> tuple[Ma
         MassItem(name="avionics", mass_kg=avionics_kg, xyz_m=box["avionics"]),
         MassItem(name=PAYLOAD, mass_kg=payload_mass_kg, xyz_m=box[PAYLOAD]),
     ]
+    if req.dock_kg is not None:
+        from aeroforge.docked import joint_xyz_m  # it uses this module's items
+
+        items.append(MassItem(name="wingtip_joints", mass_kg=req.dock_kg, xyz_m=joint_xyz_m(d)))
     return tuple(items)
 
 
