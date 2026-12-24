@@ -91,7 +91,7 @@ def test_after(word):
 
 
 def test_a_failing_test_is_red_and_an_endless_one_is_stopped_and_not_run(
-    rt: ModuleType, tmp_path: Path
+    rt: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     suite = tmp_path / "engine"
     (suite / "tests").mkdir(parents=True)
@@ -100,7 +100,8 @@ def test_a_failing_test_is_red_and_an_endless_one_is_stopped_and_not_run(
     ids = [t["id"] for t in rt.collect(suite)]
     assert len(ids) == 6
     start = time.time()
-    got = rt.run_ids(ids, tmp_path / "out", "p", suite, test_limit_min=0.1, part_limit_min=2.0)
+    monkeypatch.chdir(tmp_path)  # the workflow gives a relative output folder: `--out out`
+    got = rt.run_ids(ids, Path("out"), "p", suite, test_limit_min=0.1, part_limit_min=2.0)
     assert time.time() - start < 90.0
     outcome = {i.split("::", 1)[1]: r["outcome"] for i, r in got.items()}
     assert outcome == {
