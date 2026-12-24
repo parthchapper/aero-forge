@@ -98,6 +98,25 @@ def _mount_radius(design: Design, p: Propulsor, base: Internal, full_m: float) -
     return _outermost(fits, full_m)
 
 
+def motor_inset_m(design: Design, p: Propulsor, can: tuple[float, float]) -> float | None:
+    """How far inside the host's end the firewall of a bought motor sits (can = its length and
+    diameter): the first place wide enough for it that leaves its length before the propeller.
+    None when there is none within mount_slide_body_frac of the host."""
+    length, diameter = can
+    host = next((b for b in design.bodies if b.name == p.host), None)
+    long = host.length_m if host is not None else _host_height(design, p.host)
+    reach, steps = number("mount_slide_body_frac") * long, int(number("mount_slide_steps"))
+    shaft = abs(p.hub_m[0] - p.attach_m[0])
+    for k in range(steps + 1):
+        inset = number("mount_plate_inset_m") + reach * k / steps
+        base = _mount_base(design, p, inset)
+        rim = base.model_copy(update={"size_m": (base.size_m[0], diameter / 2, 0.0)})
+        wide = bool(inside_part(design, p.host, probe_points(rim)).all())
+        if wide and shaft + inset >= length:
+            return inset
+    return None
+
+
 def _mount(design: Design, p: Propulsor) -> Internal:
     """Firewall disc inside the host end with the motor bolt circle; its radius is the largest (up
     to mount_plate_radius_frac x D) whose rim stays in the host. On a flat-panel host a plate that
@@ -105,8 +124,11 @@ def _mount(design: Design, p: Propulsor) -> Internal:
     reports it: layout.firewall_attach already placed the motor inside a slim end, and a mount that
     still does not fit is a misfit, not a smaller plate. (Smooth hosts keep the 0.3 rule: any
     fitting plate; a centre outside the host keeps the full plate.)"""
-    full = number("mount_plate_radius_frac") * p.diameter_m
-    base = _mount_base(design, p, number("mount_plate_inset_m"))
+    full, inset = number("mount_plate_radius_frac") * p.diameter_m, number("mount_plate_inset_m")
+    if design.motor_can_m is not None:  # the plate of a bought motor is as wide as the motor
+        full = design.motor_can_m[1] / 2
+        inset = motor_inset_m(design, p, design.motor_can_m) or inset
+    base = _mount_base(design, p, inset)
     fitted = _mount_radius(design, p, base, full)
     host = next((b for b in design.bodies if b.name == p.host), None)
     small = fitted < number("mount_plate_min_frac") * full

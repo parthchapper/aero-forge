@@ -37,6 +37,7 @@ OWN_WEIGHT = ("mass_target_kg", "motor_mtow_kg", "finished_kg")
 DOCK = ("dock_kg", "dock_wh")
 UNSET = ("dock_kg", "modules", "stock")
 PARTS = ("modules", "real_parts")
+POCKETS = ("servo_tray_m", "motor_can_m")
 
 
 class Frozen(BaseModel):
@@ -134,6 +135,8 @@ class Stock(Frozen):
     esc_kg: PositiveFloat | None = None
     servo: str | None = None
     servo_kg: PositiveFloat | None = None
+    servo_tray_m: Vec3 | None = None  # the tray and the firewall follow the bought part
+    motor_can_m: tuple[PositiveFloat, PositiveFloat] | None = None  # length, diameter with room
 
 
 class Requirements(Frozen):
@@ -368,6 +371,14 @@ class Design(Frozen):
     propulsors: tuple[Propulsor, ...]
     boxes: tuple[Box, ...]
     notes: tuple[str, ...]
+    # plan 4 T6: pockets sized for bought parts; None = constants.yaml's
+    servo_tray_m: Vec3 | None = None
+    motor_can_m: tuple[PositiveFloat, PositiveFloat] | None = None
+
+    @model_serializer(mode="wrap")
+    def _without_unset_pockets(self, handler: SerializerFunctionWrapHandler) -> dict:
+        """Left out when unset, so the file of a drone without bought parts keeps its bytes."""
+        return _drop_unset(self, handler(self), POCKETS)
 
 
 class Carries(Frozen):

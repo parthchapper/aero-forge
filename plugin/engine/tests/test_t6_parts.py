@@ -8,10 +8,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from aeroforge import parts_fit, team_parts
+from aeroforge import parts_fit, pockets, team_parts
 from aeroforge.brief import load_brief
 from aeroforge.checks import CheckReport, CheckResult
 from aeroforge.constants import number
+from aeroforge.hardpoints import hardpoints
+from aeroforge.internals import contained, servo_trays
 from aeroforge.layout import box_sizes
 from aeroforge.mass import battery_kg, drive_masses_kg, installed_power_w, total_mass_kg
 from aeroforge.missing_mass import flown_items
@@ -235,3 +237,67 @@ def test_a_team_turns_modules_and_parts_on_and_one_drone_does_not(name: str) -> 
         b: Brief = type_brief(team, folder, kind)[0]
         want = "on" if len(team.types) > 1 else None
         assert (b.modules, b.real_parts) == (want, want)
+
+
+# --- room for the bought parts -----------------------------------------------------------------
+
+
+def test_every_servo_motor_and_controller_has_a_size() -> None:
+    for kind in pockets.FITS:
+        assert all(p.size_m is not None for p in parts(kind)), kind
+    es = part("Emax ES9051")[1]
+    assert es.size_m == (0.0197, 0.0083, 0.0233)
+
+
+def test_the_tray_and_the_firewall_follow_the_bought_part(
+    design: Design, req: Requirements
+) -> None:
+    first = {k: row[0] for k, row in options(design, req, req.battery_wh).items()}
+    stock = with_parts(req, req.battery_wh, first).stock
+    assert stock is not None
+    sized = pockets.with_pockets(design, stock.servo_tray_m, stock.motor_can_m)
+    servo, motor = part(first["servo"].name)[1].size_m, part(first["motor"].name)[1].size_m
+    assert servo is not None and motor is not None
+    trays = list(servo_trays(sized).values())
+    assert trays
+    for t in trays:  # the servo itself goes in, whichever way it lies
+        assert all(a > b for a, b in zip(sorted(t.size_m), sorted(servo), strict=True)), t.name
+        assert contained(sized, t)
+    mounts = [i for i in hardpoints(sized, req.recovery) if i.name.startswith("mount_")]
+    assert len(mounts) == len(design.propulsors)
+    for t in mounts:
+        assert 2 * t.size_m[1] >= motor[1]
+        assert contained(sized, t)
+
+
+def test_a_part_with_no_room_is_refused_and_the_list_says_why(
+    monkeypatch: pytest.MonkeyPatch, design: Design, req: Requirements
+) -> None:
+    big = {
+        kind: [p.model_copy(update={"size_m": (0.3, 0.3, 0.3)}) for p in parts(kind)]
+        for kind in pockets.FITS
+    }
+    for p, fits in ((big[k][0], f) for k, f in pockets.FITS.items()):
+        assert not fits(design, p)
+    monkeypatch.setattr(parts_fit, "parts", lambda kind: big.get(kind) or list(parts(kind)))
+    rows = options(design, req, req.battery_wh)
+    assert rows["battery"] and not (rows["motor"] or rows["esc"] or rows["servo"])
+    bare = with_parts(req, req.battery_wh, {"battery": rows["battery"][0]})
+    told = parts_fit.unbought(design, bare)
+    assert len(told) == 3 and all("that is strong enough fits" in t for t in told)
+
+
+def test_a_servo_never_shares_its_room_with_a_box(design: Design) -> None:
+    servo = parts("servo")[0]
+    assert pockets.servo_fits(design, servo)
+    sized = pockets.with_pockets(design, pockets.servo_tray(servo), None)
+    tray = next(iter(servo_trays(sized).values()))
+    box = design.boxes[0].model_copy(update={"centre_m": tray.centre_m})
+    moved = design.model_copy(update={"boxes": (box, *design.boxes[1:])})
+    assert not pockets.servo_fits(moved, servo)
+
+
+def test_a_drone_without_bought_parts_keeps_its_file(design: Design) -> None:
+    assert not set(design.model_dump()) & {"servo_tray_m", "motor_can_m"}
+    sized = pockets.with_pockets(design, (0.03, 0.02, 0.01), (0.03, 0.03))
+    assert Design.model_validate(sized.model_dump()) == sized

@@ -104,7 +104,9 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 - A joint's size is the outer diameter of its carbon joiner tube, held to the spar's stress rule with the minis on; at most three per team.
 - **Bought parts** (`parts.yaml`, `parts_fit.py`): after refine the pick gets real sizes and is checked again; a part that costs a check is not
   taken, and one without a real size stays as calculated, marked "not a stock part".
-- `parts.yaml` has only 4 servos, 3 contacts and 3 winch motors (the plan asks for 5 to 10 each).
+- **Every bought part has its room** (`pockets.py`, 2026-12-25): the servo tray is as large as the servo, the firewall as wide as the motor and
+  further inside a slim pod, the speed controller has a free place behind it. A part that does not fit is refused, and the list says so.
+- `parts.yaml` has 6 servos, 3 contacts and 3 winch motors (the plan asks for 5 to 10 each). ES9051: 19.7 x 8.3 x 23.3 mm.
 - Shared across the team: batteries, cameras, motors, speed controllers, servos and joints. **Tails are not shared**, their sizes differ.
 - `team-finish` writes `modules.yaml`, `team_parts.csv` and both tables in `team_report.md`; spares are counted per module.
 - Also fixed: a mini's own spar is now sized for hanging on the carrier by its tip (T5 had missed it).
