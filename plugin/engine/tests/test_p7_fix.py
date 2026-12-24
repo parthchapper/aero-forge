@@ -2,6 +2,7 @@
 passes, and no absolute path in testUpdate.md."""
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -17,14 +18,17 @@ from aeroforge.constants import number
 from aeroforge.derive import Guess, InfeasibleError, own_mass_target_kg
 from aeroforge.flyable import LABEL, looks_only_banner
 from aeroforge.genome import decode
+from aeroforge.known_error import NOTE, known_error_rows, margins_needed
 from aeroforge.mass import BASIS_OWN, installed_power_w
 from aeroforge.models import Brief, Requirements
 from aeroforge.own_mass import mass_margins, mass_target_kg, own_requirements
 from aeroforge.reference import reference_genome
+from aeroforge.report import _check_rows
 from aeroforge.report_extra import with_pick_note
 from aeroforge.spar_tubes import with_spar_tubes
 
 FIXTURES = Path(__file__).parent / "fixtures"
+F05 = FIXTURES / "p7_f05_check.json"  # check.json of the accepted 1.1 design (coastline-1-1-0)
 F04 = FIXTURES / "p7_clean_install_f04_check.json"  # check.json of the 1.1.0 clean-install pick
 
 
@@ -62,6 +66,50 @@ def test_the_banner_of_the_clean_install_pick_names_its_energy_shortfall() -> No
 )
 def test_any_failed_check_is_named(check: str) -> None:
     assert looks_only_banner(_failing(check)) == f"{LABEL}: {check}"
+
+
+# --- the known-error note -------------------------------------------------------------------------
+
+
+def test_f05_passes_on_paper_only_in_stall_power_and_energy() -> None:
+    """The accepted 1.1 design passes every check, three of them inside the P5 error."""
+    report = CheckReport.model_validate_json(F05.read_text("utf-8"))
+    assert report.feasible and looks_only_banner(report) == ""
+    rows = known_error_rows(report)
+    assert NOTE == "passes on paper; margin is smaller than the engine's known error"
+    assert [r.split()[1].strip("*") for r in rows] == ["stall", "power", "energy"]
+    assert all(NOTE in r for r in rows)
+    assert _check_rows(report)[-3:] == rows
+
+
+@pytest.mark.parametrize(
+    ("check", "ratio", "margin_of"),
+    [
+        ("stall", "known_error_stall_speed", lambda limit, real: (limit - real) / limit),
+        ("power", "known_error_cruise_power", lambda limit, real: (limit - real) / limit),
+        ("energy", "known_error_cruise_power", lambda limit, real: (limit - real) / real),
+    ],
+)
+def test_the_needed_margin_is_the_one_that_just_survives_the_error(
+    check: str, ratio: str, margin_of: Callable[[float, float], float]
+) -> None:
+    """A design at that margin whose real value is off by the P5 ratio sits exactly at its limit."""
+    assert margins_needed()[check][0] == pytest.approx(margin_of(number(ratio), 1.0))
+
+
+def test_only_a_thin_pass_of_a_validated_check_gets_the_note() -> None:
+    def rows(check: str, margin: float, **detail: float) -> list[str]:
+        c = CheckResult(id=check, margin=margin, passed=margin >= 0.0, detail=detail)
+        return known_error_rows(
+            CheckReport(tier=2, feasible=True, violation=0.0, checks=(c,), passable=True)
+        )
+
+    assert rows("power", 0.43) and not rows("power", 0.45)
+    assert rows("energy", 0.78) and not rows("energy", 0.80)
+    assert rows("stall", 0.13) and not rows("stall", 0.14)
+    assert not rows("power", -0.1), "a failed check does not pass on paper"
+    assert not rows("trim", 0.01), "P5 gives no error for trim"
+    assert not rows("power", 0.1, power=0.6), "thrust-to-weight is the thin part, not power"
 
 
 # --- the mass target ------------------------------------------------------------------------------

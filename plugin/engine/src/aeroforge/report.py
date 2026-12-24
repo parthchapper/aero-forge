@@ -9,6 +9,7 @@ from aeroforge.constants import constant, load_table
 from aeroforge.edge_report import edge_rows
 from aeroforge.fit_report import fit_rows
 from aeroforge.flyable import looks_only_banner
+from aeroforge.known_error import known_error_rows
 from aeroforge.mass_report import mass_breakdown_rows
 from aeroforge.models import Brief, Design, Requirements
 from aeroforge.report_extra import LIMITS
@@ -109,7 +110,8 @@ def _check_rows(report: CheckReport) -> list[str]:
         rows.append(
             f"| {c.id} |{basis} {'PASS' if c.passed else 'FAIL'} | {c.margin:+.4f} | {detail} |"
         )
-    return rows
+    thin = known_error_rows(report)
+    return [*rows, "", *thin] if thin else rows
 
 
 def assumed_constants() -> list[str]:
