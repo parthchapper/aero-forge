@@ -69,14 +69,13 @@ Use when the plugin behaves like an old version (a stale copy is cached by versi
    and show the error (never go on with an unchecked critique).
 7. `PY -m aeroforge build D --full` (adopts the pick), `PY -m aeroforge render D`,
    `PY -m aeroforge report D`. report.md has Refine, Wind tunnel and Timings sections.
-   `report` also writes `D/wind_tunnel.html` (about a minute): the pick in moving air, always, also
-   for a LOOKS-ONLY pick. When the air could not be worked out it shows the model only and the
-   report JSON says so in `wind_tunnel_note`: a warning, not a stop. A build exit 1 lists missing or uncontained internals: report it.
+   `report` also writes `D/wind_tunnel.html` (about a minute), the pick in moving air. Without the
+   air it shows the model only and the report JSON has a `wind_tunnel_note`: a warning, not a
+   stop. A build exit 1 lists missing or uncontained internals: report it.
 8. Reply: the absolute paths of `D/viewer.html` and `D/wind_tunnel.html`, then a 5-line summary from the JSON you have:
    (1) picked finalist + the critic's reason; (2) own mass against the mass target (derive JSON
-   `mass_target_kg`) and battery;
-   (3) failed checks of the pick (verify JSON `failed`, "all PASS" if none) and, when the pick
-   was refined, its refine status with what changed (verify JSON `refine`, `D/refined.md`);
+   `mass_target_kg`) and battery; (3) failed checks of the pick (verify JSON `failed`, or "all PASS") and, when it was refined,
+   its refine status with what changed (verify JSON `refine`, `D/refined.md`);
    (4) nearest reference and nearest past design with distances (report JSON);
    (5) warnings: `pick_note`, fallback, CAD errors, missing internals, `wind_tunnel_note` — or "no warnings". If the report JSON
    has a `looks_only` text, start the whole reply with it (report.md, viewer.html and wind_tunnel.html start with it).
