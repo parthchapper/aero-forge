@@ -89,7 +89,12 @@ def apply(plugins_dir: Path = PLUGINS_DIR) -> dict:
     if claude is None:
         raise RegistryError("the `claude` command is not on PATH: run the commands above by hand")
     for command in summary["commands"]:
-        proc = subprocess.run([claude, *command.split()[1:]], capture_output=True, text=True)
+        proc = subprocess.run(
+            [claude, *command.split()[1:]],
+            capture_output=True,
+            encoding="utf-8",  # what `claude` prints; the Windows default (cp1252) cannot read it
+            errors="replace",
+        )
         if proc.returncode != 0:
             tail = (proc.stdout + proc.stderr).strip().splitlines()[-3:]
             raise RegistryError(f"`{command}` failed: " + " | ".join(tail))

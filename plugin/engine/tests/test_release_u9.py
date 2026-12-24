@@ -190,6 +190,41 @@ def test_refresh_without_an_install_names_the_problem(tmp_path: Path) -> None:
         refresh.status(tmp_path)
 
 
+def _fake_claude(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, exit_code: int) -> ModuleType:
+    """refresh_plugin with a `claude` that prints UTF-8 quotes and one byte that is not UTF-8."""
+    script = (
+        "import sys\n"
+        "sys.stdout.buffer.write('\\u2714 \\u201cupdating\\u201d\\n'.encode('utf-8'))\n"
+        "sys.stdout.buffer.write(b'\\xff\\n')\n"
+        "sys.stderr.buffer.write('\\u201cthe real reason\\u201d\\n'.encode('utf-8'))\n"
+        f"sys.exit({exit_code})\n"
+    )
+    # the script runs `claude plugin ...`: with Python as `claude`, that runs a file named "plugin"
+    (tmp_path / "plugin").write_text(script, encoding="ascii")
+    monkeypatch.chdir(tmp_path)
+    refresh = _load_script("refresh_plugin")
+    monkeypatch.setattr(refresh.shutil, "which", lambda _name: sys.executable)
+    return refresh
+
+
+def test_a_failed_refresh_shows_the_real_error_whatever_claude_prints(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    refresh = _fake_claude(tmp_path, monkeypatch, exit_code=1)
+    with pytest.raises(refresh.RegistryError, match="\u201cthe real reason\u201d"):
+        refresh.apply(_fake_registry(tmp_path, "old instructions"))
+
+
+@pytest.mark.filterwarnings("error::pytest.PytestUnhandledThreadExceptionWarning")
+def test_a_refresh_reads_utf8_output_without_a_traceback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    refresh = _fake_claude(tmp_path, monkeypatch, exit_code=0)
+    done = refresh.apply(_fake_registry(tmp_path, "old instructions"))
+    assert done["refreshed"] is True
+    assert "UnicodeDecodeError" not in capfd.readouterr().err
+
+
 def test_validate_starts_in_under_three_seconds() -> None:
     _cli("validate", str(BRIEF))  # warm the file cache; the limit is for a normal start
     start = time.perf_counter()

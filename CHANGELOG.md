@@ -24,6 +24,10 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
   or 3 kg. Refine then raised f05's battery from 17.4 to 32.2 Wh.
 - **Known issue: one finalist sits at the 120 s limit.** A tier-2 check of clean-install f00 takes about 120 CPU s, the
   per-evaluation limit, so a loaded PC can drop it. Limits unchanged.
+- **Known issue in the tagged 1.1.0, fixed on main after the tag:** on Windows `refresh_plugin.py --apply` printed a
+  `UnicodeDecodeError` traceback, because it read the UTF-8 output of `claude` as cp1252. A refresh that worked still worked, but
+  one that failed could hide the real error. It now reads UTF-8 and replaces bytes it cannot decode; two tests cover it
+  (`test_release_u9.py`). The version stays 1.1.0 and the `v1.1.0` tag is not moved.
 - **Tests, on the release code.** Affected files first: 78 passed (three end-to-end runs, deliver, release, P7 fix). Standard
   tier: 941 passed, 2 skipped (four parts, then the timing-sensitive files alone); ruff clean.
 
