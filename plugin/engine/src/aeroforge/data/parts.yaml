@@ -13,14 +13,14 @@ battery:
   - {name: "Auline 21700 4500 mAh 4S Li-ion", mass_kg: 0.291, wh: 66.6, amps: 70.0, size_m: [0.075, 0.042, 0.042], source: "https://www.getfpv.com/batteries/lithium-ion-batteries/auline-21700-s70-4500mah-14-8v-70a-4s-li-ion-battery-xt60.html"}
   - {name: "Upgrade Energy 21700 8200 mAh 4S2P Li-ion", mass_kg: 0.540, wh: 121.36, amps: 45.0, size_m: [0.140, 0.042, 0.042], source: "https://www.progressiverc.com/products/upgrade-energy-dark-lithium-4s-8200mah-li-ion-battery", note: "amps: the rating of the 4100 mAh pack with half the cells, so a safe low figure"}
 
-# watts: electrical, for 180 s
+# watts: electrical, for 180 s. size_m: length with the shaft, diameter twice
 motor:
   - {name: "T-Motor AT2308 KV1450", mass_kg: 0.047, watts: 250.0, size_m: [0.0405, 0.0288, 0.0288], source: "https://uav-en.tmotor.com/2019/Motors_0226/210.html"}
-  - {name: "T-Motor AT2312 KV1150", mass_kg: 0.060, watts: 350.0, source: "https://cdn.robotshop.com/media/T/Tmo/RB-Tmo-420/pdf/ligpower_at2312_long_shaft_3d_trainer_glider_bldc_datasheet.pdf"}
+  - {name: "T-Motor AT2312 KV1150", mass_kg: 0.060, watts: 350.0, size_m: [0.0445, 0.0284, 0.0284], source: "https://cdn.robotshop.com/media/T/Tmo/RB-Tmo-420/pdf/ligpower_at2312_long_shaft_3d_trainer_glider_bldc_datasheet.pdf"}
   - {name: "T-Motor AT2321 KV950", mass_kg: 0.093, watts: 450.0, size_m: [0.056, 0.0288, 0.0288], source: "https://uav-en.tmotor.com/2019/Motors_0226/213.html"}
   - {name: "T-Motor AT2321 KV1250", mass_kg: 0.094, watts: 700.0, size_m: [0.056, 0.0288, 0.0288], source: "https://uav-en.tmotor.com/2019/Motors_0226/213.html"}
-  - {name: "T-Motor AT2820 KV880", mass_kg: 0.139, watts: 900.0, source: "https://store.tmotor.com/goods.php?id=792", note: "the shop also says 1000 W; the lower figure is used"}
-  - {name: "T-Motor AT3520 KV720", mass_kg: 0.219, watts: 1300.0, source: "https://store.tmotor.com/goods.php?id=794"}
+  - {name: "T-Motor AT2820 KV880", mass_kg: 0.139, watts: 900.0, size_m: [0.0635, 0.0352, 0.0352], source: "https://store.tmotor.com/goods.php?id=792", note: "size from uav-en.tmotor.com/2019/Motors_0226/215.html; the shop also says 1000 W; the lower figure is used"}
+  - {name: "T-Motor AT3520 KV720", mass_kg: 0.219, watts: 1300.0, size_m: [0.058, 0.0428, 0.0428], source: "https://store.tmotor.com/goods.php?id=794", note: "size from t-hobby.com, without the shaft"}
 
 esc:
   - {name: "Hobbywing Skywalker 20A Mini V2", mass_kg: 0.015, amps: 20.0, size_m: [0.034, 0.015, 0.010], source: "https://www.hobbywing.com/en/products/skywalker-v2-series"}
@@ -30,9 +30,11 @@ esc:
   - {name: "Hobbywing Skywalker 80A V2", mass_kg: 0.079, amps: 80.0, size_m: [0.085, 0.036, 0.009], source: "https://www.hobbywing.com/en/products/skywalker-v2-series"}
   - {name: "Hobbywing Skywalker 100A V2", mass_kg: 0.092, amps: 100.0, size_m: [0.085, 0.036, 0.009], source: "https://www.hobbywing.com/en/products/skywalker-v2-series"}
 
-# torque_nm: stall, at about 5 V
+# torque_nm: stall, at about 5 V. size_m: the case, long side, thin side, height
 servo:
-  - {name: "Emax ES9051", mass_kg: 0.0043, torque_nm: 0.083, source: "https://servodatabase.com/servo/emax/es9051"}
+  - {name: "Emax ES9051", mass_kg: 0.0048, torque_nm: 0.083, size_m: [0.0197, 0.0083, 0.0233], source: "https://servodatabase.com/servo/emax/es9051", note: "size and 4.8 g (4.3 g without its lead) from amazon.com/dp/B0DCJCBSTC; a second shop gives the same size"}
+  - {name: "MKS DS65K", mass_kg: 0.0065, torque_nm: 0.181, size_m: [0.0220, 0.0085, 0.0150], source: "https://www.rcrcm.com/products/wing-servo-mks-ds65k", note: "torque at 4.8 V"}
+  - {name: "KST X08 V6", mass_kg: 0.0089, torque_nm: 0.137, size_m: [0.0235, 0.0080, 0.0168], source: "https://www.hyperflight.co.uk/products.asp?code=KST-X08", note: "torque at 3.8 V; 0.216 Nm at 6 V"}
   - {name: "Hitec HS-55", mass_kg: 0.008, torque_nm: 0.108, size_m: [0.0228, 0.0116, 0.0240], source: "https://hitecrcd.com/products/servos/analog"}
   - {name: "Emax ES08MA II", mass_kg: 0.012, torque_nm: 0.157, size_m: [0.0230, 0.0115, 0.0240], source: "https://servodatabase.com/servos/emax"}
   - {name: "KST X10 Mini", mass_kg: 0.023, torque_nm: 0.539, size_m: [0.030, 0.010, 0.0296], source: "https://servodatabase.com/servo/kst/x10-mini", note: "torque at 6 V"}
