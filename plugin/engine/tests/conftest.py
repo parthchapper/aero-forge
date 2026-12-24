@@ -63,6 +63,7 @@ SMOKE_MODULES = frozenset(
         "test_p7_timings",
         "test_p7_integrate",
         "test_p7_workers",
+        "test_p7_fix",
         "test_conflicts",
         "test_controls",
         "test_controls_gate",

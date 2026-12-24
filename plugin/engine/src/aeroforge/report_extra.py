@@ -81,6 +81,16 @@ def _cutoffs_of(folder: Path, name: str) -> str | None:
     return None if count is None else str(count)
 
 
+def with_pick_note(text: str, banner: str, folder: Path) -> str:
+    """report.md with verify's note under the banner when no finalist passed (P7)."""
+    path = folder / "verified.json"
+    note = json.loads(path.read_text("utf-8")).get("pick_note") if path.is_file() else ""
+    if not note:
+        return text
+    head = f"{banner}\n\n" if banner else ""
+    return f"{head}{note}\n\n{text.removeprefix(head)}"
+
+
 def cutoffs_section(folder: Path) -> str:
     """What the wall-clock safety limit dropped in each stage, and the CPU its workers got; empty
     for a run that recorded neither."""

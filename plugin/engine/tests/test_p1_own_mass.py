@@ -123,7 +123,7 @@ def test_own_basis_names_the_basis_of_every_check_and_says_so_in_the_notes(
         "trim": "own",
         "static": "n/a",
         "lateral": "n/a",
-        "mass": "both (component sum vs baseline MTOW)",
+        "mass": "own (component sum vs the mass target)",
         "power": "own",
         "energy": "own",
         "structure": "own",

@@ -21,7 +21,7 @@ from aeroforge.mass import (
 )
 from aeroforge.mission_checks import mission_margins
 from aeroforge.models import Brief, Design, Frozen, Requirements, SparTube
-from aeroforge.own_mass import basis_note, tag_basis
+from aeroforge.own_mass import basis_note, mass_margins, tag_basis
 from aeroforge.prepare import prepare, prepare_tier2
 from aeroforge.prepared_aero import prepared_aero
 from aeroforge.resolve import bounds_of
@@ -175,12 +175,8 @@ def check_stall_order(x: Inputs) -> CheckResult:
 
 
 def check_mass(x: Inputs) -> CheckResult:
-    """Sum of component masses <= MTOW <= mass_max."""
-    total, mtow = total_mass_kg(x.items), x.req.mtow_kg
-    margins = {"closure": (mtow - total) / mtow}
-    if x.brief.mass_max_kg is not None:
-        margins["mass_max"] = (x.brief.mass_max_kg - mtow) / x.brief.mass_max_kg
-    return _result("mass", margins, {"component_sum_kg": total, "mtow_kg": mtow})
+    """Sum of component masses <= MTOW (own basis: the mass target) <= mass_max."""
+    return _result("mass", *mass_margins(total_mass_kg(x.items), x.req, x.brief.mass_max_kg, x.own))
 
 
 def _installed_w(x: Inputs) -> float:

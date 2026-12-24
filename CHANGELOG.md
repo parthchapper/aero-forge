@@ -7,6 +7,50 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## Unreleased (1.1 work, branches p1-wip, p2-wip, p3-wip)
 
+### P7 release fix: no finalist passed (p7-fix, 2026-12-24; not tagged, awaiting the user's review)
+
+**Decisions taken, for the user's review.** (1) The own-mass target is `derive`'s own closure with the P5 lines
+added and nothing else (the battery stays at loiter). (2) `refine` and what follows it also fit the motor that
+closure weighs; the user named the mass target only, so counts are given with and without it. (3) "Closest" is
+the smallest summed shortfall of the required checks; ties within 0.02 go to looks (`pick_tie_shortfall`,
+assumed). (4) A design `refine` repaired still carries no banner (P3 ruling). No check limit, search setting or
+frozen value moved.
+
+- **Clean install of 1.1.0 (dfebf79).** A fresh clone, a separate temporary home and a new venv (140 s): `/forge new`
+  steps followed from the installed skill at budget 700, about 30 min in all (search 10.5, refine 14.1, verify 1.2).
+  It installs and runs; the user's own setup was unchanged. Seed 98590559715660845988185974857122267262. It
+  delivered f04, LOOKS-ONLY, 71 % short on energy, and its banner named mass only. 0 of 10 passed, as in the
+  timed run: 0 of 20.
+- **Cause: two mass models.** `derive` closed the MTOW without the P5 lines (glue, wiring, linkages, gear), while
+  refine and verify weigh every design with them. Target 0.925 kg without, 1.458 kg with. Mass margins of the 20
+  as refined by 1.1.0: 0 pass against the old target, 19 against the new one.
+- **p1_ref's 5 of 10 was scored against an older, roomier target** (1.677 kg, 28.9 Wh, 0.304 m2, from the skins
+  before P2; the two new runs: 0.925 kg, 17.4 Wh, 0.172 m2, with a byte-identical brief). Refine on main
+  still gives 5 of 10, the same five: the CG rule, P7 and the throttling fix broke nothing.
+- **The motor.** With the target alone power blocks most designs: they need 69 to 92 W at the propeller and the
+  motor sized at 0.925 kg gives 72 W; the one the target's closure weighs (219 W shaft against 139 W) gives 114 W. Its
+  mass is counted in the design; the power limit is unchanged.
+- **Pick.** `verify` kept the first three acceptable finalists in search order, whatever else they failed, and
+  the critic chose on looks. Now repaired finalists come first (they could be cut from the list), and when none passes only
+  the closest to passing are shown; verified.json (`pick_note`), report.md and the skill say so.
+- **Banner** names every failed check. **testUpdate.md** gets relative paths from now on.
+- **Result on the 20 existing finalists (no new search): 11 pass every check** with the target and its motor (7 of
+  the timed run's, 4 of the clean install's); 3 with the target alone; 0 before. The heavier motor costs some: clean-install f06
+  passed with the target alone and is 4 % over on mass with it.
+- **Full `/forge new` at the default budget (P1 coastline brief): 3 of 10 finalists pass every check** (f02, f05,
+  f09); seed 192248052584961398041309042127850277392. The critic picked f05: 1.305 kg against 1.458, 32.2 Wh,
+  cruise 14.4 m/s (the slowest the 20 % tolerance allows), no banner. Thin margins: power +0.02, stall +0.07, energy +0.09.
+  71 min in stages (search 18.3, refine 46.4, verify 1.3), against 44 in the timed run: refine varies with the finalists.
+  Not one unbroken run: refine crashed first (next line) and was started again on the same finalists.
+- **Crash fixed, older than this branch.** Balancing a design again with resized spars can add a fin the first pass did
+  not have; `sized_spars` then stopped the whole refine (KeyError 'surface1'). The new fin now gets its own ceiling.
+- **Known issue.** One tier-2 check of clean-install f00 takes about 120 CPU s, the per-evaluation limit, in the
+  old and new code alike, so a loaded PC can drop it (it was dropped once with 20 workers running and scored with 10).
+  Limits unchanged.
+- **Tests, on the final code.** Standard tier 936 passed, 2 skipped (four parts, then the timing-sensitive files alone);
+  ruff clean. Affected slow files, in four lanes: 38 passed, none failed (deliver, search, randomness, P7 end to end,
+  internals, P2 mass, P3 refine).
+
 ### P7: Integrate and release 1.1.0 (p7-wip, 2026-12-21 to 2026-12-24; not tagged)
 
 **Decisions taken.** User, 2026-12-23: the refine idempotence test asks for an unchanged design, not for

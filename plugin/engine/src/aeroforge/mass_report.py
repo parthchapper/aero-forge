@@ -11,6 +11,7 @@ from aeroforge.mass import (
 )
 from aeroforge.missing_mass import GEAR, GLUE, LINKAGES, WIRING, flown_items
 from aeroforge.models import Design, Requirements
+from aeroforge.own_mass import mass_target_kg
 
 KINDS = (
     "skins",
@@ -85,5 +86,9 @@ def mass_breakdown_rows(d: Design, req: Requirements, payload_mass_kg: float) ->
         "",
         f"- Baseline MTOW (search): {req.mtow_kg * 1000:.0f} g; own mass is "
         f"{(own - req.mtow_kg) / req.mtow_kg:+.1%} of it.",
+        f"- Mass target: {mass_target_kg(req, True) * 1000:.0f} g (the derived MTOW with the glue,"
+        " wiring and linkage lines counted, as in the table)."
+        if req.mass_target_kg
+        else "- Mass target: the baseline MTOW (requirements.json has no own-mass target).",
     ]
     return rows

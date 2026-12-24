@@ -1,0 +1,174 @@
+{
+ "tier": 2,
+ "feasible": false,
+ "violation": 0.7725819962970052,
+ "checks": [
+  {
+   "id": "stall",
+   "margin": 0.009136406059270867,
+   "passed": true,
+   "detail": {
+    "stall_speed": 0.09170837222099823,
+    "launch_speed": 0.009136406059270867,
+    "stall_speed_ms": 9.082916277790018,
+    "clmax": 1.1105133284346036,
+    "basis": "own"
+   }
+  },
+  {
+   "id": "trim",
+   "margin": 0.19786710637488725,
+   "passed": true,
+   "detail": {
+    "deflection": 0.3041288120704949,
+    "cl": 0.19786710637488725,
+    "pitch_control": "surface0",
+    "basis": "own"
+   }
+  },
+  {
+   "id": "static",
+   "margin": 0.4992361488596171,
+   "passed": true,
+   "detail": {
+    "low": 0.5001375992919568,
+    "high": 0.4992361488596171,
+    "static_margin_min": 0.12502063989379353,
+    "static_margin_max": 0.12511457767105744,
+    "basis": "n/a"
+   }
+  },
+  {
+   "id": "lateral",
+   "margin": 0.013590199211528133,
+   "passed": true,
+   "detail": {
+    "cn_beta": 0.21359019921152814,
+    "cl_beta": 11.806010866057079,
+    "cn_beta_at_scale_cap": 0.013590199211528133,
+    "cn_beta_per_rad": 0.010679509960576407,
+    "cl_beta_per_rad": -0.590300543302854,
+    "basis": "n/a"
+   }
+  },
+  {
+   "id": "stall_order",
+   "margin": 0.36536334045866653,
+   "passed": true,
+   "detail": {
+    "foremost_first": 0.36536334045866653,
+    "peak_inboard": 0.9680976658223108,
+    "peak_span_frac": 0.022331633924382366,
+    "basis": "own"
+   }
+  },
+  {
+   "id": "mass",
+   "margin": -0.06130258960840571,
+   "passed": false,
+   "detail": {
+    "closure": -0.06130258960840571,
+    "component_sum_kg": 0.9813729587134519,
+    "mtow_kg": 0.9246872365359573,
+    "basis": "both (component sum vs baseline MTOW)"
+   }
+  },
+  {
+   "id": "power",
+   "margin": 0.15847737360611194,
+   "passed": true,
+   "detail": {
+    "power": 0.15847737360611194,
+    "thrust_to_weight": 0.8899566891575764,
+    "power_required_w": 60.695328086846324,
+    "installed_power_w": 138.70308548039358,
+    "installed_power_w_as_built": 138.70308548039358,
+    "installed_power_w_scaled_to_own_mass": 147.20594380701777,
+    "basis": "own"
+   }
+  },
+  {
+   "id": "energy",
+   "margin": -0.7112794066885995,
+   "passed": false,
+   "detail": {
+    "energy": -0.7112794066885995,
+    "electric_power_w": 38.52530054025936,
+    "point": "P3",
+    "energy_need_j": 104018.31145870026,
+    "battery_wh": 10.427857152640971,
+    "energy_need_loiter_j": 39994.10810384636,
+    "basis": "own"
+   }
+  },
+  {
+   "id": "structure",
+   "margin": 0.09310696179286955,
+   "passed": true,
+   "detail": {
+    "stress": 0.668244012334256,
+    "deflection": 0.09310696179286955,
+    "basis": "own"
+   }
+  },
+  {
+   "id": "efficiency",
+   "margin": 0.002089427630293231,
+   "passed": true,
+   "detail": {
+    "efficiency": 0.002089427630293231,
+    "cruise_ld": 9.423625741801892,
+    "baseline_ld": 11.7549710160182,
+    "basis": "own"
+   }
+  },
+  {
+   "id": "fit",
+   "margin": 0.0,
+   "passed": true,
+   "detail": {
+    "boxes": 0.0,
+    "spar": 0.18530097720940547,
+    "prop_clearance": 0.25990182452358374,
+    "shaft": 0.0,
+    "basis": "n/a"
+   }
+  },
+  {
+   "id": "payload_view",
+   "margin": 1.0,
+   "passed": true,
+   "detail": {
+    "margin": 1.0,
+    "view": "down",
+    "gap_m": 0.0,
+    "tolerance_m": 0.003,
+    "basis": "n/a"
+   }
+  }
+ ],
+ "passable": true,
+ "bar": [
+  "static",
+  "trim",
+  "lateral",
+  "stall",
+  "structure",
+  "fit",
+  "payload_view"
+ ],
+ "body_shift_m": -0.2639411069311573,
+ "fin_scale": 3.0,
+ "battery_shift_m": 1.0000000740667536e-09,
+ "stack_shift_m": 0.019124430176986756,
+ "shift_outcome": "on_target",
+ "balance": "on_target",
+ "tier1_body_shift_m": -0.21002464258619927,
+ "fin_scale_capped": true,
+ "added_fin": false,
+ "incidence_deg": -2.378958886570532,
+ "incidence_rule": "set",
+ "notes": [
+  "mass basis: own. Flight weight 0.981 kg (sum of component masses) instead of the baseline MTOW 0.925 kg (+6.1 %); installed power 139 W as built (a motor scaled to own mass would be 147 W; constants.yaml own_installed_power); battery 10.4 Wh in both; energy sized at cruise P3; mass compares the component sum with the baseline MTOW in both bases"
+ ]
+}

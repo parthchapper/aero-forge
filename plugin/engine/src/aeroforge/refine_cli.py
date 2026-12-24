@@ -20,6 +20,7 @@ from aeroforge.candidate import Candidate, verify_candidate, wall_cuts
 from aeroforge.constants import number
 from aeroforge.mass import BASIS_OWN
 from aeroforge.models import Brief, Design, Requirements
+from aeroforge.own_mass import own_requirements
 from aeroforge.refine_cruise import (
     AREA_AXIS,
     Cruise,
@@ -296,6 +297,7 @@ def run_refine(folder: Path, workers: int) -> tuple[dict[str, object], float]:
     """Refine every finalist of a design dir on the worker pool; writes refined.json and
     refined.md; returns the payload and the wall time [s]."""
     b, req = load_folder(folder)
+    req = own_requirements(req)
     source = json.loads((folder / FINALISTS_FILE).read_text(encoding="utf-8"))
     finalists = source["finalists"]
     genomes = np.array([f["genome"] for f in finalists]).reshape(len(finalists), -1)

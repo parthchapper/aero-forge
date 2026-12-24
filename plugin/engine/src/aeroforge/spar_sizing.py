@@ -155,6 +155,9 @@ def sized_spars(
     p = prep(genome, req, payload_mass_kg, bounds)
     ceilings = {s.name: s.spar for s in p.design.surfaces}
     for _ in range(passes):
+        # balancing with new tubes can add a fin the first pass did not have: it is still on
+        # decode's tube, so that is its ceiling
+        ceilings = {s.name: s.spar for s in p.design.surfaces} | ceilings
         loads = side_loads_n(p.design, _sizing_aero(p, req, payload_mass_kg, tier, mass_basis))
         new, notes = resized(p.design, loads, ceilings)
         tubes = spar_tubes_of(new)

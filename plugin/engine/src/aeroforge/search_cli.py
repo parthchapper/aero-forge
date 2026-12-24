@@ -17,9 +17,13 @@ import numpy as np
 from aeroforge.acceptance import (
     accept_other_failures_max,
     accepted,
+    closest_first,
     critic_ids,
     feasible_first,
+    none_pass,
     payload_randomness,
+    pick_note,
+    required_shortfalls,
 )
 from aeroforge.areas import areas
 from aeroforge.bounds import Bounds
@@ -298,7 +302,8 @@ def _verified_row(
     entry: dict, c: Candidate, known: np.ndarray, refine: str | None = None
 ) -> dict[str, object]:
     """verified.json row of one finalist at tier 2 (`refine`: its P3 status, None when not
-    refined)."""
+    refined). A refined one also carries `short`: how far each failing required check is off."""
+    short = required_shortfalls(c.report) if refine and c.report is not None else None
     return {
         "id": entry["id"],
         "refine": refine,
@@ -308,6 +313,7 @@ def _verified_row(
         "style": c.style,
         "failed": [] if c.report is None else [k.id for k in c.report.checks if not k.passed],
         "reason": c.reason,
+        **({"short": short} if refine else {}),
     }
 
 
@@ -357,6 +363,8 @@ def run_verify(
         )
     ]
     order = feasible_first(order, rows, False)  # repaired finalists first (P3), else unchanged
+    if none_pass(rows):
+        order = closest_first(rows) or order
     payload = {
         "basis": basis,
         "finalists": rows,
@@ -366,6 +374,7 @@ def run_verify(
         "fallback": not passing,
         "wall_clock_cutoffs": sum(str(r["reason"] or "").startswith(WALL_CLOCK) for r in rows),
     }
+    payload["pick_note"] = pick_note(rows)
     payload["critic_ids"] = critic_ids(payload["preferred"], rows, int(number("critic_finalists")))
     write_json(folder / VERIFIED_FILE, payload)
     return payload, out
@@ -380,6 +389,7 @@ def verify_cmd(folder: Path, history: Path, workers: int) -> Summary:
         "passing": payload["passing"],
         "preferred": payload["preferred"],
         "critic_ids": payload["critic_ids"],
+        "pick_note": payload["pick_note"],
         "fallback": payload["fallback"],
         "failed": {r["id"]: r["failed"] for r in payload["finalists"]},
         "wall_clock_cutoffs": payload["wall_clock_cutoffs"],
