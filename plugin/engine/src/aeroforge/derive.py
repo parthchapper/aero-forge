@@ -106,6 +106,8 @@ def _requirements(b: Brief, g: Guess, vs_ms: float, loiter: tuple[float, ...]) -
         altitude_m=float(b.altitude_m or 0.0),
         points=_points(b, vs_ms, loiter),
         notes=notes,
+        avionics_kg=b.avionics_kg,
+        avionics_box_m=b.avionics_box_m,
     )
 
 

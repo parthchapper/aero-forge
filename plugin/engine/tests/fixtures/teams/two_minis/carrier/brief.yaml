@@ -1,0 +1,6 @@
+payload_mass_kg: 0.2
+payload_box_m: [0.05, 0.05, 0.04]
+span_max_m: 2.0
+cruise_speed_ms: 18
+endurance_min: 60
+launch: catapult

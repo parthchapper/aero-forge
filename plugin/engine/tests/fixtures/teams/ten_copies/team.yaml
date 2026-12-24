@@ -1,0 +1,4 @@
+mission: "Patrol 10 km of coast and take close photos of anything odd"
+job: {kind: route, length_km: 10, revisit_min: 60}
+types:
+  scout: {copies: 10}

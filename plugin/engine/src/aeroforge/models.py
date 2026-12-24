@@ -32,10 +32,18 @@ TailStyle = Literal["point", "knife", "flat"]
 UnitInterval = Annotated[float, Field(ge=0.0, le=1.0)]
 
 
+AVIONICS = ("avionics_kg", "avionics_box_m")
+
+
 class Frozen(BaseModel):
     """Base for immutable, strict models."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+def _drop_unset(model: BaseModel, out: dict, names: tuple[str, ...]) -> dict:
+    """The serialised model without those of the named fields that are None."""
+    return {k: v for k, v in out.items() if k not in names or getattr(model, k) is not None}
 
 
 class Brief(Frozen):
@@ -64,6 +72,13 @@ class Brief(Frozen):
     randomness: UnitInterval | None = None  # search randomness r; None = constants.yaml default
     alienness: UnitInterval | None = None  # U5: accepted; its knob table takes effect in U6
     controls: dict[str, Any] | None = None  # U5: control name -> value, [lo, hi] or choices
+    avionics_kg: PositiveFloat | None = None  # plan 4: electronics; None = constants.yaml's 0.15
+    avionics_box_m: tuple[PositiveFloat, PositiveFloat, PositiveFloat] | None = None
+
+    @model_serializer(mode="wrap")
+    def _without_unset_avionics(self, handler: SerializerFunctionWrapHandler) -> dict:
+        """Left out when unset, so a brief without them keeps its hash."""
+        return _drop_unset(self, handler(self), AVIONICS)
 
     @model_validator(mode="after")
     def _one_mission(self) -> "Brief":
@@ -113,13 +128,13 @@ class Requirements(Frozen):
     mass_target_kg: PositiveFloat | None = None
     # the MTOW the motor is sized for when refine fits the one of the mass target; None = mtow_kg
     motor_mtow_kg: PositiveFloat | None = None
+    avionics_kg: PositiveFloat | None = None  # the brief's; None = constants.yaml avionics_mass_kg
+    avionics_box_m: tuple[PositiveFloat, PositiveFloat, PositiveFloat] | None = None
 
     @model_serializer(mode="wrap")
     def _without_unset_target(self, handler: SerializerFunctionWrapHandler) -> dict:
-        """Unset own-mass fields are left out, so files written without them keep their bytes."""
-        out = handler(self)
-        unset = [k for k in ("mass_target_kg", "motor_mtow_kg") if getattr(self, k) is None]
-        return {k: v for k, v in out.items() if k not in unset}
+        """Unset optional fields are left out, so files written without them keep their bytes."""
+        return _drop_unset(self, handler(self), ("mass_target_kg", "motor_mtow_kg", *AVIONICS))
 
 
 class SparTube(Frozen):

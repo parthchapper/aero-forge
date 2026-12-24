@@ -28,7 +28,7 @@ def box_sizes(req: Requirements) -> dict[str, Vec3]:
     return {
         "payload": req.payload_box_m,
         "battery": _vec(battery),
-        "avionics": _vec(np.array(numbers("avionics_box_m"))),
+        "avionics": req.avionics_box_m or _vec(np.array(numbers("avionics_box_m"))),
     }
 
 

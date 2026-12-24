@@ -104,6 +104,9 @@ def explain(exc: BaseException) -> Plain:
         return Plain(f"The brief cannot be met: the {check} check rules it out.", fix)
     if isinstance(exc, ImportError):
         return Plain(f"The engine environment is broken ({type(exc).__name__}).", SETUP_FIX)
+    own = getattr(exc, "fix", None)  # a refusal that brings its own fix (TeamError)
+    if isinstance(own, str):
+        return Plain(_first_line(exc), own)
     for cls in type(exc).__mro__:
         if cls.__name__ in _INPUT_FIXES:
             return Plain(_first_line(exc), _INPUT_FIXES[cls.__name__])

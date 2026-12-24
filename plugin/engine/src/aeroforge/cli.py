@@ -25,6 +25,7 @@ from aeroforge.paths import DEFAULT_HISTORY, HOME_DIR
 from aeroforge.plain import explain
 from aeroforge.plan_cli import BRIEF_COMMANDS, add_plan_parser, brief_run
 from aeroforge.repair import DecodeError
+from aeroforge.team_cli import TEAM_COMMANDS, add_team_parsers, team_run
 from aeroforge.timings import append_history, record, stage_of
 
 COMPUTE_ERRORS = (FacetError, AeroError, GeometryError, MeshError, DecodeError, InfeasibleError)
@@ -78,6 +79,7 @@ def _parser() -> argparse.ArgumentParser:
     validate.add_argument("brief", type=Path)
     add_controls_parser(sub)
     add_plan_parser(sub)
+    add_team_parsers(sub)
     _physics_parsers(sub)
     _search_parsers(sub)
     _deliver_parsers(sub)
@@ -167,6 +169,8 @@ def _run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
     """Dispatch one parsed command to (summary, exit code); heavy modules load only here."""
     if args.cmd in BRIEF_COMMANDS:
         return brief_run(args)
+    if args.cmd in TEAM_COMMANDS:
+        return team_run(args)
     if args.cmd == "derive":
         from aeroforge.physics_cli import derive_cmd
 

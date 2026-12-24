@@ -1,7 +1,7 @@
-"""PostToolUse hook: validate designs/**/brief.yaml against the engine's Brief model.
+"""PostToolUse hook: validate designs/**/brief.yaml and designs/**/team.yaml with the engine.
 
-Reads the hook JSON on stdin. Exit 0 for any other path or a valid brief; exit 2 with at most
-5 lines on stderr for an invalid brief (Claude Code feeds them back to the model); exit 1 when
+Reads the hook JSON on stdin. Exit 0 for any other path or a valid file; exit 2 with at most
+5 lines on stderr for an invalid one (Claude Code feeds them back to the model); exit 1 when
 the engine cannot be imported (setup not run). Runs on the engine venv Python.
 """
 
@@ -9,19 +9,19 @@ import json
 import sys
 from pathlib import PureWindowsPath
 
-DESIGNS_DIR, BRIEF_NAME = "designs", "brief.yaml"
+DESIGNS_DIR, BRIEF_NAME, TEAM_NAME = "designs", "brief.yaml", "team.yaml"
 MAX_LINES = 5
 EXIT_OK, EXIT_ENV, EXIT_BLOCK = 0, 1, 2
 
 
 def brief_path(event: dict) -> str | None:
-    """The written file when it is designs/**/brief.yaml, else None."""
+    """The written file when it is designs/**/brief.yaml or team.yaml, else None."""
     raw = (event.get("tool_input") or {}).get("file_path")
     if not isinstance(raw, str):
         return None
     # PureWindowsPath splits on both separators, so one rule covers every OS.
     parts = PureWindowsPath(raw).parts
-    if parts[-1:] != (BRIEF_NAME,) or DESIGNS_DIR not in parts[:-1]:
+    if parts[-1:] not in ((BRIEF_NAME,), (TEAM_NAME,)) or DESIGNS_DIR not in parts[:-1]:
         return None
     return raw
 
@@ -44,6 +44,19 @@ def errors(path: str) -> list[str]:
     return []
 
 
+def team_errors(path: str) -> list[str]:
+    """What is wrong in the team file and how to fix it; empty when it is fine."""
+    from pathlib import Path
+
+    from aeroforge.team import TeamError, load_team
+
+    try:
+        load_team(Path(path))
+    except TeamError as exc:
+        return [str(exc), f"fix: {exc.fix}"]
+    return []
+
+
 def main() -> int:
     """Hook entry point."""
     try:
@@ -54,13 +67,15 @@ def main() -> int:
     if path is None:
         return EXIT_OK
     try:
-        found = errors(path)
+        team = PureWindowsPath(path).name == TEAM_NAME
+        found = team_errors(path) if team else errors(path)
     except ImportError as exc:
         print(f"aero-forge engine missing ({exc}); run /forge setup", file=sys.stderr)
         return EXIT_ENV
     if not found:
         return EXIT_OK
-    head = f"invalid brief {path} ({len(found)} problem(s)); fix and rewrite it:"
+    what = "team file" if team else f"brief ({len(found)} problem(s))"
+    head = f"invalid {what} {path}; fix and rewrite it:"
     print("\n".join([head, *found][:MAX_LINES]), file=sys.stderr)
     return EXIT_BLOCK
 
