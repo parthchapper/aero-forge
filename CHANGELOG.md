@@ -123,6 +123,18 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 - A page that fails never stops `team-finish`; its result says why. three.js comes from the internet, as in `viewer.html`.
 - A normal single run is untouched: it writes neither file.
 
+### T8: `/forge team` and version 2.0.0 (t8-wip, 2026-12-25)
+
+- **`/forge team <mission>`**: one table and one go for the whole team, `team-run` in the background, the critic once per type (at most 3
+  images), `team-finish`, then a short reply. Claude reads only the team's summary.
+- `/forge new` asks one question, one drone or a team, when the mission speaks of several.
+- `controls-guide.md` part D turns the mission into the job, types, copies, propellers and what carries what, and says how to change one
+  drone afterwards ("make the minis stranger" designs only the mini again).
+- The critic also takes two finalists; a type with one is not judged.
+- README: teams, an example, the time dial, the limits. `SKILL.md` is shorter in lines, with the same steps.
+- **Version 2.0.0** in all three manifests. Not tagged and not merged: that waits for the gates and the `release` tier.
+- New end-to-end tests at small budgets: ten copies, two different types, a carrier with two minis (one mini: T3's test).
+
 ## 1.1.0 (2026-12-24)
 
 ### Release of 1.1.0 (p7-release, 2026-12-24; design coastline-1-1-0 reviewed and accepted by the user)

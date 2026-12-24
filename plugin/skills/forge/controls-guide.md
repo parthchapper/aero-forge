@@ -1,4 +1,4 @@
-# Mission to controls (the procedure behind `/forge new`, `/forge dry`, `/forge controls`)
+# Mission to controls (the procedure behind `/forge new`, `/forge team`, `/forge dry`, `/forge controls`)
 
 PY and the engine-call rules are in SKILL.md. Read this file once per run.
 
@@ -27,6 +27,34 @@ PY and the engine-call rules are in SKILL.md. Read this file once per run.
 - `new`: A, B, then the run in SKILL.md.
 - `dry`: A, B with no question, then `PY -m aeroforge plan D/brief.yaml` (decodes 20 genomes inside the controls' bounds, no search). Reply with the table, the feasibility verdict, and `dry_run` (decoded of genomes, body styles, top notes). Stop.
 - `controls [group]`: `PY -m aeroforge controls [--group G]`. Print rank order (rank = how much the control changes the drone): **rank | control | range | default | wired in | meaning**. `wired_in` is the step that made it work ("0.3" = it existed before the 1.0 upgrade); "not yet (U7)" means the control is accepted but has no effect. Add the alienness limit from A3. Default controls to show: the group if one is given, else all 101 (say how many).
+
+## D. A team (`/forge team`)
+D1. **Types.** Give each kind of drone a short name (`carrier`, `mini`, `mapper`; a-z, 0-9, `-`, `_`). The same drone several times is **one** type with copies, never several types. At most 6 types. When one drone could do it all, say so: `team-plan` answers that in `plain_test`.
+D2. **Briefs.** For each type write `T/<type>/brief.yaml` by part A (at most 15 controls each). Leave `endurance_min` and `range_km` out unless the user gave one: the job sets them. A mini takes `launch` and `cruise_speed_ms` from its carrier. Mission words about one drone ("the minis look strange") go into that type only.
+D3. **`T/team.yaml`**, written before the briefs (a hook checks every file as it is written):
+```yaml
+mission: "Patrol 10 km of coast with one carrier and two small camera drones on its wings"
+job: {kind: route, length_km: 10, revisit_min: 60}   # one of the four kinds below
+types:
+  carrier: {copies: auto, propellers: 4, carries: {mini: 2}}
+  mini: {alienness: 0.8}
+```
+| the mission says | job |
+|---|---|
+| patrol, follow a coast, road or pipeline | `kind: route`, `length_km`, `revisit_min`, `closed: true` for a loop |
+| map, survey or search an area | `kind: area`, `area_km2`, `strip_m` (what the camera sees across), `time_limit_min` |
+| visit, inspect or photograph places | `kind: points`, `count`, `spacing_km`, `minutes_each`, `time_limit_min` |
+| always one in the air, relay, watch | `kind: always_on`, `distance_km`, `turnaround_min` |
+
+   Ask only for job numbers the mission lacks, together with the missing brief fields, in one AskUserQuestion call.
+   - `copies`: a number the user gave, else `auto` (what the job needs). A mini fills its carriers: leave it out.
+   - `carries: {mini: 1}` or `{mini: 2}` for "mothership", "carrier", "docks", "on its wings"; `side: left` or `right` for a single mini; `air_docking: false` when they only leave and never come back.
+   - `propellers`: only when the user gives a number. A carrier's counts **all while docked** (2 to 5); any other type has 1 to 3.
+   - `job_min`: a mini's own job; `landing_km`: a landing place nearer than the base. `controls`, `alienness` and `seed` here win over the type's brief.
+D4. **Check and show.** `PY -m aeroforge team-plan T` (writes nothing; exit 2 = give `message` and `fix`; exit 1 = a type cannot be done: show its reason and one fix, before any design). Show its `table` as it is, the `plain_test` line, the reason in `counts` for every `auto`, each type's `notes`, and the controls of each type with the words they came from. Time: `expected_min` for everything as usual, or the user's limit as `--minutes`. When `plain_test` says one type alone does the job, put that in the question. One question for the whole team: **go**, "edit", "one drone instead", "change the mission".
+D5. **Changing one drone afterwards.** Everything else stays.
+   - Another finalist: `PY -m aeroforge team-pick T mini=f03`, then `team-finish T`.
+   - A new design ("make the minis stranger"): change that type in `T/team.yaml` (`alienness` up by 0.2, at most 1.0, or its `controls`), run `team-plan T`, say what changes, then `team-run T --only mini` (with `--minutes` when the user has a limit), the critic for that type, `team-finish T`. If the carrier no longer passes with the new mini, `team-finish` names the check: tell the user.
 
 ## Cue table (mission words to controls; ranks in the engine table)
 | words | controls |

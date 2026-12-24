@@ -86,6 +86,14 @@ All three: 18 m/s cruise, 5 m/s of wind (16.6 m/s over the ground on average), 1
 - Pass if: you see how the drones dock, how they come apart, and which one does what.
 - Checked so far with the test carrier and mini in Chrome: all views draw, no console errors, 1.4 MB.
 
+### T8 gate: `/forge team` on a clean install. WAITING (last one; pass the older gates first)
+
+- Say "T8 gate": I then make the clean test install. In it, run `/aero-forge:forge team Patrol 10 km of coast with one carrier and two
+  small camera drones on its wings`, 120 minutes, then "make the minis stranger".
+- Pass if: it finishes in time, `team.html` and every wind tunnel page open, and each type has a passing design or an honest
+  reason why not.
+- After that I run the `release` tier in the cloud, merge, tag `v2.0.0`, push, and delete the test install.
+
 ### Question: one frozen test depends on the cloud machine's processor (nothing waits for this)
 
 `test_derive_on_the_sample_brief_reproduces_the_frozen_requirements` failed once in the cloud: L/D 12.2983263 instead of 12.2983333.

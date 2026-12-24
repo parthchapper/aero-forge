@@ -69,6 +69,12 @@ python plugin/scripts/run_tests.py --here                  # full run on this PC
 `wind_tunnel.html`, the pick in moving air: `tunnel_shape.py` (panels), `tunnel_panels.py` (air),
 `tunnel_page.py` (page). It is for looks; its numbers come from the tunnel file.
 
+**Teams** (plan 4): `designs/<team>/team.yaml` (`team.py`) plus one normal design directory per type.
+`team-plan` → `team-run` (`team_work.py` in its own process, `team_state.json`) → critic per type →
+`team-finish` (`team.md`, `team.html`, `modules.yaml`, `team_parts.csv`). Docking is `docked.py` and
+`dock_*.py`, modules `split.py`, `joints.py` and `modules.py`, bought parts `parts_fit.py`. Their
+numbers are in `module_rules.yaml`, `parts.yaml` and `team_page_rules.yaml`.
+
 **Design evaluation**, the core that spans many modules:
 
 - `genome.decode(genome, requirements)` turns a vector into a frozen pydantic `Design`
@@ -94,8 +100,9 @@ after each write, and `scripts/` holds setup and cache refresh.
 
 ## Status
 
-1.1 released. **The active plan is `Fix/plan4.md`** (T1-T8, release 2.0: any number of drones);
-read its Goal, Rules and the current step only. 1.1 was P1-P7 (`plan2.md`, an old reference).
+2.0.0 is built and waits for the user's gates (`Fix/gates_pending.md`); 1.1 is the released version.
+**The active plan is `Fix/plan4.md`** (T1-T8: any number of drones); read its Goal, Rules and the
+current step only. 1.1 was P1-P7 (`plan2.md`, an old reference).
 P8-P12 come after plan 4 (`Fix/plan3.md`; WIP on `p8-wip` and `p9-wip`, not merged). `cg_rule.py` places the CG in refine, verify, tunnel and check, never in the
 search. The OpenFOAM trial is parked on branch
 `p6-cfd`; no check or viewer uses it. `Fix/validation.md` lists the known biases against real

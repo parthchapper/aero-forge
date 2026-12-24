@@ -1,13 +1,19 @@
-# aero-forge 1.1
+# aero-forge 2.0
 
-Claude Code plugin that designs one novel, physics-checked small fixed-wing UAV from a mission
-sentence. Size comes from physics, shape from a quality-diversity search, geometry from code:
+Claude Code plugin that designs a novel, physics-checked small fixed-wing UAV, or a team of them,
+from a mission sentence. Size comes from physics, shape from a quality-diversity search, geometry from code:
 Claude never writes geometry. Bodies can be **flat-panel** (straight edges and flat sheets, so
 the skin can be cut from board), wings can be faceted, and about 100 **controls** (an
 `alienness` dial, payload, speeds, body panel count, layouts allowed, filters) steer the search.
 You get CAD with internals, a cut list, rendered views, a report and a self-contained 3D viewer.
 
-**New in 1.1.** The search still judges every candidate at the brief's baseline mass (fast), then
+**New in 2.0: teams.** `/forge team <mission>` designs any number of drones for one job: copies of one,
+different types, or a carrier with minis that dock at its wingtips. It works out how many the job
+needs, takes every drone apart into modules the crew can swap, chooses motors, batteries, speed
+controllers and servos you can buy, and shows the whole team in one 3D page. A single drone is
+also sized for its real weight now, so it comes out heavier and more honest than in 1.1.
+
+**Since 1.1.** The search still judges every candidate at the brief's baseline mass (fast), then
 `refine` repairs the 10 finalists at their **own** component mass (battery, wing area, cruise
 speed, box layout; small shape changes only if needed). Only REPAIRED finalists go on to the critic
 when any exist. A virtual **wind tunnel** (vortex-lattice sweep) runs on the three shown, and the
@@ -49,6 +55,31 @@ The engine (aerosandbox, CadQuery, pyribs, trimesh) is a large download on first
   the bounds so you see what the controls allow).
 - `/aero-forge:forge controls [group]`: the controls in rank order with range, default and effect.
 - `/aero-forge:forge status`, `/aero-forge:forge refresh`, `/aero-forge:forge setup`.
+
+## Teams
+```
+/aero-forge:forge team Patrol 10 km of coast with one carrier and two small camera drones on its wings
+```
+- **What it asks.** One table for the whole team and one go. The first line says whether one drone
+  would do the job just as well.
+- **Copies** are free: ten of one type take as long to design as one. `copies: auto` works out how many
+  the job needs (a route, an area, points to visit, or one always in the air), with the reason.
+- **The time dial.** `--minutes 120` is the limit for the whole team. It lowers refine first, then the
+  search, and refuses a time that is too short, naming the shortest that works. A run that is
+  stopped carries on where it was.
+- **A carrier with minis.** One mini on each wingtip, or one on one side. A docked mini carries its own
+  weight on its own wing. Nine extra checks cover the docked aircraft, one mini missing, a stuck
+  joint and coming in to dock.
+- **Change one drone.** "Make the minis stranger" designs only the mini again; the rest stays.
+- **Files** in `designs/<id>/`: `team.yaml` (yours), `team.md` (report), `team.html` (all drones at one
+  scale, docked, taken apart), `modules.yaml`, `team_parts.csv`, and one normal design folder per type,
+  with `docked.html` and `docked.md` for a carrier.
+- `modules: "on"` and `real_parts: "on"` in a brief give a single drone both as well.
+
+**Limits of teams.** Docking in the air is unproven and aero-forge does not write the software for it;
+every mini must be able to land without it. The weights, forces and sizes of the joints are assumed,
+and the joints are not drawn yet. The parts list has few servos and plugs, was looked up in December
+2026, and marks what it could not match as "not a stock part". Nothing here is a permission to fly.
 
 ## Outputs (`designs/<id>/`)
 `brief.yaml requirements.json design.yaml genome.json finalists.json verified.json check.json
