@@ -161,9 +161,10 @@ def mass_items(d: Design, req: Requirements, payload_mass_kg: float) -> tuple[Ma
     items += _propulsion_items(d, req)
     box = {b.name: b.centre_m for b in d.boxes}
     battery_kg = req.battery_wh / number("battery_specific_energy_wh_per_kg")
+    avionics_kg = req.avionics_kg or number("avionics_mass_kg")
     items += [
         MassItem(name=BATTERY, mass_kg=battery_kg, xyz_m=box[BATTERY]),
-        MassItem(name="avionics", mass_kg=number("avionics_mass_kg"), xyz_m=box["avionics"]),
+        MassItem(name="avionics", mass_kg=avionics_kg, xyz_m=box["avionics"]),
         MassItem(name=PAYLOAD, mass_kg=payload_mass_kg, xyz_m=box[PAYLOAD]),
     ]
     return tuple(items)

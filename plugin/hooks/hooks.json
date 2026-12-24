@@ -1,5 +1,5 @@
 {
-  "description": "Validate designs/**/brief.yaml after every Write or Edit (SPEC §13).",
+  "description": "Validate designs/**/brief.yaml and team.yaml after every Write or Edit (SPEC §13).",
   "hooks": {
     "PostToolUse": [
       {
