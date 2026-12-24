@@ -94,6 +94,14 @@ def test_the_wing_and_the_motor_follow_the_weight(planned: Requirements) -> None
     assert twice.ref_length_m == planned.ref_length_m
 
 
+def test_a_wing_that_is_large_enough_does_not_grow_with_the_weight(planned: Requirements) -> None:
+    """It used to: more weight, more wing, more weight, until every coastline finalist had the
+    largest wing its span allows and weighed twice what the job needs."""
+    least, twice = planned.lifting_area_min_m2, 2 * planned.mtow_kg
+    assert at_weight(planned, twice, 2.5).lifting_area_min_m2 == pytest.approx(least)
+    assert 1.6 * at_weight(planned, twice, 1.6).lifting_area_min_m2 == pytest.approx(2 * least)
+
+
 class _Check:
     def __init__(self, cid: str, **detail: float) -> None:
         self.id, self.detail = cid, detail

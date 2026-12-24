@@ -12,7 +12,7 @@ from aeroforge.finish import LayoutError
 from aeroforge.genome import DecodeError, decode
 from aeroforge.mass import BASIS_OWN, total_mass_kg
 from aeroforge.missing_mass import flown_items
-from aeroforge.models import Adjust, Brief, Requirements
+from aeroforge.models import Adjust, Brief, Design, Requirements
 from aeroforge.prepare import prepare
 from aeroforge.refine_search import Assessment, Point
 from aeroforge.refine_space import BATTERY, Axis
@@ -21,11 +21,19 @@ from aeroforge.spar_sizing import sized_spars
 FIT_ERRORS = (AeroError, DecodeError, LayoutError, ValueError)
 
 
-def at_weight(req: Requirements, kg: float) -> Requirements:
-    """req for a drone of kg: its motor and propeller, and a wing at the same wing loading. The
-    body keeps its size (ref_length_m), so a refit does not change the look."""
-    area = req.lifting_area_min_m2 * kg / (req.finished_kg or req.mtow_kg)
+def at_weight(req: Requirements, kg: float, wing_scale: float = 1.0) -> Requirements:
+    """req for a drone of kg: its motor and propeller, and a wing no smaller than its weight needs.
+    wing_scale: how many times the least area the design has already. A wing that is large enough
+    stays: growing it anyway makes the drone heavier, which grew it again, up to the span limit.
+    The body keeps its size (ref_length_m), so a refit does not change the look."""
+    need = kg / (req.finished_kg or req.mtow_kg)
+    area = req.lifting_area_min_m2 * max(1.0, need / wing_scale)
     return req.model_copy(update={"finished_kg": kg, "lifting_area_min_m2": area})
+
+
+def _wing_scale(d: Design, req: Requirements) -> float:
+    """The design's wing over the least area of req."""
+    return d.lifting_area_m2 / req.lifting_area_min_m2
 
 
 def _settled(kg: float, req: Requirements) -> bool:
@@ -44,7 +52,7 @@ def _start_adjust(
         kg = total_mass_kg(flown_items(p.design, out, payload_mass_kg))
         if _settled(kg, out):
             break
-        out = at_weight(req, kg)
+        out = at_weight(req, kg, _wing_scale(p.design, out))
     return adjust
 
 
@@ -74,9 +82,10 @@ def fitted(
             _LAST.clear()
             _LAST[key] = found
         for _ in range(int(number("own_weight_passes"))):
-            kg = total_mass_kg(flown_items(decode(genome, out, _LAST[key]), out, payload_mass_kg))
+            d = decode(genome, out, _LAST[key])
+            kg = total_mass_kg(flown_items(d, out, payload_mass_kg))
             done = _settled(kg, out)
-            out = at_weight(req, kg)
+            out = at_weight(req, kg, _wing_scale(d, out))
             if done:
                 break
     except FIT_ERRORS:
