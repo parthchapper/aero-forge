@@ -159,7 +159,7 @@ def _internal_piece(d: Design, sp: Split, it: Internal, part: str) -> str:
         fin = not s.mirrored
         where = 0.0 if fin else min(max(station_of_y(s, float(at[1])), 0.0), 1.0)
         return sp.holder(f"{s.name}{side if s.mirrored else ''}", where).name
-    host = it.within[0] if it.within else d.bodies[0].name
+    host = it.within[0] if it.within else ""
     b = next((x for x in d.bodies if x.name == host), None)
     if b is None:  # boxes in the wing's middle
         return BODY

@@ -1,0 +1,141 @@
+family:
+  sweep_deg: 17.835609698570206
+  taper: 0.3190024743265032
+  dihedral_deg: -2.562232900462213
+  tip_style: square
+  camber_frac: 0.03
+  camber_loc_frac: 0.3
+  tc: 0.1185371117917266
+  body_fineness: 9.809107595442985
+  body_section_exp: 4.9746077332382805
+  body_nose_frac: 0.3134570884472008
+  body_tail_frac: 0.24077204962616355
+  body_width_ratio: 1.3466045491798553
+  body_tail_upsweep_deg: 4.333705767952123
+  body_rise_x_frac: null
+  body_panels_fixed: false
+  box_layout: inline
+  layout: free
+  shape:
+    style: smooth
+    sides: 10
+    stations: 5
+    chine_z_frac: 0.6244956080915285
+    belly_flat_frac: 0.9774451295358766
+    roof_pitch_deg: 37.08759563459975
+    side_tumblehome_deg: 15.619184585072027
+    lower_flare_deg: 4.357007757245032
+    nose: point
+    tail: flat
+    tail_flatten: 0.5814953636793103
+    tail_end_size_frac: 0.03796314518207006
+    max_section_x_frac: 0.5925593639706596
+    linear_edges: false
+    dropped: []
+    coarseness: 0.0
+  airfoil_facets: 0
+  edge_alignment: soft
+  edge_angles_deg: []
+  edge_body_angles_deg: []
+  facet_coarseness: 0.0
+  facet_notes: []
+lifting_area_m2: 0.6848045672997854
+surfaces:
+- name: surface0
+  host: centre
+  mirrored: true
+  camber_frac: 0.03
+  camber_loc_frac: 0.3
+  tc: 0.1185371117917266
+  sweep_deg: -13.363442037368632
+  cant_deg: -2.149404163174365
+  taper: 0.3190024743265032
+  aspect_ratio: 4.3300086467530114
+  tip_style: square
+  joined_to: null
+  sections:
+  - le_m:
+    - 0.1317211205536497
+    - 0.0
+    - 0.0
+    chord_m: 0.7524103879772948
+    cant_deg: 0.0
+    twist_deg: -0.0
+  - le_m:
+    - 0.11971132390761047
+    - 0.6030714516155266
+    - -0.022634349622495352
+    chord_m: 0.2269848422950503
+    cant_deg: -2.0773658227939187
+    twist_deg: -2.8948033514444327
+  - le_m:
+    - 0.04809756307740032
+    - 0.8607043757240567
+    - -0.03165507412181755
+    chord_m: 0.13849353901018213
+    cant_deg: -2.0053274824134726
+    twist_deg: -4.131354389714492
+  n_structural: 3
+  area_m2: 0.6852781233240341
+  projected_area_m2: 0.6848045672997854
+  control:
+    chord_frac: 0.15093926383290696
+    span_start_frac: 0.3
+    span_end_frac: 0.95
+  spar:
+    od_m: 0.014
+    id_m: 0.012
+    chord_frac: 0.3
+  incidence_deg: 0.0
+  airfoil_facets: 0
+bodies: []
+propulsors:
+- name: prop0
+  host: surface0
+  mirrored: false
+  hub_m:
+  - 0.05147517134130375
+  - 0.0
+  - 0.0
+  attach_m:
+  - 0.1317211205536497
+  - 0.0
+  - 0.0
+  diameter_m: 0.36767979529502676
+  pusher: false
+boxes:
+- name: battery
+  host: surface0
+  centre_m:
+  - 0.4229263145422971
+  - 0.0
+  - 0.020850301201417627
+  size_m:
+  - 0.16342902952770227
+  - 0.08171451476385114
+  - 0.054476343175900756
+- name: payload
+  host: surface0
+  centre_m:
+  - 0.5396408293061483
+  - 0.0
+  - 0.019154388571524628
+  size_m:
+  - 0.05
+  - 0.05
+  - 0.04
+- name: avionics
+  host: surface0
+  centre_m:
+  - 0.6246408293061483
+  - 0.0
+  - 0.014508568156299646
+  size_m:
+  - 0.1
+  - 0.06
+  - 0.035
+notes:
+- dropped small surfaces [3]
+- 'control body_panel_count has no effect on this design: it needs body_style [''faceted''],
+  body_on [''on'']'
+- 'control prop_pattern overridden by the decoder: no pods, one centre motor'

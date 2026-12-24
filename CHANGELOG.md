@@ -108,6 +108,8 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
   taken, and one without a real size stays as calculated, marked "not a stock part".
 - **Every bought part has its room** (`pockets.py`, 2026-12-25): the servo tray is as large as the servo, the firewall as wide as the motor and
   further inside a slim pod, the speed controller has a free place behind it. A part that does not fit is refused, and the list says so.
+- The first full-size run found: a drone without a body stopped the search (fixed), and a calculated motor (150 W/kg) that is too weak for the
+  power check now becomes a real one that is strong enough. The verdict on a type follows its bought parts.
 - `parts.yaml` has 6 servos, 3 contacts and 3 winch motors (the plan asks for 5 to 10 each). ES9051: 19.7 x 8.3 x 23.3 mm.
 - Shared across the team: batteries, cameras, motors, speed controllers, servos and joints. **Tails are not shared**, their sizes differ.
 - `team-finish` writes `modules.yaml`, `team_parts.csv` and both tables in `team.md`; spares are counted per module.
