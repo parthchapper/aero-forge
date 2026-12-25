@@ -81,7 +81,8 @@ def verify_stage(job: Job) -> None:
     from aeroforge.search_cli import run_verify
 
     start = time.perf_counter()
-    payload, _ = run_verify(job.pool, job.folder, job.history)
+    asked = job.team.own_propellers(job.name) if job.team is not None else None
+    payload, _ = run_verify(job.pool, job.folder, job.history, asked)
     record(job.folder, "verify", time.perf_counter() - start)
     before = job.state.type(job.name).get("pick")  # of a carrier that gets another mini
     if before is None:
