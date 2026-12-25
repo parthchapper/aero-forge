@@ -1,11 +1,13 @@
 """T5: the roll and yaw balance, on the planner's case: a straight 1.46 x 0.16 m wing at 1.305 kg
 and a 0.8 x 0.1 m mini at 0.705 kg, both NACA 4412."""
 
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
 
+from aeroforge import lateral
 from aeroforge.lateral import (
     Motor,
     added,
@@ -93,3 +95,27 @@ def test_a_mini_can_push_28_percent_of_the_carriers_drag() -> None:
     assert ok.thrust_n["L"] >= ok.thrust_n["R"] - 1e-9 or pushes <= 0.0
     lost = motor_split([Motor("m", MINI_ARM_M, 9.0)], drag, 0.0)
     assert lost.share == float("inf")  # one motor out on a wing cannot fly straight
+
+
+def test_the_motor_split_is_exact() -> None:
+    """The busiest motor's share, worked out by hand, and thrusts that add up."""
+    four = [
+        Motor("a", -1.0, 4.0),
+        Motor("b", -0.5, 8.0),
+        Motor("c", 0.5, 8.0),
+        Motor("d", 1.0, 4.0),
+    ]
+    turn = motor_split(four, 6.0, 4.0)
+    pulls = np.array(list(turn.thrust_n.values()))
+    assert pulls.sum() == pytest.approx(6.0)
+    assert pulls @ [-1.0, -0.5, 0.5, 1.0] == pytest.approx(4.0)
+    assert turn.share == pytest.approx(max(pulls / [4.0, 8.0, 8.0, 4.0]))
+    assert motor_split(four, 1.0, 2.0).share == float("inf")  # more yaw than drag x arm
+
+
+def test_no_solver_that_hangs_in_short_threads() -> None:
+    """scipy's linprog (HiGHS) hung a carrier's refine for hours: every evaluation runs in a new
+    thread, and HiGHS does not survive the end of the thread that called it."""
+    source = Path(lateral.__file__).parent
+    users = [f.name for f in source.glob("*.py") if "import linprog" in f.read_text("utf-8")]
+    assert users == []
