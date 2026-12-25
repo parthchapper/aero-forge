@@ -29,9 +29,9 @@ or close; the user gates below were not waited for. Review them in any order. Co
 
 ### `two_minis` again on 2026-12-25, from the same finalists (refine, verify, team-finish: 44 minutes)
 
-| | carrier f03 (the pick) | carrier f04 (same team, other carrier) |
+| | carrier f03 (verify's pick) | carrier f04 (**the pick, chosen by the user on 2026-12-26**) |
 |---|---|---|
-| folder | `designs/two_minis` | `designs/two_minis_f04` |
+| folder | `designs/two_minis_f03` | `designs/two_minis` |
 | propellers while docked | 4, as asked | 4, as asked |
 | weight | 3.08 kg | 2.61 kg |
 | checks, nine docking checks too | all pass | all pass |
@@ -40,12 +40,20 @@ or close; the user gates below were not waited for. Review them in any order. Co
 | balance point | 26 mm left of the middle | in the middle |
 
 - The mini is f05 in both: 0.97 kg, 1 propeller, wings come off (unhook the servo pushrods first), and no listed servo of 1.1 kg cm fits it.
-- f04's CAD builds now. **Recommended: f04.** Verify put f03 first, and no critic looked at the pictures in this run.
+- f04's CAD builds now. Verify put f03 first, and no critic looked at the pictures in this run.
 - Found and fixed: `docked.md` said 0 deg of aileron for the carrier alone, also when its balance point is off the middle (f03: +1.1 deg).
 - Known, not fixed: on a thin body with its battery far forward, a hatch can stick out of the skin. Such a design cannot be built, so it is never
   the pick (1 of about 70 finalists in the four real runs). A bought part that would cause it is refused.
-- **Open question:** nothing refuses or ranks lower a drone whose boxes sit side by side with the battery off the middle. It was so in 1.1 too.
-  Recommended: put the battery in the middle in that layout, after 2.0, because it changes normal single-drone results.
+- Nothing refuses or ranks lower a drone whose boxes sit side by side with the battery off the middle: see 2.0.1 below.
+
+### For 2.0.1 (the user, 2026-12-26). Not to be built before 2.0.0 is out
+
+1. **Battery in the middle** when boxes sit side by side (`box_layout: side_by_side`). It was off the middle in 1.1 too, and the change alters
+   normal single-drone results, so it needs the frozen values looked at first.
+2. **Ranking:** among passing designs with the asked propeller count, prefer ones whose parts can all be bought, then the lighter one.
+   Parts are chosen in `team-finish`, after the ranking, so they have to be known earlier or the pick has to be made again there.
+3. **`dock_docked`'s margin:** leave yes/no checks out of the number shown. f03 and f04 both show +0.00.
+4. **Small servos that fit the minis.** f05 needs 1.1 kg cm, and no listed servo that strong fits it.
 
 ### T1 gate A: the full run in the cloud. PASSED by the user, 2026-12-25
 
@@ -107,9 +115,9 @@ All three: 18 m/s cruise, 5 m/s of wind (16.6 m/s over the ground on average), 1
   with one mini 1.0 deg at cruise and 2.1 at 11 m/s; docking at 15 m/s needs 2.5 of the 5 deg allowed.
 - The planner's 4.1 deg for docking is right at 11 m/s; at 14.4 m/s I get 2.4. The drones dock at cruise speed.
 
-### T6 gate: modules and parts to buy. Merged on 2026-12-25: the user said to merge T3 to T7 once the five faults were fixed and all was well
+### T6 gate: modules and parts to buy. PASSED by the user, 2026-12-26 (merged on 2026-12-25)
 
-- After T5's gate run, open `designs/two_minis_f04/team.md`, sections "Modules" and "Parts to buy", and `team_parts.csv` beside it.
+- After T5's gate run, open `designs/two_minis/team.md`, sections "Modules" and "Parts to buy", and `team_parts.csv` beside it.
 - Pass if: you could order the parts from the list, and you know what to swap after a crash.
 - Please check: the camera comes out through its hatch (no nose that comes off, the battery sits in front of it), and tails are not shared.
 - Not bought from a list: propellers and ESP32 boards. They are in the file, marked.
@@ -123,14 +131,16 @@ All three: 18 m/s cruise, 5 m/s of wind (16.6 m/s over the ground on average), 1
 - Pass if: you see how the drones dock, how they come apart, and which one does what.
 - Checked so far with the test carrier and mini in Chrome: all views draw, no console errors, 1.4 MB.
 
-### T8 gate: `/forge team` on a clean install. WAITING (last one; pass the older gates first)
+### T8 gate: `/forge team` on a clean install. RUNNING (the user, from 2026-12-26)
 
 - The test install is in `C:\dev\aero-forge-t8` (own home, Python environment and plugin). Start it with `C:\dev\aero-forge-t8\start.ps1` and log in
   once, because it does not use your normal Claude settings. Designs land in its `work` folder. In it, run `/aero-forge:forge team Patrol 10 km of coast with one carrier and two
   small camera drones on its wings`, 120 minutes, then "make the minis stranger".
 - Pass if: it finishes in time, `team.html` and every wind tunnel page open, and each type has a passing design or an honest
   reason why not.
-- After that I run the `release` tier in the cloud, merge, tag `v2.0.0`, push, and delete the test install.
+- While it runs: nothing heavy on this PC, and `C:\dev\aero-forge-t8` stays as it is.
+- After "T8 gate passed", in this order: copy the designs from the test install to `designs/` under new names, run the `release` tier in the
+  cloud, merge T8, tag `v2.0.0`, push, update the user's normal install, delete the test install.
 
 ### Answered on 2026-12-25
 
