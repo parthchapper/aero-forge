@@ -14,6 +14,7 @@ import pytest
 from test_t3_team_run import fake_stages
 
 from aeroforge import dock_checks, dock_path, mini_file, team_stages, team_work
+from aeroforge.acceptance import accepted, critic_ids, feasible_first
 from aeroforge.brief import load_brief
 from aeroforge.checks import CheckReport, evaluate
 from aeroforge.dock_checks import judged, with_docking
@@ -27,6 +28,8 @@ from aeroforge.reference import reference_genome
 from aeroforge.team import load_team
 from aeroforge.team_brief import type_brief
 from aeroforge.team_state import read_state
+from aeroforge.tunnel_page import UNITS, units_for
+from aeroforge.wishes import misses, told
 
 FIXTURES = Path(__file__).parent / "fixtures"
 Carrier = tuple[Design, CheckReport, Brief, Requirements]
@@ -187,3 +190,44 @@ def test_the_weight_table_of_a_carrier_names_its_joints_and_adds_up(two: Carrier
     assert parts["wingtip_joints"] == req.dock_kg
     assert sum(parts.values()) == pytest.approx(total_mass_kg(flown_items(d, req, 0.2)), rel=1e-9)
     assert any("wingtip_joints" in row for row in mass_breakdown_rows(d, req, 0.2))
+
+
+def test_no_state_is_listed_twice(two: Carrier, one: Carrier) -> None:
+    for x in (two, one):
+        states = [(s.name, round(s.speed_ms, 1)) for s in judged(*x)[1].states]
+        assert len(set(states)) == len(states)
+
+
+def _row(fid: str, style: float = 0.5, **more: object) -> dict:
+    row = {"id": fid, "refine": "REPAIRED", "passable": True, "feasible": True, "failed": []}
+    return row | {"short": {}, "style": style} | more
+
+
+def test_finalists_with_the_asked_propellers_come_first(two: Carrier) -> None:
+    twin = two[0]
+    assert misses(twin, 2) == {} == misses(twin, None)
+    lacks = misses(twin, 1)
+    assert lacks == {"propellers": "has 2 propellers of its own, not the 1 asked for"}
+    broken = {"refine": "BEST_EFFORT", "failed": ["power"], "short": {"power": 0.1}}
+    rows = [
+        _row("f00", misses=lacks),
+        _row("f01", misses=lacks),
+        _row("f02", **broken),
+        _row("f03"),
+        _row("f04"),
+    ]
+    assert accepted(rows, 9, 3) == ["f03", "f04", "f00"]  # one that fails never moves up
+    order = feasible_first([r["id"] for r in rows], rows, False)
+    assert order == ["f03", "f04", "f00", "f01", "f02"]
+    assert critic_ids(order, rows, 3) == ["f03", "f04"]  # looks choose among those that have them
+    none = [_row("f00", misses=lacks), _row("f01", misses=lacks)]
+    assert critic_ids(["f01", "f00"], none, 3) == ["f01", "f00"]
+    assert told(rows[3], rows) == ""
+    assert told(rows[0], rows) == "It has 2 propellers of its own, not the 1 asked for."
+    assert "no finalist that passes does better" in told(none[0], none)
+
+
+def test_air_lines_fit_the_page_at_any_size() -> None:
+    assert units_for([-0.2, 0.6, 1.5]) == UNITS  # a drone: the format of every page so far
+    for span in (4.5, 6.0, 40.0):
+        assert 32767 * 0.99 < units_for([-0.2, 0.9, span]) * max(span, 0.9 + 0.8 * span) <= 32767

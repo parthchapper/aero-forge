@@ -4,10 +4,16 @@ Pure helpers of `verify`, split out of search_cli.py (400-line rule). search_cli
 
 from pathlib import Path
 
+import numpy as np
+
+from aeroforge.candidate import Candidate
 from aeroforge.checks import CheckReport
 from aeroforge.constants import knob, number
+from aeroforge.descriptor import novelty
 from aeroforge.errors import SpecError
+from aeroforge.models import Design
 from aeroforge.refine_search import REPAIRED_STATUSES, required_checks
+from aeroforge.wishes import MISSES, misses, wish_rank
 
 
 def accept_other_failures_max(r: float) -> int:
@@ -25,19 +31,22 @@ def payload_randomness(payload: dict, source: Path) -> float:
 
 def accepted(rows: list[dict], max_other: int, limit: int) -> list[str]:
     """Passable rows with at most max_other failed checks, in finalist (score) order; repaired
-    ones first, so the limit never cuts a repaired finalist in favour of a failing one (P7)."""
+    ones first, so the limit never cuts a repaired finalist in favour of a failing one (P7), then
+    those that have what the user asked for."""
     ok = [r for r in rows if r["passable"] and len(r["failed"]) <= max_other]
-    ok.sort(key=lambda r: r.get("refine") not in REPAIRED_STATUSES)
+    ok.sort(key=lambda r: (r.get("refine") not in REPAIRED_STATUSES, wish_rank(r)))
     return [r["id"] for r in ok][:limit]
 
 
 def feasible_first(order: list[str], rows: list[dict], by_feasible: bool = True) -> list[str]:
-    """`order` with the repaired finalists (P3: every required check passes) first, then (when
-    by_feasible) the ones that pass every check, each stable: the ones to deliver. Without a
-    refine every finalist counts as not repaired, so only the feasible ones move up."""
+    """`order` with the repaired finalists (P3: every required check passes) first, then the ones
+    that have what the user asked for (wishes.py), then (when by_feasible) the ones that pass every
+    check, each stable: the ones to deliver. Without a refine every finalist counts as not
+    repaired, so only the feasible ones move up."""
     ok = {r["id"] for r in rows if r["feasible"] and by_feasible}
     fixed = {r["id"] for r in rows if r.get("refine") in REPAIRED_STATUSES}
-    return sorted(order, key=lambda i: (i not in fixed, i not in ok))
+    wish = {r["id"]: wish_rank(r) for r in rows}
+    return sorted(order, key=lambda i: (i not in fixed, wish.get(i, ()), i not in ok))
 
 
 def required_shortfalls(report: CheckReport) -> dict[str, float]:
@@ -81,11 +90,46 @@ def pick_note(rows: list[dict]) -> str:
 def critic_ids(preferred: list[str], rows: list[dict], n: int) -> list[str]:
     """The finalists to build, tunnel and show the critic (P7): only REPAIRED ones (either kind)
     when any exist; when none passes, only the closest to passing and those that tie with it;
-    else (not refined) the first of `preferred` as in 1.0; at most n."""
+    else (not refined) the first of `preferred` as in 1.0; at most n. When some of them have what
+    the user asked for, only those: looks never choose one that has it not."""
+    wish = {r["id"]: wish_rank(r) for r in rows}
+
+    def wished(ids: list[str]) -> list[str]:
+        best = min((wish[i] for i in ids), default=())
+        return [i for i in ids if wish[i] == best][:n]
+
     if none_pass(rows):
         best = min(_gap(r) for r in rows if "short" in r)
         near = {r["id"] for r in rows if _gap(r) <= best + number("pick_tie_shortfall")}
-        return [i for i in preferred if i in near][:n]
+        return wished([i for i in preferred if i in near])
     fixed = {r["id"] for r in rows if r.get("refine") in REPAIRED_STATUSES}
     pool = [i for i in preferred if i in fixed] or preferred
-    return pool[:n]
+    return wished(pool)
+
+
+def verified_row(
+    entry: dict,
+    c: Candidate,
+    known: np.ndarray,
+    refine: str | None = None,
+    design: Design | None = None,
+    propellers: int | None = None,
+    modules: bool = False,
+) -> dict[str, object]:
+    """verified.json row of one finalist at tier 2 (`refine`: its P3 status, None when not
+    refined). A refined one also carries `short`: how far each failing required check is off; one
+    that lacks something the user asked for carries `misses`."""
+    short = required_shortfalls(c.report) if refine and c.report is not None else None
+    lacks = misses(design, propellers, modules) if design is not None else {}
+    return {
+        "id": entry["id"],
+        "refine": refine,
+        "passable": c.passable,
+        "feasible": c.report is not None and c.report.feasible,
+        "novelty": novelty(np.array(c.desc), known) if c.desc is not None else 0.0,
+        "style": c.style,
+        "failed": [] if c.report is None else [k.id for k in c.report.checks if not k.passed],
+        "reason": c.reason,
+        **({"short": short} if refine else {}),
+        **({MISSES: lacks} if lacks else {}),
+    }

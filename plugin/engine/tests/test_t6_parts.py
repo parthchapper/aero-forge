@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from aeroforge import parts_fit, pockets, team_parts
+from aeroforge import parts_files, parts_fit, parts_refit, pockets, team_parts
 from aeroforge.acceptance import pick_note
 from aeroforge.brief import load_brief
 from aeroforge.checks import CheckReport, CheckResult
@@ -20,8 +20,10 @@ from aeroforge.mass import battery_kg, drive_masses_kg, installed_power_w, total
 from aeroforge.missing_mass import flown_items
 from aeroforge.models import Brief, Design, Requirements
 from aeroforge.modules import give_sizes, plan
-from aeroforge.parts_fit import Option, choose_parts, options, shared_choice, with_parts
+from aeroforge.parts_fit import Fit, Option, choose_parts, options, shared_choice, with_parts
 from aeroforge.physics_cli import load_design
+from aeroforge.reference import reference_genome
+from aeroforge.refine_space import tier1_axes
 from aeroforge.stock import KINDS, part, parts, power_plug, volts
 from aeroforge.team_brief import type_brief
 from aeroforge.team_parts import Drone, drone_parts, module_table, shopping, write_shopping
@@ -146,7 +148,7 @@ def _judged(monkeypatch: pytest.MonkeyPatch, design: Design, bad: set[str]) -> l
         report = CheckReport.model_validate(base).model_copy(update={"checks": tuple(checks)})
         return design, report
 
-    monkeypatch.setattr(parts_fit._Fit, "_judge", judge)
+    monkeypatch.setattr(parts_fit.Fit, "_judge", judge)
     return tried
 
 
@@ -156,10 +158,10 @@ def test_a_shared_part_that_costs_a_check_is_not_taken(
     b, rows = load_brief(HOME / "brief.yaml"), options(design, req, req.battery_wh)
     own, shared = rows["motor"][0].name, rows["motor"][1].name
     _judged(monkeypatch, design, set())
-    new = choose_parts(np.zeros(3), b, req, (shared,))[0]
+    new = choose_parts(Fit(np.zeros(3), b, req), (shared,))[0]
     assert new.stock is not None and new.stock.motor == shared
     _judged(monkeypatch, design, {shared})
-    new = choose_parts(np.zeros(3), b, req, (shared,))[0]
+    new = choose_parts(Fit(np.zeros(3), b, req), (shared,))[0]
     assert new.stock is not None and new.stock.motor == own
 
 
@@ -168,7 +170,7 @@ def test_a_part_no_real_size_replaces_stays_and_is_marked(
 ) -> None:
     b = load_brief(HOME / "brief.yaml")
     _judged(monkeypatch, design, {p.name for p in parts("motor")})
-    new = choose_parts(np.zeros(3), b, req, ())[0]
+    new = choose_parts(Fit(np.zeros(3), b, req), ())[0]
     assert new.stock is not None and new.stock.motor is None
     assert new.stock.battery and new.stock.esc and new.stock.servo
     told = parts_fit.unbought(design, new)
@@ -323,7 +325,7 @@ def _weak(monkeypatch: pytest.MonkeyPatch, design: Design, needs_w: float) -> No
         report = CheckReport.model_validate(base).model_copy(update={"checks": tuple(checks)})
         return design, report
 
-    monkeypatch.setattr(parts_fit._Fit, "_judge", judge)
+    monkeypatch.setattr(parts_fit.Fit, "_judge", judge)
 
 
 def test_a_drone_whose_motor_is_too_weak_gets_a_real_one_that_is_strong_enough(
@@ -333,11 +335,11 @@ def test_a_drone_whose_motor_is_too_weak_gets_a_real_one_that_is_strong_enough(
     gives = number("power_available_frac", "checks") * number("prop_efficiency")
     shaft = 2 * part(usual.name)[1].watts * number("motor_efficiency")
     _weak(monkeypatch, design, shaft * gives * 1.1)
-    new, _, report = choose_parts(np.zeros(3), b, req, (usual.name,))
+    new, _, report = choose_parts(Fit(np.zeros(3), b, req), (usual.name,))
     assert new.stock is not None and new.stock.motor not in (None, usual.name)
     assert all(c.passed for c in report.checks)
     _weak(monkeypatch, design, 1e6)  # no motor is that strong: the usual one, and it still fails
-    new, _, report = choose_parts(np.zeros(3), b, req, ())
+    new, _, report = choose_parts(Fit(np.zeros(3), b, req), ())
     assert new.stock is not None and new.stock.motor == usual.name
     assert not all(c.passed for c in report.checks)
 
@@ -356,7 +358,84 @@ def test_the_verdict_follows_the_bought_parts(tmp_path: Path) -> None:
             "feasible": True,
         }
     )
-    parts_fit._update_verified(tmp_path, "f2", good)
+    parts_files._update_verified(tmp_path, "f2", good)
     after = json.loads(path.read_text(encoding="utf-8"))
     assert after["finalists"][1]["failed"] == []
     assert after["pick_note"].startswith("f2 passes every required check with its bought parts")
+
+
+def test_packs_also_lie_end_to_end() -> None:
+    p = next(p for p in parts("battery") if p.name.startswith("Auline 21700"))
+    room = 2 * number("part_battery_box_clear_m", "module_rules")
+    long, wide, high = p.size_m or (0.0, 0.0, 0.0)
+    assert parts_fit.pack_boxes_m(p, 1) == [pytest.approx((long + room, wide + room, high + room))]
+    three = parts_fit.pack_boxes_m(p, 3)
+    assert three == [
+        pytest.approx((long + room, 3 * wide + room, high + room)),
+        pytest.approx((3 * long + room, wide + room, high + room)),
+    ]
+    assert len(parts_fit.pack_boxes_m(p, 4)) == 3
+
+
+def _narrow(monkeypatch: pytest.MonkeyPatch, design: Design, width_m: float) -> None:
+    """Only batteries up to width_m wide pass; a wider one is as far off as it is too wide."""
+
+    def judge(self: object, req: Requirements) -> tuple[Design, CheckReport]:
+        box = req.stock.battery_box_m if req.stock is not None else None
+        margin = 0.0 if box is None else width_m - box[1]
+        checks = (
+            CheckResult(id="mass", margin=1.0, passed=True, detail={"component_sum_kg": 2.0}),
+            CheckResult(id="stall", margin=margin, passed=margin >= 0, detail={}),
+        )
+        base = CheckReport.model_validate_json((HOME / "check.json").read_text(encoding="utf-8"))
+        return design, base.model_copy(update={"checks": checks})
+
+    monkeypatch.setattr(parts_fit.Fit, "_judge", judge)
+
+
+def test_a_battery_too_wide_side_by_side_goes_end_to_end(
+    monkeypatch: pytest.MonkeyPatch, design: Design, req: Requirements
+) -> None:
+    b = load_brief(HOME / "brief.yaml")
+    row = [o for o in options(design, req, req.battery_wh)["battery"] if o.fields["packs"] != 1]
+    name = row[0].name
+    boxes = [o.fields["battery_box_m"] for o in row if o.name == name]
+    monkeypatch.setattr(parts_fit, "batteries", lambda *_: [o for o in row if o.name == name])
+    _narrow(monkeypatch, design, min(x[1] for x in boxes) + 1e-6)  # type: ignore[index]
+    new = choose_parts(Fit(np.zeros(3), b, req), ())[0]
+    assert new.stock is not None and new.stock.battery == name
+    assert new.stock.battery_box_m == min(boxes, key=lambda x: x[1])  # type: ignore[index]
+
+
+def test_without_a_passing_battery_refine_sizes_the_drone_for_the_closest(
+    monkeypatch: pytest.MonkeyPatch, design: Design, req: Requirements
+) -> None:
+    b, asked = load_brief(HOME / "brief.yaml"), []
+    _narrow(monkeypatch, design, 0.001)
+
+    def refine(genome: np.ndarray, _b: Brief, r: Requirements, **_: object) -> dict[str, object]:
+        asked.append(r.stock)
+        if len(asked) == 1:
+            return {"status": "CANNOT REPAIR"}
+        _narrow(monkeypatch, design, 1.0)  # the drone it made has room
+        body = r.model_dump(mode="json")
+        return {"status": "REPAIRED", "genome": list(genome + 1.0), "requirements": body}
+
+    monkeypatch.setattr("aeroforge.refine_cli.refine_finalist", refine)
+    kept = parts_refit.buy(np.zeros(3), b, req, ())
+    assert kept.row is None and kept.req.stock.battery is None and "closest: " in kept.note
+    few = parts_fit._first(options(design, req, req.battery_wh)["battery"])
+    closest = min(few, key=lambda o: o.fields["battery_box_m"][1])  # type: ignore[index]
+    assert asked[0].battery == closest.name and asked[0].motor is None
+    got = parts_refit.buy(np.zeros(3), b, req, ())
+    assert got.row is not None and got.genome.tolist() == [1.0] * 3
+    assert got.req.stock.battery == closest.name and got.req.stock.motor is not None
+    assert got.req.stock.battery_box_m == closest.fields["battery_box_m"]
+
+
+def test_refine_never_resizes_a_real_battery(req: Requirements) -> None:
+    genome = reference_genome("twin_engine")
+    pack = options(load_design(HOME / "design.yaml"), req, req.battery_wh)["battery"][0]
+    names = {a.name for a in tier1_axes(genome, req, None)}
+    fixed = {a.name for a in tier1_axes(genome, with_parts(req, 1.0, {"battery": pack}), None)}
+    assert names - fixed == {"battery_wh"}

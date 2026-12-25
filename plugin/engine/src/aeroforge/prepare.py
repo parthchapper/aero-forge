@@ -73,9 +73,15 @@ def with_pitch_control(d: Design, aft_x_m: float, incidence_deg: float) -> Desig
 
 
 def build(genome: np.ndarray, req: Requirements, adjust: Adjust, payload_mass_kg: float) -> Design:
-    """Decode with the adjustments, then add the pitch control at the decoded aft CG."""
+    """Decode with the adjustments, then add the pitch control at the decoded aft CG. A drone that
+    comes apart keeps its flaps clear of the cut at the wing's root (plan 4 T6)."""
     d = decode(genome, req, adjust)
-    return with_pitch_control(d, float(_aft(d, req, payload_mass_kg)[0]), adjust.incidence_deg)
+    d = with_pitch_control(d, float(_aft(d, req, payload_mass_kg)[0]), adjust.incidence_deg)
+    if req.modules != "on":
+        return d
+    from aeroforge.split import with_free_roots  # most drones never need it
+
+    return with_free_roots(d)
 
 
 def _aft(d: Design, req: Requirements, payload_mass_kg: float) -> np.ndarray:

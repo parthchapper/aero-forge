@@ -1,6 +1,8 @@
 """`team-finish T` (plan 4 T3): the full build, renders and report of every type's pick."""
 
+import json
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 from aeroforge.critique import CritiqueError, load_critique
@@ -25,10 +27,26 @@ from aeroforge.timings import append_history, record
 from aeroforge.workers import WorkerPool, worker_pool
 
 CRITIQUE = "critique.json"
+NO_CAD = "no_cad"  # of a type in team_state.json: its finalists whose CAD fails
+NOT_BUILT = "could not be built"
 
 
 def choose(folder: Path, entry: dict) -> tuple[str | None, str]:
-    """(finalist, who picked it): the user's choice, else the critic's, else verify's."""
+    """(finalist, who picked it): the user's choice, else the critic's, else verify's. One whose
+    CAD has failed is never the pick: the next one in verify's order is, those that were shown
+    first."""
+    fid, by = _chosen(folder, entry)
+    bad = entry.get(NO_CAD, [])
+    if fid is None or fid not in bad:
+        return fid, by
+    v = json.loads((folder / "verified.json").read_text(encoding="utf-8"))
+    shown = set(entry.get("shown", []))
+    order = sorted(v["critic_ids"] + v["preferred"] + v["order"], key=lambda f: f not in shown)
+    return next((f for f in order if f not in bad), None), "verify"
+
+
+def _chosen(folder: Path, entry: dict) -> tuple[str | None, str]:
+    """`choose`, whether or not its CAD can be built."""
     if entry.get("picked_by") != "user" and (folder / CRITIQUE).is_file():
         try:
             return load_critique(folder / CRITIQUE).pick, "critic"
@@ -47,7 +65,7 @@ def build_pick(folder: Path, fid: str) -> str:
     out, code = build_cmd(folder, True)
     record(folder, "build_full", time.perf_counter() - start)
     if out.get("built") is False:
-        return f"{fid} could not be built: {out['cad_errors']}"
+        return f"{fid} {NOT_BUILT}: {out['cad_errors']}"
     start = time.perf_counter()
     render_cmd(folder)
     record(folder, "render_full", time.perf_counter() - start)
@@ -82,7 +100,7 @@ def give_parts(job: Job, fid: str, used: list[str]) -> None:
     """Plan 4 T6: the pick of a type gets parts that can be bought, if its brief asks for them;
     the names go to `used`, for the types after it."""
     from aeroforge.brief import load_brief
-    from aeroforge.parts_fit import fit_finalist
+    from aeroforge.parts_files import fit_finalist
 
     if load_brief(job.folder / "brief.yaml").real_parts != "on":
         return
@@ -183,55 +201,87 @@ def team_page(folder: Path, team: Team, facts: list[Fact], note: str, pool: Work
     return ""
 
 
+@dataclass
+class Round:
+    """One try at building the pick of every type."""
+
+    lines: dict[str, str]  # what went wrong
+    picks: dict[str, str]
+    todo: dict[str, str]  # the picks that had no pages yet
+    drones: list[Drone]
+    again: bool  # the CAD of a pick failed: the next finalist has its turn
+
+
+def _built(folder: Path, team: Team, state: State, pool: WorkerPool, history: Path) -> Round:
+    """Choose, fit with bought parts and build the pick of every type that has no pages yet."""
+    lines: dict[str, str] = {}
+    picks: dict[str, str] = {}
+    used: list[str] = []
+    for name in team.order():
+        entry = state.type(name)
+        if entry.get("status") != DONE:
+            lines[name] = f"skipped: {type_line(folder, name, entry)}"
+            continue
+        job = Job(name, folder / name, pool, state, history, team)
+        if team.carried(name):
+            try:
+                follow(job)
+            except Exception as exc:  # the other types are finished all the same
+                lines[name] = f"skipped: its mini could not be fitted: {exc}"
+                continue
+            entry = state.type(name)
+        fid, by = choose(folder / name, entry)
+        if fid is None:
+            state.update(name, pick=None)
+            lines[name] = "skipped: no finalist could be built"
+            continue
+        state.update(name, pick=fid, picked_by=by)
+        try:
+            give_parts(job, fid, used)
+        except Exception as exc:
+            lines[name] = f"skipped: its parts could not be chosen: {exc}"
+            continue
+        picks[name] = fid
+    drones, moved = take_apart(folder, picks, pool)
+    todo = {n: f for n, f in picks.items() if not _unchanged(folder / n, state.type(n), f)}
+    again = False
+    tasks = {n: pool.submit(build_pick, folder / n, f) for n, f in todo.items()}
+    resized = [n for n in moved if n not in todo]  # only the joint sizes in their report
+    for name in [*tasks, *resized]:
+        try:
+            wrong = tasks[name].result() if name in tasks else ""
+            if NOT_BUILT not in wrong:
+                pool.submit(report_pick, folder / name, history).result()
+        except Exception as exc:  # one type failing does not stop the others
+            wrong = f"{type(exc).__name__}: {exc}"
+        if NOT_BUILT in wrong:
+            state.update(name, no_cad=[*state.type(name).get(NO_CAD, []), picks[name]])
+            again = True
+        if wrong:
+            lines[name] = f"problem: {wrong[:300]}"
+        else:
+            state.update(name, finished=picks[name])
+    return Round(lines, picks, todo, drones, again)
+
+
 def team_finish_cmd(folder: Path, history: Path, workers: int) -> tuple[Summary, int]:
     """Finish every designed type whose pick has no pages yet. One failing does not stop the
-    others. The builds run side by side, the reports in order (they add to the history)."""
+    others. The builds run side by side, the reports in order (they add to the history). A pick
+    whose CAD fails gives its place to the next finalist, and the types are finished again."""
     team = team_at(folder)
     lock = RunLock(folder)
     if not lock.take(3.0):
         raise TeamError("the team is still being designed", "wait for team-run to end")
     try:
-        state, lines, picks, used = State(folder), {}, {}, []
+        state = State(folder)
         with worker_pool(workers) as pool:
-            for name in team.order():
-                entry = state.type(name)
-                if entry.get("status") != DONE:
-                    lines[name] = f"skipped: {type_line(folder, name, entry)}"
-                    continue
-                job = Job(name, folder / name, pool, state, history, team)
-                if team.carried(name):
-                    try:
-                        follow(job)
-                    except Exception as exc:  # the other types are finished all the same
-                        lines[name] = f"skipped: its mini could not be fitted: {exc}"
-                        continue
-                    entry = state.type(name)
-                fid, by = choose(folder / name, entry)
-                if fid is None:
-                    lines[name] = "skipped: no finalist could be built"
-                    continue
-                state.update(name, pick=fid, picked_by=by)
-                try:
-                    give_parts(job, fid, used)
-                except Exception as exc:
-                    lines[name] = f"skipped: its parts could not be chosen: {exc}"
-                    continue
-                picks[name] = fid
-            drones, moved = take_apart(folder, picks, pool)
-            todo = {n: f for n, f in picks.items() if not _unchanged(folder / n, state.type(n), f)}
+            done = _built(folder, team, state, pool, history)
+            todo = done.todo
+            while done.again:
+                done = _built(folder, team, state, pool, history)
+                todo = {**todo, **done.todo}
+            lines, picks, drones = done.lines, done.picks, done.drones
             failed = len(lines)
-            tasks = {n: pool.submit(build_pick, folder / n, f) for n, f in todo.items()}
-            again = [n for n in moved if n not in todo]  # only the joint sizes in their report
-            for name in [*tasks, *again]:
-                try:
-                    wrong = tasks[name].result() if name in tasks else ""
-                    pool.submit(report_pick, folder / name, history).result()
-                except Exception as exc:  # one type failing does not stop the others
-                    wrong = f"{type(exc).__name__}: {exc}"
-                if wrong:
-                    lines[name], failed = f"problem: {wrong[:300]}", failed + 1
-                else:
-                    state.update(name, finished=picks[name])
             ready = [n for n in picks if state.type(n).get("finished") == picks[n]]
             docked = _docked_lines(folder, team, ready, todo, pool)
             note, facts = team_report(folder, team, ready, pool, docked, drones)
@@ -240,7 +290,9 @@ def team_finish_cmd(folder: Path, history: Path, workers: int) -> tuple[Summary,
             append_history(history.parent, folder / next(iter(todo)))
         for name in picks:
             made = f"report, viewer and wind tunnel page in {folder / name}"
-            lines.setdefault(name, f"{type_line(folder, name, state.type(name))} {made}")
+            bad = state.type(name).get(NO_CAD)
+            left = f" ({', '.join(bad)} {NOT_BUILT}, so it is not the pick)" if bad else ""
+            lines.setdefault(name, f"{type_line(folder, name, state.type(name))}{left} {made}")
     finally:
         lock.release()
     order = {n: lines[n] for n in team.order()}

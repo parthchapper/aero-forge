@@ -225,6 +225,24 @@ def sized(
     return team, {n: sizes[n] for n in team.order()}
 
 
+def _noun(job: Job) -> str:
+    """The job in one word."""
+    words = {"route": "patrol", "area": "survey", "points": "tour", "always_on": "watch"}
+    return words[job.kind]
+
+
+def _purpose(team: Team, mini: str, copies: int) -> str:
+    """What the minis of a type are for, as team.yaml says it."""
+    many, does = copies > 1, (team.types[mini].does or "").strip().rstrip(".")
+    who = f"The {mini}s" if many else f"The {mini}"
+    if not does:
+        verb = "do" if many else "does"
+        return (
+            f"{who} {verb} a job of {'their' if many else 'its'} own, which team.yaml leaves out."
+        )
+    return f"{who} {does}." if many else f"{who} is there to {does}."
+
+
 def plain_test(team: Team, sizes: dict[str, Size]) -> str:
     """Does one drone, or copies of one type, do the job as well as this (sized) team? One line."""
     total = sum(s.copies for s in sizes.values())
@@ -232,16 +250,20 @@ def plain_test(team: Team, sizes: dict[str, Size]) -> str:
     if not able:
         return "No type of this team can do the job; the counts say what blocks each one."
     best = min(able, key=lambda n: (able[n], n))
-    need, extra = able[best], ""
+    need = able[best]
     minis = [n for n in team.types if team.carriers_of(n)]
-    if minis:
-        extra = f" What {' and '.join(minis)} add is not part of the job in team.yaml."
+    if minis and best not in minis:
+        few = need <= sizes[best].copies
+        what = f"the {best}" if need == 1 else f"{need} copies of the {best}"
+        start = f"The {_noun(team.job)} needs {'only ' if few else ''}{what}"
+        start += "." if few else f", and the team has {sizes[best].copies}: it is too small."
+        return " ".join([start, *(_purpose(team, n, sizes[n].copies) for n in minis)])
     if total == 1:
         return f"One {best} does this job."
     if need == 1:
-        return f"One {best} alone does this job as well as the team of {total}.{extra}"
+        return f"One {best} alone does this job as well as the team of {total}."
     if need < total or (need == total and len(team.types) > 1):
-        return f"{need} copies of {best} do this job as well as the team of {total}.{extra}"
+        return f"{need} copies of {best} do this job as well as the team of {total}."
     if need == total:
         return f"This job needs all {total} copies of {best}; one alone is not enough."
-    return f"The team of {total} is too small: the job needs {need} copies of {best}.{extra}"
+    return f"The team of {total} is too small: the job needs {need} copies of {best}."

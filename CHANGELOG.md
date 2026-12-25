@@ -94,6 +94,8 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 - `team-finish` adds `docked.html` (the docked aircraft in its own wind tunnel) and `docked.md` (checks, and weight, balance,
   aileron and thrust in each state for the autopilot) to the carrier, and a section to `team.md`.
 - **Another mini repeats only the carrier's verify, previews and pages**; its search, finalists and refine stay as they were.
+- **The asked propeller count ranks first** among finalists that pass (`wishes.py`); the summary says when the pick has another.
+  The docked page shows air at any size, and a tube OCC cannot join (f04's spar) is bored after joining (2026-12-25).
 - Planner's numbers: leftover roll 0.36 N m and aileron 1.7 deg at 14.4 m/s hold (1.64), 2.9 at 11 m/s too. The docking number,
   4.1 deg, comes out at 11 m/s, not at 14.4 (2.4 there), so the test uses 11. Carriers dock at cruise speed, where it is easier.
 - All sizes, weights, forces and limits of docking are assumed, in `constants.yaml`.
@@ -105,19 +107,22 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 - Different from the plan: the battery sits in front of the camera in every layout, so a nose cannot come off. **The camera and the
   battery lift out through their hatches instead.**
 - A joint's size is the outer diameter of its carbon joiner tube, held to the spar's stress rule with the minis on; at most three per team.
-- **Bought parts** (`parts.yaml`, `parts_fit.py`): after refine the pick gets real sizes and is checked again; a part that costs a check is not
-  taken, and one without a real size stays as calculated, marked "not a stock part".
+- **Wings come off** (2026-12-25): on a drone made in modules the flap starts just outside the cut at the root. A design whose wing still stays
+  on ranks lower, and the summary says so. Drones without modules keep the full-span flap.
+- **Bought parts** (`parts.yaml`, `parts_fit.py`): after refine the pick gets real sizes and is checked again; one without a real size stays as
+  calculated, marked "not a stock part". Packs lie side by side or end to end; when none passes, refine sizes the drone for the closest one.
 - **Every bought part has its room** (`pockets.py`, 2026-12-25): the servo tray is as large as the servo, the firewall as wide as the motor and
   further inside a slim pod, the speed controller has a free place behind it. A part that does not fit is refused, and the list says so.
 - A calculated motor (150 W/kg) too weak for the power check becomes a real one that is strong enough; the verdict on a type follows its parts.
-- `parts.yaml` has 6 servos, 3 contacts and 3 winch motors (the plan asks for 5 to 10 each). ES9051: 19.7 x 8.3 x 23.3 mm.
 - Shared across the team: batteries, cameras, motors, speed controllers, servos and joints. **Tails are not shared**, their sizes differ.
 - `team-finish` writes `modules.yaml`, `team_parts.csv` and both tables in `team.md`; spares are counted per module.
-- Also fixed: a mini's own spar is now sized for hanging on the carrier by its tip (T5 had missed it).
 - Both are off for a single drone unless its brief says `modules: "on"` or `real_parts: "on"`. All sizes are assumed (`module_rules.yaml`).
 
 ### T7: team report and 3D view (t7-wip, 2026-12-24)
 
+- **The first line says what the minis are for** (2026-12-25): "The patrol needs only the carrier. The minis take the close photos."
+  `does` of a mini in team.yaml holds the words.
+- **A design whose CAD fails is never the pick:** `team-finish` takes the next finalist and says so.
 - **`team.md`** (`team_report.py`, replaces `team_report.md`): the plain test, any LOOKS-ONLY banner, one table of the types, counts, swap
   test, docking, modules, parts, a timeline of the first round, and the limits. A section appears only when its results exist.
 - **`team.html`** (`team_page.py`, `team_mesh.py`): every type at one scale with a 1 m line, links to each type's pages, and for a carrier

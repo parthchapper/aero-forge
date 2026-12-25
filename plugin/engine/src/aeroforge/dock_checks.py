@@ -123,7 +123,8 @@ def docked(x: Case, i: checks.Inputs, alone_w: float) -> tuple[checks.CheckResul
 
 
 def lopsided(x: Case, one: Held, info: Docking) -> checks.CheckResult:
-    """Level flight with one mini on, at cruise and at the slowest flight point."""
+    """Level flight with one mini on, at cruise and at the slowest flight point (one row of the
+    autopilot's table when that is the cruise speed too)."""
     level = [p for p in x.req.points if p.load_factor == 1.0 and p.gust_ms == 0.0]
     speeds = {"cruise": x.cruise_ms, "slow": min(p.speed_ms for p in level)}
     most = number("dock_aileron_max_deg")
@@ -131,7 +132,8 @@ def lopsided(x: Case, one: Held, info: Docking) -> checks.CheckResult:
     detail: dict[str, float | str] = {}
     for name, v in speeds.items():
         angle, state, share = one.at(v)
-        info.states.append(state)
+        if all(abs(s.speed_ms - v) > 0.05 for s in info.states):
+            info.states.append(state)
         if one.side == x.mini.side and name == "cruise":
             info.angle_deg = angle
         margins[f"aileron_{name}"] = (most - abs(state.aileron_deg)) / most
