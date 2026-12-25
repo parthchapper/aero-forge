@@ -37,7 +37,7 @@ mission: "Patrol 10 km of coast with one carrier and two small camera drones on 
 job: {kind: route, length_km: 10, revisit_min: 60}   # one of the four kinds below
 types:
   carrier: {copies: auto, propellers: 4, carries: {mini: 2}}
-  mini: {alienness: 0.8}
+  mini: {alienness: 0.8, does: take the close photos}
 ```
 | the mission says | job |
 |---|---|
@@ -50,8 +50,8 @@ types:
    - `copies`: a number the user gave, else `auto` (what the job needs). A mini fills its carriers: leave it out.
    - `carries: {mini: 1}` or `{mini: 2}` for "mothership", "carrier", "docks", "on its wings"; `side: left` or `right` for a single mini; `air_docking: false` when they only leave and never come back.
    - `propellers`: only when the user gives a number. A carrier's counts **all while docked** (2 to 5); any other type has 1 to 3.
-   - `job_min`: a mini's own job; `landing_km`: a landing place nearer than the base. `controls`, `alienness` and `seed` here win over the type's brief.
-D4. **Check and show.** `PY -m aeroforge team-plan T` (writes nothing; exit 2 = give `message` and `fix`; exit 1 = a type cannot be done: show its reason and one fix, before any design). Show its `table` as it is, the `plain_test` line, the reason in `counts` for every `auto`, each type's `notes`, and the controls of each type with the words they came from. Time: `expected_min` for everything as usual, or the user's limit as `--minutes`. When `plain_test` says one type alone does the job, put that in the question. One question for the whole team: **go**, "edit", "one drone instead", "change the mission".
+   - `does`: what the minis are for, in a few words that follow "The minis" (`take the close photos`). It is in the first line of the team's report. `job_min`: a mini's own job; `landing_km`: a landing place nearer than the base. `controls`, `alienness` and `seed` here win over the type's brief.
+D4. **Check and show.** `PY -m aeroforge team-plan T` (writes nothing; exit 2 = give `message` and `fix`; exit 1 = a type cannot be done: show its reason and one fix, before any design). Show its `table` as it is, the `plain_test` line, the reason in `counts` for every `auto`, each type's `notes`, and the controls of each type with the words they came from. Time: `expected_min` for everything as usual, or the user's limit as `--minutes`. When `plain_test` says the job needs only one type, put that in the question. One question for the whole team: **go**, "edit", "one drone instead", "change the mission".
 D5. **Changing one drone afterwards.** Everything else stays.
    - Another finalist: `PY -m aeroforge team-pick T mini=f03`, then `team-finish T`.
    - A new design ("make the minis stranger"): change that type in `T/team.yaml` (`alienness` up by 0.2, at most 1.0, or its `controls`), run `team-plan T`, say what changes, then `team-run T --only mini` (with `--minutes` when the user has a limit), the critic for that type, `team-finish T`. If the carrier no longer passes with the new mini, `team-finish` names the check: tell the user.
