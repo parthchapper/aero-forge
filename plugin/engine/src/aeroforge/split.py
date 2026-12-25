@@ -65,6 +65,7 @@ class Split:
     modules: list[Module]
     notes: list[str]
     in_body: frozenset[str] = frozenset()  # surfaces whose servo sits in a body
+    fixed: tuple[str, ...] = ()  # wings that stay on the body
 
     @property
     def joints(self) -> list[tuple[Module, Joint]]:
@@ -167,6 +168,24 @@ def _root_cut(d: Design, s: Surface, trays: dict[str, Internal]) -> float | None
     return at if at <= longest else None
 
 
+def with_free_roots(d: Design) -> Design:
+    """d with the flaps of its wings starting just outside the cut at the root, so that the wings
+    come off. A flap that starts farther out, or would keep no span at all, stays as it is."""
+    first = {}
+    for s in (s for g in _groups(d)[0] for s in g if s.control is not None):
+        cut = _root_cut(d, s.model_copy(update={"control": None}), {})
+        start = None if cut is None else cut + rule("module_cut_clear_m") / span_m(s) + 1e-6
+        if start is not None and s.control.span_start_frac < start < s.control.span_end_frac:
+            first[s.name] = s.control.model_copy(update={"span_start_frac": start})
+    if not first:
+        return d
+    moved = [
+        s.model_copy(update={"control": first[s.name]}) if s.name in first else s
+        for s in d.surfaces
+    ]
+    return d.model_copy(update={"surfaces": tuple(moved)})
+
+
 def _second_cut(d: Design, s: Surface, root: float, trays: dict[str, Internal]) -> float | None:
     """The cut of a long wing: both pieces short enough when that is possible, else the longest
     one as short as it gets; of those the one farthest out, where the bending is lowest."""
@@ -212,7 +231,7 @@ class _Cutter:
         self.d = d
         self.trays = servo_trays(d)
         self.body = Module(BODY, BODY)
-        self.modules, self.notes = [self.body], []
+        self.modules, self.notes, self.fixed = [self.body], [], []
         self.body_end = 1.0
 
     def wing(self, group: list[Surface], label: str) -> None:
@@ -220,6 +239,7 @@ class _Cutter:
         cuts = [_root_cut(self.d, s, self.trays) for s in group]
         if any(c is None for c in cuts):
             self.notes.append(f"the {label} stays on the body: no free place to cut it")
+            self.fixed.append(label)
             for s in group:
                 self.body.pieces += [Piece(p) for p in instance_names(s.name, True)]
             return
@@ -342,7 +362,7 @@ def split(d: Design) -> Split:
                 f"the servos of {' and '.join(s.name for s in g if s.name in in_body)} sit in the"
                 " body: unhook their pushrods before the wing comes off"
             )
-    return Split(c.modules, c.notes, frozenset(in_body))
+    return Split(c.modules, c.notes, frozenset(in_body), tuple(c.fixed))
 
 
 def module_kg(d: Design) -> tuple[float, Vec3]:
