@@ -13,10 +13,11 @@ from pathlib import Path
 import pytest
 from conftest import use_small_grid
 
-from aeroforge import team_run_cli, team_stages, team_work
+from aeroforge import team_finish, team_run_cli, team_stages, team_work
+from aeroforge.team import load_team
 from aeroforge.team_run_cli import team_pick_cmd, team_run_cmd
 from aeroforge.team_stages import STAGES, Job
-from aeroforge.team_state import RunLock, is_running, read_state
+from aeroforge.team_state import RunLock, State, is_running, read_state
 from aeroforge.time_split import Numbers, TooShortError, full_evaluations, split
 
 TEAMS = Path(__file__).parent / "fixtures" / "teams"
@@ -303,6 +304,53 @@ def test_a_team_gives_the_same_bytes_as_the_normal_commands(
     assert alone == team
 
 
+def test_a_pick_whose_cad_fails_gives_its_place_to_the_next(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder, built = _team(tmp_path, "one_drone"), []
+    _use(monkeypatch, fake_stages())
+    assert _work(folder) == 0
+    name = next(iter(read_state(folder)["types"]))
+    rows = json.loads((folder / name / "verified.json").read_text(encoding="utf-8"))
+    order = {"critic_ids": ["f00"], "order": ["f00", "f03"]}
+    (folder / name / "verified.json").write_text(json.dumps(rows | order), encoding="utf-8")
+
+    class Now:
+        """A pool that works at once."""
+
+        def submit(self, call: Callable[..., object], *args: object) -> "Now":
+            self.out = call(*args)
+            return self
+
+        def result(self) -> object:
+            return self.out
+
+    def build(_: Path, fid: str) -> str:
+        built.append(fid)
+        return f"{fid} {team_finish.NOT_BUILT}: a spar" if fid in bad else ""
+
+    for part, stand_in in {
+        "build_pick": build,
+        "report_pick": lambda *_: True,
+        "give_parts": lambda *_: None,
+        "take_apart": lambda *_: ([], []),
+    }.items():
+        monkeypatch.setattr(team_finish, part, stand_in)
+    bad = {"f00"}
+    team, state = load_team(folder / "team.yaml"), State(folder)
+    once = team_finish._built(folder, team, state, Now(), tmp_path / "h")  # type: ignore[arg-type]
+    assert once.again and "a spar" in once.lines[name]
+    done = team_finish._built(folder, team, state, Now(), tmp_path / "h")  # type: ignore[arg-type]
+    assert not done.again and done.picks == {name: "f03"} and built == ["f00", "f03"]
+    assert read_state(folder)["types"][name]["pick"] == "f03" and done.lines == {}
+    bad = {"f00", "f03"}
+    state.update(name, finished=None)
+    assert team_finish._built(folder, team, state, Now(), tmp_path / "h").again  # type: ignore[arg-type]
+    last = team_finish._built(folder, team, state, Now(), tmp_path / "h")  # type: ignore[arg-type]
+    assert not last.again and last.lines == {name: "skipped: no finalist could be built"}
+    assert read_state(folder)["types"][name]["pick"] is None
+
+
 @pytest.mark.slow
 def test_finishing_a_team_makes_the_pages_of_every_pick_once(worked: Path) -> None:
     from aeroforge.team_finish import team_finish_cmd
@@ -329,7 +377,9 @@ def test_finishing_a_team_makes_the_pages_of_every_pick_once(worked: Path) -> No
     assert "## Timeline" in report and "## Limits" in report  # T7
     assert out["page"] == str(folder / "team.html") and (folder / "team.html").is_file()
     assert (folder / "team_parts.csv").read_text(encoding="utf-8").count("\n") > 5
-    assert report.startswith(str(out["note"])) and "does this job as well as" in str(out["note"])
+    assert report.startswith(str(out["note"])) and "The patrol needs only the carrier." in str(
+        out["note"]
+    )
     before = {n: (folder / n / "report.md").stat().st_mtime_ns for n in built}
     team_finish_cmd(folder, history, 2)
     assert {n: (folder / n / "report.md").stat().st_mtime_ns for n in built} == before
