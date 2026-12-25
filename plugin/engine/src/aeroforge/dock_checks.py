@@ -20,7 +20,7 @@ from aeroforge.dock_path import (
     sampled,
     way_out_m,
 )
-from aeroforge.dock_state import Case, Held, State, cg, motors_of, power_w
+from aeroforge.dock_state import Case, Held, State, alone, power_w
 from aeroforge.docked import (
     BOTH,
     RIGHT,
@@ -235,18 +235,15 @@ def judged(
     if c.side == BOTH:
         info.angle_deg, state, _ = Held(x, BOTH, x.cruise_ms).at(x.cruise_ms)
         info.states.insert(0, state)
-    alone = checks.Inputs(d, resolve(brief), req, x.items, x.aero, False, BASIS_OWN)
-    alone_w = float(checks.check_energy(alone).detail["electric_power_w"])
+    own = checks.Inputs(d, resolve(brief), req, x.items, x.aero, False, BASIS_OWN)
+    alone_w = float(checks.check_energy(own).detail["electric_power_w"])
     whole = _docked_inputs(x, c.side, info.angle_deg)
     info.span_m = span_m(whole.design)
     first, power_w = docked(x, whole, alone_w)
     results = [shape(x), first, lop, way_out(x), stuck(x, whole, power_w)]
     if c.air_docking:
         results += docking(x, info)
-    own = [p.name for p in motors_of(x.design, 1.0, "")]
-    at, each = cg(x.items), x.drag_n(x.cruise_ms) / len(own)
-    place = (float(at[0]), float(at[1]), float(at[2]))
-    info.states.append(State("alone", x.cruise_ms, x.kg, place, 0.0, dict.fromkeys(own, each)))
+    info.states.append(alone(x))
     if info.span_m > number("dock_catapult_span_m") and brief.launch == "hand":
         info.notes.append(f"docked it is {info.span_m:.2f} m wide: launch it from a catapult")
     if info.flap_deg:
