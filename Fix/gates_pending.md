@@ -6,6 +6,28 @@ or close; the user gates below were not waited for. Review them in any order. Co
 
 ## Plan 4 (started 2026-12-24)
 
+### Gate runs of 2026-12-25, for T3, T5, T6 and T7. The pages are ready to look at
+
+- **Cloud, `t8-wip` d405ebe: every test passed, in two runs** (`d405ebeb1373`: 1,225 passed, 0 failed, 54 never started; those 54 passed in
+  `d405ebeb1373-failed-54`). It covers T3 to T8.
+- `two_minis` took 62 of its 120 minutes, `one_mini` 51, another mini 19, each `team-finish` 6 to 8. Every pick passes every required check:
+
+  | run | type | weight | time | |
+  |---|---|---|---|---|
+  | `two_minis_first` | mini f03 | 0.90 kg | 20 min | passes with its bought motor; the calculated one misses power by 0.02 |
+  | | carrier f01 | 2.74 kg | 42 min | passes, all nine docking checks too |
+  | `two_minis` (another mini) | mini f05 | 0.72 kg | 18 min | passes |
+  | | carrier f01 | 2.74 kg | not designed again | passes with the new mini; `finalists.json` and `refined.json` are unchanged |
+  | `one_mini` | mini f06 | 0.98 kg | 18 min | passes with its bought motor; the calculated one misses power by 0.11 |
+  | | carrier f00 | 2.29 kg | 33 min | passes, all nine docking checks too |
+
+- Found on the way and fixed: a carrier without a body crashed T6's split; scipy's `linprog` hung refine for hours (T5).
+- **Open question: the propeller count is not kept.** `two_minis` asks for 4 while docked, so 2 on the carrier, but the pick f01 has 1. The decoder
+  drops pods that do not fit and notes it in the report; the ranking and the team's summary do not look at it. f04 passes with 2 propellers.
+  Recommended: rank finalists with the asked count first, and say so in the summary when none has it.
+- Small page faults, not fixed yet: a docked aircraft too large for the line format gets no air lines (`two_minis_first`, 3.47 m wide),
+  and `docked.md` lists a state twice.
+
 ### T1 gate A: the full run in the cloud. PASSED by the user, 2026-12-25
 
 - Look at: `test_runs/<newest name>/summary.txt`, first two lines. Pass if: GREEN and at most 60 minutes.
