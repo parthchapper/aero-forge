@@ -111,7 +111,7 @@ def test_what_the_file_leaves_out() -> None:
     assert team.air_docking("carrier") and not team.air_docking("scout")
     assert (team.side("carrier"), team.side("scout")) == ("both", None)
     assert [team.own_propellers(n) for n in ("carrier", "mini", "scout")] == [2, 1, None]
-    assert team.order() == ["mini", "carrier", "scout"]
+    assert team.order() == ["mini", "scout", "carrier"]
     one = parse_team(_team(carrier={"carries": {"mini": 1}, "air_docking": False}, mini={}))
     assert one.side("carrier") == "right" and not one.air_docking("carrier")
 

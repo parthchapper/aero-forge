@@ -3,27 +3,78 @@ It checks team.yaml, runs the feasibility check of each type's brief (minis firs
 table. It starts no search and writes nothing."""
 
 import argparse
+import json
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+from aeroforge.constants import number
+from aeroforge.errors import InputError
+from aeroforge.paths import DEFAULT_HISTORY
 
 if TYPE_CHECKING:
     from aeroforge.team import Team
 
 Summary = dict[str, object]
-TEAM_COMMANDS = ("team-plan",)
+TEAM_COMMANDS = ("team-plan", "team-run", "team-pick", "team-finish", "team-work")
 EXIT_OK, EXIT_INFEASIBLE = 0, 1
 HEAD = ("type", "job", "copies", "propellers", "carried by", "minutes", "weight", "verdict")
 
 
 def add_team_parsers(sub: argparse._SubParsersAction) -> None:
-    """Register `team-plan T`."""
+    """Register the team commands."""
     p = sub.add_parser("team-plan", help="review a team.yaml: one table, no search, no files")
     p.add_argument("team", type=Path, help="the team's folder (or its team.yaml)")
+    run = sub.add_parser("team-run", help="design every type of a team (carries on when repeated)")
+    run.add_argument("team", type=Path, help="the team's folder")
+    run.add_argument("--minutes", type=float, default=None, help="total time for the whole team")
+    run.add_argument("--only", default=None, metavar="TYPE", help="design this type again")
+    run.add_argument("--budget", type=int, default=None, help="search budget of every type")
+    run.add_argument("--evaluations", type=int, default=None, help="refine, per finalist")
+    pick = sub.add_parser("team-pick", help="take another finalist of a type: mini=f03")
+    pick.add_argument("team", type=Path, help="the team's folder")
+    pick.add_argument("choice", nargs="+", metavar="TYPE=FINALIST")
+    finish = sub.add_parser("team-finish", help="full build, renders and report of every pick")
+    finish.add_argument("team", type=Path, help="the team's folder")
+    work = sub.add_parser("team-work", help="the process team-run starts (not for direct use)")
+    work.add_argument("team", type=Path)
+    work.add_argument("--only", default=None)
+    work.add_argument("--numbers", default="{}")
+    work.add_argument("--asked", type=float, default=0.0)
+    for each in (run, finish, work):
+        each.add_argument("--history", type=Path, default=DEFAULT_HISTORY)
+        each.add_argument("--workers", type=int, default=int(number("search_workers")))
 
 
 def team_run(args: argparse.Namespace) -> tuple[Summary, int]:
     """Dispatch the team commands."""
-    return team_plan(args.team)
+    if args.cmd == "team-plan":
+        return team_plan(args.team)
+    if args.cmd == "team-pick":
+        from aeroforge.team_run_cli import team_pick_cmd
+
+        return team_pick_cmd(args.team, args.choice)
+    if args.workers < 1:
+        raise InputError("--workers must be >= 1")
+    if args.cmd == "team-finish":
+        from aeroforge.team_finish import team_finish_cmd
+
+        return team_finish_cmd(args.team, args.history, args.workers)
+    from aeroforge.time_split import Numbers
+
+    if args.cmd == "team-work":
+        from aeroforge.team_work import work
+
+        numbers = {n: Numbers(**v) for n, v in json.loads(args.numbers).items()}
+        code = work(args.team, args.only, numbers, args.history, args.workers, args.asked)
+        return {"cmd": "team-work", "ended": code == 0}, code
+    from aeroforge.team_run_cli import team_run_cmd
+
+    if min(args.budget or 1, args.evaluations or 1) < 1 or (args.minutes or 1.0) <= 0.0:
+        raise InputError("--minutes, --budget and --evaluations must be above 0")
+    if args.minutes is not None and (args.budget or args.evaluations):
+        raise InputError("--minutes works out the budget and evaluations: give one or the other")
+    given = Numbers(args.budget, args.evaluations)
+    return team_run_cmd(args.team, args.minutes, args.only, args.history, args.workers, given)
 
 
 def table_lines(rows: list[tuple[str, ...]]) -> list[str]:
@@ -89,7 +140,7 @@ def _carrying(team: "Team", name: str) -> str:
 def _type_plan(team: "Team", folder: Path, name: str) -> Summary:
     """One type: its place in the team, derive's verdict and the expected design time."""
     from aeroforge.controls import ControlError
-    from aeroforge.derive import InfeasibleError, derive
+    from aeroforge.derive import InfeasibleError, design_requirements
     from aeroforge.paths import HOME_DIR
     from aeroforge.physics_cli import _plain_fields
     from aeroforge.resolve import resolve_controls
@@ -111,7 +162,7 @@ def _type_plan(team: "Team", folder: Path, name: str) -> Summary:
         "notes": notes,
     }
     try:
-        req = derive(b)
+        req = design_requirements(b)
     except InfeasibleError as exc:
         return out | {"feasible": False, "check": exc.check, **_plain_fields(exc)}
     return out | {

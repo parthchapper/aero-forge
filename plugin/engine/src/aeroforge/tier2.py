@@ -21,6 +21,7 @@ from aeroforge.airplane import aero_sections, airplane, quarter_mac_x_m
 from aeroforge.constants import number, numbers
 from aeroforge.lazy import LazyModule
 from aeroforge.models import Design, Requirements, Surface
+from aeroforge.remember import Recent
 from aeroforge.style import wing_surfaces
 from aeroforge.trim import AeroResult, StallOrder, evaluate
 
@@ -73,12 +74,20 @@ def new_vlm(ap: asb.Airplane, op: asb.OperatingPoint, ref_m: np.ndarray) -> asb.
     )
 
 
+_SOLVED: Recent[tuple[dict, asb.VortexLatticeMethod]] = Recent(24)
+
+
 def _vlm(
-    ap: asb.Airplane, op: asb.OperatingPoint, ref_m: np.ndarray
+    ap: asb.Airplane, op: asb.OperatingPoint, ref_m: np.ndarray, key: tuple
 ) -> tuple[VlmRun, asb.VortexLatticeMethod]:
-    """Solve one VLM and split its panel forces by wing."""
-    vlm = new_vlm(ap, op, ref_m)
-    out = vlm.run()
+    """Solve one VLM and split its panel forces by wing. `key` names the wings and the operating
+    point: a solution already known is kept, and only its moment is taken about ref_m."""
+
+    def solve() -> tuple[dict, asb.VortexLatticeMethod]:
+        made = new_vlm(ap, op, ref_m)
+        return made.run(), made
+
+    out, vlm = _SOLVED.get(key, solve)
     counts = panel_counts(ap)
     if sum(counts) != len(vlm.areas):
         raise AeroError(f"VLM mesh has {len(vlm.areas)} panels, expected {sum(counts)}")
@@ -87,13 +96,19 @@ def _vlm(
     wings = np.array([forces[a:b].sum(axis=0) for a, b in pairwise(bounds)])
     run = VlmRun(
         force_n=np.asarray(out["F_g"], dtype=float),
-        moment_nm=np.asarray(out["M_g"], dtype=float),
+        moment_nm=_moment_nm(vlm, ref_m),
         wing_force_n=wings,
         panel_force_n=forces,
         cl=float(out["CL"]),
         cd=float(out["CD"]),
     )
     return run, vlm
+
+
+def _moment_nm(vlm: asb.VortexLatticeMethod, ref_m: np.ndarray) -> np.ndarray:
+    """Moment of the panel forces about ref_m, summed as asb's run() does it."""
+    arms = np.add(vlm.vortex_centers, -np.array([float(v) for v in ref_m])[None, :])
+    return np.sum(np.cross(arms, vlm.forces_geometry), axis=0)
 
 
 def _runs(
@@ -103,21 +118,34 @@ def _runs(
     a_lo, a_hi = numbers("aero_alpha_deg")
     atmo = asb.Atmosphere(altitude=req.altitude_m)
     plain = airplane(d, req, ref_m, None, 0.0, vlm=True)
+    wings = "".join(s.model_dump_json() for s in d.surfaces)
+    key = (wings, d.lifting_area_m2, req.altitude_m, float(cruise_ms))
     lo, vlm = _vlm(
-        plain, asb.OperatingPoint(atmosphere=atmo, velocity=cruise_ms, alpha=a_lo), ref_m
+        plain,
+        asb.OperatingPoint(atmosphere=atmo, velocity=cruise_ms, alpha=a_lo),
+        ref_m,
+        (*key, "lo"),
     )
-    hi, _ = _vlm(plain, asb.OperatingPoint(atmosphere=atmo, velocity=cruise_ms, alpha=a_hi), ref_m)
+    hi, _ = _vlm(
+        plain,
+        asb.OperatingPoint(atmosphere=atmo, velocity=cruise_ms, alpha=a_hi),
+        ref_m,
+        (*key, "hi"),
+    )
     beta = asb.OperatingPoint(
         atmosphere=atmo, velocity=cruise_ms, alpha=a_lo, beta=number("aero_beta_deg")
     )
-    side, _ = _vlm(plain, beta, ref_m)
+    side, _ = _vlm(plain, beta, ref_m, (*key, "side"))
     runs = [lo, hi, side]
     if pitch is not None:
         bent = airplane(d, req, ref_m, pitch, number("aero_deflection_deg"), vlm=True)
         runs.append(
-            _vlm(bent, asb.OperatingPoint(atmosphere=atmo, velocity=cruise_ms, alpha=a_lo), ref_m)[
-                0
-            ]
+            _vlm(
+                bent,
+                asb.OperatingPoint(atmosphere=atmo, velocity=cruise_ms, alpha=a_lo),
+                ref_m,
+                (*key, "bent", pitch),
+            )[0]
         )
     return runs, vlm
 

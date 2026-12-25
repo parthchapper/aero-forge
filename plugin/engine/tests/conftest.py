@@ -16,6 +16,7 @@ from aeroforge.genome import random_genomes
 from aeroforge.models import Brief, Design, Requirements
 from aeroforge.prepare import Prepared, prepare
 from aeroforge.reference import BASELINE, encode, reference_genome
+from aeroforge.remember import forget_all
 
 N_PROPERTY_GENOMES = 1000
 N_SMOKE_GENOMES = 50  # the fast suite's share of every 1,000-genome property test (U1, user)
@@ -32,6 +33,12 @@ SEARCH_WORKERS = min(16, os.cpu_count() or 16)
 def blas_threads() -> Iterator[None]:
     with threadpool_limits(limits=int(number("blas_threads")), user_api="blas"):
         yield
+
+
+@pytest.fixture(autouse=True)
+def nothing_remembered() -> None:
+    """Each test starts without the designs an earlier test decoded (it may patch a constant)."""
+    forget_all()
 
 
 @pytest.fixture(scope="session")
@@ -59,9 +66,6 @@ def population(request: pytest.FixtureRequest) -> int:
 # `-m release` runs the long tests at full size, before a version tag. `timing` marks tests that
 # measure time or processor share, `windows` tests that need Windows, `laptop` tests that pass only
 # on the laptop. A module joins the smoke tier here, by file name.
-# The old experimental flow (LBM) left viewer.html in plan 4, T1: its files wait on disk for the
-# user's word, and its tests are not collected.
-collect_ignore_glob = ["test_p6_lbm*.py"]
 
 SMOKE_MODULES = frozenset(
     {

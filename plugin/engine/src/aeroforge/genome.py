@@ -21,6 +21,7 @@ from aeroforge.payload_view import place_payload
 from aeroforge.planform import SurfaceGenes, added_fin_spec
 from aeroforge.pod_fit import pod_y_bounds, prop_diameter
 from aeroforge.prop_end import PROP_COUNT, centre_body_for_prop
+from aeroforge.remember import Recent
 from aeroforge.repair import DecodeError, State, initial_state, repair, shift_repair
 from aeroforge.shift import Anchor
 from aeroforge.spar_tubes import with_spar_tubes
@@ -232,7 +233,17 @@ def _settle(
     raise DecodeError("decode repair loop did not settle")
 
 
+_DESIGNS: Recent[Design] = Recent(16)
+
+
 def decode(genome: np.ndarray, req: Requirements, adjust: Adjust = NO_ADJUST) -> Design:
+    """The complete, invariant-satisfying Design of a genome (with balance adjustments). The last
+    few are remembered: a check asks for the same design several times (remember.py)."""
+    key = (np.asarray(genome, float).tobytes(), req.model_dump_json(), adjust.model_dump_json())
+    return _DESIGNS.get(key, lambda: _decode(genome, req, adjust))
+
+
+def _decode(genome: np.ndarray, req: Requirements, adjust: Adjust) -> Design:
     """Decode a genome (with balance adjustments) into a complete, invariant-satisfying Design,
     inside the control bounds the adjustments carry (None: the full ranges, as references use).
     A motor can change the end styles of the body after the panel plan was chosen; the plan is

@@ -84,6 +84,9 @@ def _finalist_md(f: dict) -> list[str]:
         fails = ", ".join(f"{r['id']} {r['margin']:+.3f}" for r in worst if not r["passed"])
         lines += ["", f"Best point tried (not kept: no fewer failures): {fails}."]
     lines += _cruise_lines(f.get("cruise"))
+    if light := f.get("lighter"):
+        kg = f"{light['kg_before']:.2f} -> {light['kg']:.2f} kg"
+        lines += ["", f"Lightest version that still passes: {kg} ({light['decodes']} evaluations)."]
     after = {r["id"]: r for r in f["after"]}
     lines += ["", "| check | before | after | required |", "|---|---|---|---|"]
     for r in f["before"]:

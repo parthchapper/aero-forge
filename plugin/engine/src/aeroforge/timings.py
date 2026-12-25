@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 from aeroforge.constants import number
+from aeroforge.paths import design_id
 
 TIMINGS_FILE = "timings.json"
 HISTORY_TIMINGS = "timings.jsonl"
@@ -90,7 +91,10 @@ def append_history(history_dir: Path, folder: Path) -> None:
     rows = read_timings(folder)
     if not rows or not history_dir.is_dir():
         return
-    line = {"design": folder.name, "budget": budget_of(rows), "stages": totals(rows)}
+    line = {"design": design_id(folder), "budget": budget_of(rows), "stages": totals(rows)}
+    shares = [r["share"] for r in rows if r.get("stage") == "refine" and r.get("share")]
+    if shares:  # refine ran with fewer evaluations (--minutes)
+        line["refine_share"] = shares[-1]
     with (history_dir / HISTORY_TIMINGS).open("a", encoding="utf-8") as f:
         f.write(json.dumps(line) + "\n")
 
@@ -115,19 +119,25 @@ def _assumed_s(stage: str) -> float:
     return number(f"time_{stage}_s")
 
 
+def stage_seconds(history_dir: Path) -> tuple[float, dict[str, float], str]:
+    """(search seconds per evaluation, seconds of every other stage, where they come from): the
+    newest recorded run on this machine, else assumed. Refine is given at its full evaluations."""
+    run = last_run(history_dir)
+    if not run:
+        rest = {s: _assumed_s(s) * n for s, n in PIPELINE if s != "search"}
+        source = "assumed (constants.yaml time_*; no run recorded on this machine yet)"
+        return number("time_search_s_per_eval"), rest, source
+    stages = run["stages"]
+    rest = {s: float(stages.get(s, _assumed_s(s) * n)) for s, n in PIPELINE if s != "search"}
+    rest["refine"] /= float(run.get("refine_share") or 1.0)
+    source = f"measured on this machine ({run['design']}, budget {run['budget']})"
+    return stages["search"] / run["budget"], rest, source
+
+
 def estimate(budget: int, history_dir: Path) -> dict[str, object]:
     """Expected wall time of `/forge new` at a budget: search scales with the budget, every other
     stage is taken as is; from the newest recorded run on this machine, else assumed."""
-    run = last_run(history_dir)
-    if run:
-        stages = run["stages"]
-        per_eval = stages["search"] / run["budget"]
-        rest = {s: float(stages.get(s, _assumed_s(s) * n)) for s, n in PIPELINE if s != "search"}
-        source = f"measured on this machine ({run['design']}, budget {run['budget']})"
-    else:
-        per_eval = number("time_search_s_per_eval")
-        rest = {s: _assumed_s(s) * n for s, n in PIPELINE if s != "search"}
-        source = "assumed (constants.yaml time_*; no run recorded on this machine yet)"
+    per_eval, rest, source = stage_seconds(history_dir)
     stages = {"search": per_eval * budget, **rest}
     target = number("run_target_min") * 60
     fits = max(0.0, target - sum(rest.values())) / per_eval

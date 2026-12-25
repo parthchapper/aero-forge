@@ -10,8 +10,8 @@ import multiprocessing
 import os
 import sys
 import threading
-from collections.abc import Iterator
-from concurrent.futures import ProcessPoolExecutor
+from collections.abc import Callable, Iterator
+from concurrent.futures import Future, ProcessPoolExecutor
 from contextlib import contextmanager
 from multiprocessing.sharedctypes import SynchronizedArray
 
@@ -117,15 +117,49 @@ def note_load(cpu_s: float, wall_s: float) -> None:
         _LOAD[0][1] += wall_s
 
 
+class WorkerPool(ProcessPoolExecutor):
+    """A process pool that knows how many tasks wait or run, so a team's next type can start its
+    search when workers have nothing to do (plan 4 T3)."""
+
+    def __init__(self, workers: int, **kwargs: object) -> None:
+        super().__init__(workers, **kwargs)  # type: ignore[arg-type]
+        self.workers, self._open, self._changed = workers, 0, threading.Condition()
+
+    def submit(self, fn: Callable, /, *args: object, **kwargs: object) -> Future:
+        """submit(), counted until the task ends."""
+        with self._changed:
+            self._open += 1
+            self._changed.notify_all()
+        try:
+            future = super().submit(fn, *args, **kwargs)
+        except BaseException:
+            self._ended()
+            raise
+        future.add_done_callback(self._ended)
+        return future
+
+    def _ended(self, _future: Future | None = None) -> None:
+        with self._changed:
+            self._open -= 1
+            self._changed.notify_all()
+
+    def wait_for_idle_worker(self, settle_s: float = 0.0) -> None:
+        """Return once fewer tasks are open than there are workers. settle_s: first give another
+        thread that long to hand in the tasks of the stage it just began."""
+        with self._changed:
+            self._changed.wait_for(lambda: self._open > 0, settle_s)
+            self._changed.wait_for(lambda: self._open < self.workers)
+
+
 @contextmanager
-def worker_pool(workers: int) -> Iterator[ProcessPoolExecutor]:
+def worker_pool(workers: int) -> Iterator[WorkerPool]:
     """Spawned worker processes, each limited to one BLAS thread; warns at the end when they got
     far less CPU than expected (last_load has the numbers)."""
     ctx = multiprocessing.get_context("spawn")
     counter = ctx.Array("d", 2)
     _LAST.clear()
     try:
-        with ProcessPoolExecutor(
+        with WorkerPool(
             workers, mp_context=ctx, initializer=init_worker, initargs=(counter,)
         ) as pool:
             yield pool

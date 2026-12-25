@@ -27,6 +27,7 @@ from aeroforge.looks_report import looks_rows
 from aeroforge.mesh import PartMesh, read_glb, tessellate, write_glb
 from aeroforge.models import Brief, Design, Recovery, Requirements
 from aeroforge.panels import write_panels
+from aeroforge.paths import design_id
 from aeroforge.physics_cli import (
     CHECK_FILE,
     DESIGN_FILE,
@@ -136,6 +137,11 @@ def _adopt(folder: Path, fid: str, design: Design) -> None:
         row = read_refined(folder)[fid]
         genome |= {"requirements": req.model_dump(mode="json"), "refine": refine_note(row)}
     write_json(folder / GENOME_FILE, genome)
+
+
+def adopt(folder: Path, fid: str) -> None:
+    """Make a verified finalist the dir's design, whichever was before (`team-finish`)."""
+    _adopt(folder, fid, load_design(_finalist_dir(folder, fid) / DESIGN_FILE))
 
 
 def write_step(path: Path, parts: dict[str, cq.Solid]) -> None:
@@ -298,9 +304,10 @@ def design_novelty(
 
 def _deliver(folder: Path, b: Brief, seed: int, x: np.ndarray, history: Path) -> bool:
     """Append the delivered design to history.jsonl once per design dir; True when appended."""
-    if folder.name in _history_ids(history):
+    name = design_id(folder)
+    if name in _history_ids(history):
         return False
-    record = {"id": folder.name, "seed": seed, "brief_hash": brief_hash(b), "desc": x.tolist()}
+    record = {"id": name, "seed": seed, "brief_hash": brief_hash(b), "desc": x.tolist()}
     append_history(history, record)
     return True
 
@@ -345,7 +352,7 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
     glb_path = _glb_path(folder)
     repaired = note_repaired(gen.get("refine"))
     genome = np.array(gen["genome"], dtype=float)
-    novelty = design_novelty(genome, folder, history, folder.name)
+    novelty = design_novelty(genome, folder, history, design_id(folder))
     name = str(gen.get("finalist") or folder.name)
     text = report_md(
         b,

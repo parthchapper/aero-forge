@@ -15,7 +15,7 @@ import numpy as np
 
 from aeroforge.bounds import Bounds
 from aeroforge.constants import constant, number
-from aeroforge.mass import BASIS_BASELINE, cg_range, spar_length_m, total_mass_kg
+from aeroforge.mass import BASIS_BASELINE, BASIS_OWN, cg_range, spar_length_m, total_mass_kg
 from aeroforge.missing_mass import flown_items
 from aeroforge.models import Design, Requirements, Spar, SparTube, Surface
 from aeroforge.prepare import Prepared, prepare, prepare_tier2
@@ -129,9 +129,12 @@ def _sizing_aero(
     mass_basis: str = BASIS_BASELINE,
 ) -> AeroResult:
     """Aero of p at the larger of the baseline MTOW and its own mass, so one sized design passes
-    structure under both mass bases; on the own basis its mass includes the missing lines."""
+    structure under both mass bases; on the own basis its mass includes the missing lines. A
+    design fitted to its finished weight is sized for that weight alone."""
     items = flown_items(p.design, req, payload_mass_kg, mass_basis)
-    weight = max(req.mtow_kg, total_mass_kg(items))
+    own = total_mass_kg(items)
+    fitted = req.finished_kg is not None and mass_basis == BASIS_OWN
+    weight = own if fitted else max(req.mtow_kg, own)
     return aero_at(p, req, cg_range(items), tier, weight)
 
 

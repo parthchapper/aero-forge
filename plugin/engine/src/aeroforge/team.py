@@ -23,8 +23,9 @@ from pydantic import (
 from aeroforge.constants import number
 from aeroforge.errors import InputError
 from aeroforge.models import Brief, Frozen, UnitInterval
+from aeroforge.paths import TEAM_FILE
 
-TEAM_FILE, BRIEF_FILE = "team.yaml", "brief.yaml"
+BRIEF_FILE = "brief.yaml"
 PATTERNS = {1: "centre", 2: "pods", 3: "centre_pods"}  # a drone's own propellers -> prop_pattern
 CARRIER_PROPELLERS, MINI_PROPELLERS = 2, 1  # when the file gives none
 DOCKED_PROPELLERS = (2, 5)
@@ -137,8 +138,11 @@ class Team(Frozen):
         return [n for n, t in self.types.items() if name in (t.carries or {})]
 
     def order(self) -> list[str]:
-        """The types in the order they are designed: minis first (a carrier needs their size)."""
-        return sorted(self.types, key=lambda n: not self.carriers_of(n))
+        """The types in the order they are designed: minis first, carriers last (they wait for the
+        size and weight of their mini)."""
+        return sorted(
+            self.types, key=lambda n: 0 if self.carriers_of(n) else 1 + bool(self.carried(n))
+        )
 
     def copies(self, name: str) -> int:
         """How many of this type fly: a mini's default is one for every place that carries it."""

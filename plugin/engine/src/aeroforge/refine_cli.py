@@ -10,7 +10,9 @@ import functools
 import json
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from concurrent.futures import ProcessPoolExecutor
+from contextlib import nullcontext
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -21,6 +23,7 @@ from aeroforge.constants import number
 from aeroforge.mass import BASIS_OWN
 from aeroforge.models import Brief, Design, Requirements
 from aeroforge.own_mass import own_requirements
+from aeroforge.own_weight import battery_seeds, fitted, launch_note
 from aeroforge.refine_cruise import (
     AREA_AXIS,
     Cruise,
@@ -30,12 +33,15 @@ from aeroforge.refine_cruise import (
     cruise_search,
     shrink_seeds,
 )
+from aeroforge.refine_lighter import lighter_search
+from aeroforge.refine_limits import YAML_LIMITS, RefineLimits
 from aeroforge.refine_report import check_table, describe_point, refined_md
 from aeroforge.refine_search import (
     CANNOT_REPAIR,
     REPAIRED_STATUSES,
     Assessment,
     Evaluate,
+    Point,
     SearchOutcome,
     coordinate_search,
     repaired,
@@ -69,29 +75,6 @@ SHRINK_FIRST = (
 )  # failures the shrink and speed moves are tried for first
 
 
-@dataclass(frozen=True)
-class RefineLimits:
-    """The most evaluations one finalist may use: on the sizes, on small shape changes, and on the
-    wing shrink toward the best cruise. None takes the yaml value (refine_max_decodes,
-    refine_shape_decodes, refine_cruise_decodes)."""
-
-    decodes: int | None = None
-    shape_decodes: int | None = None
-    cruise_decodes: int | None = None
-
-    def resolved(self) -> tuple[int, int, int]:
-        """The three limits, with the yaml value where none is set."""
-        keys = ("refine_max_decodes", "refine_shape_decodes", "refine_cruise_decodes")
-        own = (self.decodes, self.shape_decodes, self.cruise_decodes)
-        size, shape, cruise = (
-            int(number(k)) if v is None else v for k, v in zip(keys, own, strict=True)
-        )
-        return size, shape, cruise
-
-
-YAML_LIMITS = RefineLimits()
-
-
 def assess(cand: Candidate) -> Assessment:
     """Required-check margins of an evaluated candidate (not ok when it did not evaluate)."""
     if cand.report is None:
@@ -101,16 +84,34 @@ def assess(cand: Candidate) -> Assessment:
     return Assessment(margins, True, None, cand.report)
 
 
+def _point(
+    brief: Brief, req: Requirements, genome: np.ndarray, axes: tuple[Axis, ...], x: Point
+) -> tuple[np.ndarray, Requirements]:
+    """Genome and requirements of a point, sized for the weight its design has."""
+    g, r = build_point(genome, req, axes, x)
+    return g, fitted(g, r, brief.payload_mass_kg, bounds_of(brief), (genome, req))
+
+
+def _designer(
+    brief: Brief, req: Requirements, genome: np.ndarray, axes: tuple[Axis, ...]
+) -> Callable[[Point], tuple[Assessment, Design | None]]:
+    """Evaluate a point of `axes` at the own-mass basis, tier 2, spars sized (what verify runs):
+    its checks and its design."""
+
+    def run(x: Point) -> tuple[Assessment, Design | None]:
+        g, r = _point(brief, req, genome, axes, x)
+        cand, design = verify_candidate(g, brief, r, BASIS_OWN, number("refine_eval_timeout_s"))
+        return assess(cand), design
+
+    return run
+
+
 def _evaluator(
     brief: Brief, req: Requirements, genome: np.ndarray, axes: tuple[Axis, ...]
 ) -> Evaluate:
-    """Evaluate a point of `axes` at the own-mass basis, tier 2, spars sized (what verify runs)."""
-
-    def run(x: tuple[float, ...]) -> Assessment:
-        g, r = build_point(genome, req, axes, x)
-        return assess(verify_candidate(g, brief, r, BASIS_OWN, number("refine_eval_timeout_s"))[0])
-
-    return run
+    """The checks of a point of `axes`."""
+    run = _designer(brief, req, genome, axes)
+    return lambda x: run(x)[0]
 
 
 # CPU time of the safety-net budget, so a busy machine searches the same points (tests replace it)
@@ -144,6 +145,7 @@ def _search(
 
 
 def _row(
+    brief: Brief,
     genome: np.ndarray,
     req: Requirements,
     axes: tuple[Axis, ...],
@@ -160,7 +162,7 @@ def _row(
     status = status_of(first, out.assessment, shape)
     kept = status != CANNOT_REPAIR
     x = out.x if kept else start_point(axes)
-    g, r = build_point(genome, req, axes, x)
+    g, r = _point(brief, req, genome, axes, x)
     return {
         "status": status,
         "blocking_check": None if status in REPAIRED_STATUSES else out.assessment.blocking,
@@ -176,6 +178,7 @@ def _row(
         "best_tried": None if kept else check_table(out.assessment),
         "time_limited": out.out_of_time,
         "notes": [f"{n}: pinned by a control, left out" for n in pinned]
+        + list(launch_note(brief, out.assessment) if req.finished_kg is not None else ())
         + (
             [f"search stopped at the {number('refine_time_budget_s'):.0f} s time budget"]
             if out.out_of_time
@@ -199,6 +202,7 @@ def refine_finalist(
 ) -> dict[str, object]:
     """Refine one finalist (a worker task): the refined.json row, without its id."""
     max_decodes, max_shape, max_cruise = limits.resolved()
+    spend = (max_cruise, max_decodes + max_shape)
     bounds = bounds if bounds is not None else bounds_of(brief)
     axes = tier1_axes(
         genome,
@@ -209,31 +213,26 @@ def refine_finalist(
     )
     pinned = _pinned(axes, (*TIER1_GENES, "battery_wh", "cruise_speed_ms", "box_layout"))
     x0 = start_point(axes)
-    cand, design = verify_candidate(genome, brief, req, BASIS_OWN, number("refine_eval_timeout_s"))
+    own = fitted(genome, req, brief.payload_mass_kg, bounds_of(brief))
+    cand, design = verify_candidate(genome, brief, own, BASIS_OWN, number("refine_eval_timeout_s"))
     first = assess(cand)
-    before = None if design is None else cruise_numbers(design, first, brief, req)
+    before = None if design is None else cruise_numbers(design, first, brief, own)
     if not first.ok or not first.failed:
         out = SearchOutcome(x0, first, 0, 0)
-        return _finish(genome, brief, req, axes, first, out, 0, pinned, before, max_cruise)
+        return _finish(genome, brief, req, axes, first, out, 0, pinned, before, spend)
     deadline = _clock() + number("refine_time_budget_s")
     stop = functools.partial(_after, deadline)
     seeds = _seeds(genome, brief, req, axes, x0, first, before)
+    if req.finished_kg is not None:
+        seeds = (*battery_seeds(axes, x0, first), *seeds)
     out = _search(brief, req, genome, axes, x0, first, max_decodes, stop, seeds)
     decodes = out.decodes
     if out.assessment.failed and not out.out_of_time:
         both = (*axes, *shape_axes(genome, bounds, _has_tail(design)))
-        more = _search(
-            brief,
-            req,
-            genome,
-            both,
-            _extend(out.x, both),
-            out.assessment,
-            max_shape,
-            stop,
-        )
+        x1, a1 = _extend(out.x, both), out.assessment
+        more = _search(brief, req, genome, both, x1, a1, max_shape, stop)
         axes, out, decodes = both, more, decodes + more.decodes
-    return _finish(genome, brief, req, axes, first, out, decodes, pinned, before, max_cruise)
+    return _finish(genome, brief, req, axes, first, out, decodes, pinned, before, spend)
 
 
 def _seeds(
@@ -255,11 +254,11 @@ def _measure(
     brief: Brief, req: Requirements, genome: np.ndarray, axes: tuple[Axis, ...]
 ) -> Measure:
     """Evaluate a point and read its cruise numbers."""
+    look = _designer(brief, req, genome, axes)
 
     def run(x: tuple[float, ...]) -> tuple[Assessment, Cruise | None]:
-        g, r = build_point(genome, req, axes, x)
-        cand, design = verify_candidate(g, brief, r, BASIS_OWN, number("refine_eval_timeout_s"))
-        a = assess(cand)
+        a, design = look(x)
+        r = _point(brief, req, genome, axes, x)[1]
         return a, None if design is None else cruise_numbers(design, a, brief, r)
 
     return run
@@ -275,10 +274,13 @@ def _finish(
     decodes: int,
     pinned: tuple[str, ...],
     before: Cruise | None,
-    max_cruise: int,
+    spend: tuple[int, int],
 ) -> dict[str, object]:
     """The row of a finished search: a passing finalist first moves toward its best-L/D cruise
-    (P3b); every row records the cruise numbers before and after."""
+    (P3b), then sheds the weight it does not need (T3, files with a finished weight only); every
+    row records the cruise numbers before and after. `spend` = the most evaluations for the
+    cruise, and for the finalist in all: the lighter version only gets what the others left."""
+    max_cruise, most = spend
     used, after = 0, before
     if before is not None and (repaired(out.assessment) or out.x != start_point(axes)):
         after = _measure(brief, req, genome, axes)(out.x)[1]
@@ -289,9 +291,19 @@ def _finish(
             axes, out.x, out.assessment, after, measure, brief, req, area, max_cruise
         )
         out = replace(out, x=x, assessment=a)
-    row = _row(genome, req, axes, first, out, decodes, pinned)
+    lighter = None
+    if req.finished_kg is not None and repaired(out.assessment):
+        left = min(int(number("refine_lighter_decodes")), most - decodes - used)
+        look = _designer(brief, req, genome, axes)
+        lighter = lighter_search(axes, out.x, look, brief, left)
+        if lighter is not None and lighter.x != out.x:
+            r = _point(brief, req, genome, axes, lighter.x)[1]
+            after = cruise_numbers(lighter.design, lighter.assessment, brief, r)
+            out = replace(out, x=lighter.x, assessment=lighter.assessment)
+    row = _row(brief, genome, req, axes, first, out, decodes, pinned)
     kept = after if row["status"] != CANNOT_REPAIR else before
-    return {**row, "cruise": cruise_record(before, kept, used)}
+    shed = {} if lighter is None else {"lighter": lighter.record()}
+    return {**row, "cruise": cruise_record(before, kept, used), **shed}
 
 
 def _ref_area(
@@ -324,19 +336,23 @@ def _refine_task(
 
 
 def run_refine(
-    folder: Path, workers: int, limits: RefineLimits = YAML_LIMITS
+    folder: Path,
+    workers: int,
+    limits: RefineLimits = YAML_LIMITS,
+    pool: ProcessPoolExecutor | None = None,
 ) -> tuple[dict[str, object], float]:
-    """Refine every finalist of a design dir on the worker pool, within `limits` evaluations each;
-    writes refined.json and refined.md; returns the payload and the wall time [s]."""
+    """Refine every finalist of a design dir on the worker pool (`pool`: one that others share,
+    else its own), within `limits` evaluations each; writes refined.json and refined.md; returns
+    the payload and the wall time [s]."""
     b, req = load_folder(folder)
     req = own_requirements(req)
     source = json.loads((folder / FINALISTS_FILE).read_text(encoding="utf-8"))
     finalists = source["finalists"]
     genomes = np.array([f["genome"] for f in finalists]).reshape(len(finalists), -1)
     start = time.perf_counter()
-    with worker_pool(workers) as pool:
+    with nullcontext(pool) if pool else worker_pool(workers) as use:
         fn = functools.partial(_refine_task, brief=b, req=req, limits=limits)
-        rows = list(pool.map(fn, genomes, chunksize=1))
+        rows = list(use.map(fn, genomes, chunksize=1))
     wall = time.perf_counter() - start
     payload = refined_payload(finalists, rows, source)
     write_json(folder / REFINED_FILE, payload)
@@ -359,9 +375,9 @@ def refined_payload(finalists: list[dict], rows: list[dict], source: dict) -> di
     }
 
 
-def refine_cmd(folder: Path, workers: int) -> Summary:
+def refine_cmd(folder: Path, workers: int, limits: RefineLimits = YAML_LIMITS) -> Summary:
     """`refine`: refined.json and refined.md in the design dir; stdout carries the wall time."""
-    payload, wall = run_refine(folder, workers)
+    payload, wall = run_refine(folder, workers, limits)
     return {
         "cmd": "refine",
         "counts": payload["counts"],

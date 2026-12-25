@@ -1,0 +1,13 @@
+# mission: "Survey a 2 km coastline for 45 minutes, hand-launched, carrying a 200 g camera."
+# P1 test brief (plan2.md): every P1-P7 gate uses it. Fields the sentence omits are `# assumed`
+# (no user available, unattended run); the skill would have asked for them.
+payload_mass_kg: 0.2                # asked: "200 g camera"
+payload_box_m: [0.05, 0.05, 0.04]   # assumed: camera box, same as the U8 coastline brief
+span_max_m: 2.0                     # assumed: same as the U8 coastline brief
+cruise_speed_ms: 18                 # assumed: hand-launch survey cruise, as m01 and m07
+endurance_min: 45                   # asked: "for 45 minutes"
+launch: hand                        # asked: "hand-launched"
+gust_ms: 8                          # from: "coastline" (cue "coast": gust_ms raised from 5; assumed value)
+n_limit: 4.5                        # from: "coastline" (cue "coast": n_limit raised from 4; assumed value, as m07)
+controls:
+  payload_view: down                # from: "Survey ... carrying a 200 g camera"

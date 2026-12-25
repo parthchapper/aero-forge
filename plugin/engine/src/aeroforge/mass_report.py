@@ -88,7 +88,10 @@ def mass_breakdown_rows(d: Design, req: Requirements, payload_mass_kg: float) ->
         f"{(own - req.mtow_kg) / req.mtow_kg:+.1%} of it.",
         f"- Mass target: {mass_target_kg(req, True) * 1000:.0f} g (the derived MTOW with the glue,"
         " wiring and linkage lines counted, as in the table)."
-        if req.mass_target_kg
+        if req.mass_target_kg and req.finished_kg is None
+        else f"- Motor, propeller, wing and spars are sized for {req.finished_kg * 1000:.0f} g;"
+        " weight alone fails nothing, only a mass limit the brief sets."
+        if req.finished_kg
         else "- Mass target: the baseline MTOW (requirements.json has no own-mass target).",
     ]
     return rows

@@ -104,6 +104,8 @@ def _move(
     floor = now.area_m2 * (now.stall_ms / allow) ** 2 * number("refine_stall_area_margin")
     area = min(max(now.area_m2 / need, floor), now.area_m2) if shrink else now.area_m2
     left = need * area / now.area_m2
+    # m2 per unit of the area gene: a drone sized for its own weight has its own (own_weight.py)
+    unit_m2 = req.lifting_area_min_m2 if req.finished_kg is None else now.area_m2 / scale_now
     out = list(x)
     smallest = number("refine_cruise_min_move")
     if (now.area_m2 - area) / now.area_m2 < smallest and left < 1.0 + smallest:
@@ -111,7 +113,7 @@ def _move(
     for k, axis in enumerate(axes):
         if axis.name == AREA_AXIS and area < now.area_m2:
             new = now.area_m2 - share * (now.area_m2 - area)
-            delta = new / req.lifting_area_min_m2 - scale_now
+            delta = new / unit_m2 - scale_now
             out[k] = float(np.clip(x[k] + delta, axis.lo, axis.hi))
         elif axis.kind == CRUISE and left > 1.0:
             out[k] = float(np.clip(x[k] / left ** (share / 2), axis.lo, axis.hi))

@@ -30,7 +30,7 @@ from aeroforge.timings import append_history, record, stage_of
 
 COMPUTE_ERRORS = (FacetError, AeroError, GeometryError, MeshError, DecodeError, InfeasibleError)
 EXIT_FAILED, EXIT_BAD_INPUT, EXIT_ENVIRONMENT = 1, 2, 3
-HISTORY_COMMANDS = ("search", "verify", "demo", "report")
+HISTORY_COMMANDS = ("search", "verify", "demo", "report", "team-run", "team-finish")
 TIMED_COMMANDS = ("search", "refine", "verify", "tunnel", "build", "render", "report")
 log = logging.getLogger("aeroforge")
 
@@ -149,6 +149,15 @@ def _search_parsers(sub: argparse._SubParsersAction) -> None:
     )
     refine.add_argument("folder", type=Path)
     refine.add_argument("--workers", type=int, default=workers)
+    refine.add_argument("--evaluations", type=int, default=None, help="per finalist (default: 50)")
+    refine.add_argument("--history", type=Path, default=DEFAULT_HISTORY)
+    for timed in (search, refine):
+        timed.add_argument(
+            "--minutes",
+            type=float,
+            default=None,
+            help="time for the whole run: lowers refine, then the search (give the same to both)",
+        )
     verify = sub.add_parser("verify", help="design dir -> check.json per finalist")
     verify.add_argument("folder", type=Path)
     verify.add_argument("--history", type=Path, default=DEFAULT_HISTORY)
@@ -225,8 +234,17 @@ def _search_run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
     from aeroforge.demo_cli import demo_cmd
     from aeroforge.refine_cli import refine_cmd
     from aeroforge.search_cli import search_cmd, verify_cmd
+    from aeroforge.time_split import numbers_for_one, with_evaluations
 
-    budget = getattr(args, "budget", 1)
+    budget, limit = getattr(args, "budget", 1), getattr(args, "evaluations", None)
+    if getattr(args, "minutes", None) is not None:
+        if budget not in (None, 1) or limit is not None:
+            raise InputError("--minutes works out the budget and evaluations: give one or other")
+        one = numbers_for_one(args.folder, args.minutes, args.history.parent)
+        args.budget, limit = one.budget, one.evaluations
+        budget = args.budget
+    if limit is not None and limit < 1:
+        raise InputError("--evaluations must be >= 1")
     if args.workers < 1 or (budget is not None and budget < 1) or getattr(args, "runs", 1) < 1:
         raise InputError("--workers, --budget and --runs must be >= 1")
     if args.cmd == "search":
@@ -234,7 +252,8 @@ def _search_run(args: argparse.Namespace) -> tuple[dict[str, object], int]:
             args.folder, args.seed, args.budget, args.history, args.workers, args.randomness
         )
     elif args.cmd == "refine":
-        summary = refine_cmd(args.folder, args.workers)
+        summary = refine_cmd(args.folder, args.workers, with_evaluations(limit))
+        summary |= {"evaluations_per_finalist": limit} if limit is not None else {}
     elif args.cmd == "verify":
         summary = verify_cmd(args.folder, args.history, args.workers)
     else:
@@ -265,6 +284,12 @@ def _time_stage(args: argparse.Namespace, summary: dict[str, object], wall_s: fl
     extra: dict[str, object] = {"finalist": finalist} if finalist else {}
     if args.cmd == "search":
         extra["budget"] = summary.get("budget_used")
+    if summary.get("evaluations_per_finalist"):
+        from aeroforge.time_split import full_evaluations
+
+        extra["share"] = round(
+            int(str(summary["evaluations_per_finalist"])) / full_evaluations(), 3
+        )
     if "cpu_share" in summary:
         extra["cpu_share"] = summary["cpu_share"]
     record(args.folder, stage_of(args.cmd, getattr(args, "full", False), finalist), wall_s, **extra)
