@@ -13,13 +13,13 @@ import numpy as np
 import pytest
 from test_t3_team_run import fake_stages
 
-from aeroforge import dock_checks, dock_path, mini_file, team_stages, team_work
+from aeroforge import dock_checks, dock_path, dock_state, mini_file, team_stages, team_work
 from aeroforge.acceptance import accepted, critic_ids, feasible_first
 from aeroforge.brief import load_brief
 from aeroforge.checks import CheckReport, evaluate
 from aeroforge.dock_checks import judged, with_docking
 from aeroforge.dock_page import words
-from aeroforge.docked import LEFT, RIGHT, docked_design, main_wing, tip
+from aeroforge.docked import BOTH, LEFT, RIGHT, docked_design, main_wing, tip
 from aeroforge.mass import BASIS_OWN
 from aeroforge.mini_file import with_mini, write_mini
 from aeroforge.models import Brief, Carries, Design, Requirements
@@ -231,3 +231,17 @@ def test_air_lines_fit_the_page_at_any_size() -> None:
     assert units_for([-0.2, 0.6, 1.5]) == UNITS  # a drone: the format of every page so far
     for span in (4.5, 6.0, 40.0):
         assert 32767 * 0.99 < units_for([-0.2, 0.9, span]) * max(span, 0.9 + 0.8 * span) <= 32767
+
+
+def test_a_balance_point_off_the_middle_takes_the_same_aileron_docked_and_alone(
+    two: Carrier,
+) -> None:
+    d, _, b, req = two
+    x = dock_checks._case(d, b, req)
+    first, *rest = x.items
+    beside = first.model_copy(update={"xyz_m": (first.xyz_m[0], -0.1, first.xyz_m[2])})
+    x = dataclasses.replace(x, items=(beside, *rest))
+    v = x.cruise_ms
+    here, both = dock_state.alone(x), dock_state.Held(x, BOTH, v).at(v)[1]
+    assert here.cg_m[1] < 0 < here.aileron_deg  # heavy on the left: hold the left wing up
+    assert here.aileron_deg == pytest.approx(both.aileron_deg, abs=0.05)
