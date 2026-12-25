@@ -20,6 +20,23 @@ def _cylinder(r_m: float, a: np.ndarray, b: np.ndarray) -> cq.Solid:
     return cq.Solid.makeCylinder(r_m, float(np.linalg.norm(d)), pnt=_v(a), dir=_v(d))
 
 
+def _rod(r_m: float, path: np.ndarray, over_m: float, ends_m: float) -> cq.Shape:
+    """Solid rod along the path: its pieces overlap by over_m, its ends stick out by ends_m."""
+    pieces = []
+    for k in range(len(path) - 1):
+        a, b = path[k], path[k + 1]
+        d = (b - a) / np.linalg.norm(b - a)
+        before, after = over_m if k else ends_m, over_m if k < len(path) - 2 else ends_m
+        pieces.append(_cylinder(r_m, a - d * before, b + d * after))
+    return pieces[0].fuse(*pieces[1:]) if len(pieces) > 1 else pieces[0]
+
+
+def _bored_tube(it: Internal) -> cq.Shape:
+    """The tube as one solid rod, bored after its pieces are joined."""
+    path, over = np.asarray(it.path_m), it.od_m / 2
+    return _rod(it.od_m / 2, path, over, 0.0).cut(_rod(it.id_m / 2, path, over, it.od_m))
+
+
 def _tube(it: Internal) -> cq.Shape:
     """Hollow (id_m > 0) or solid rod along the path; inner kinks overlap by one radius."""
     path = np.asarray(it.path_m)
@@ -78,13 +95,24 @@ def _disc(it: Internal) -> cq.Shape:
 BUILDERS = {"tube": _tube, "box": _box, "disc": _disc}
 
 
+def _solid(name: str, it: Internal) -> cq.Solid:
+    """The item's solid. OCC cannot always join two thin tubes that meet at a small kink; such a
+    tube is joined as a solid rod first and bored after."""
+    try:
+        return checked_solid(name, BUILDERS[it.shape](it).clean())
+    except Exception:  # OCC raises untyped errors too
+        if it.shape != "tube" or it.id_m <= 0.0 or len(it.path_m) < 3:
+            raise
+        return checked_solid(name, _bored_tube(it).clean())
+
+
 def internal_parts(items: tuple[Internal, ...]) -> dict[str, cq.Solid]:
     """Every internal instance by stable name (`spar_surface0_R`, `bay_battery`, ...)."""
     parts: dict[str, cq.Solid] = {}
     for it in items:
         names = instance_names(it.name, it.mirrored)
         try:
-            solid = checked_solid(names[-1], BUILDERS[it.shape](it).clean())
+            solid = _solid(names[-1], it)
         except GeometryError:
             raise
         except Exception as exc:  # OCC raises untyped errors; surface them as the typed one.
