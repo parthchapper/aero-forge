@@ -39,6 +39,8 @@ or close; the user gates below were not waited for. Review them in any order. Co
 - The mini is f05 in both: 0.97 kg, 1 propeller, wings come off (unhook the servo pushrods first), and no listed servo of 1.1 kg cm fits it.
 - f04's CAD builds now. **Recommended: f04.** Verify put f03 first, and no critic looked at the pictures in this run.
 - Found and fixed: `docked.md` said 0 deg of aileron for the carrier alone, also when its balance point is off the middle (f03: +1.1 deg).
+- Known, not fixed: on a thin body with its battery far forward, a hatch can stick out of the skin. Such a design cannot be built, so it is never
+  the pick (1 of about 90 finalists in the four real runs). A bought part that would cause it is refused.
 - **Open question:** nothing refuses or ranks lower a drone whose boxes sit side by side with the battery off the middle. It was so in 1.1 too.
   Recommended: put the battery in the middle in that layout, after 2.0, because it changes normal single-drone results.
 
