@@ -2,6 +2,7 @@
 docked.md with the docking checks and what an autopilot needs to know. aero-forge does not write
 the docking software."""
 
+import json
 import logging
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from aeroforge.models import Carries
 
 log = logging.getLogger(__name__)
 PAGE, WORDS, MODEL, AIR = "docked.html", "docked.md", "docked.glb", "docked.json"
+PLACE = "docked_place.json"  # the angle a mini is held at, for the team page
 MEANS = {
     "dock_shape": "the wingtips suit the joint",
     "dock_docked": "the whole aircraft passes the normal checks, and the battery lasts",
@@ -73,6 +75,14 @@ def words(name: str, c: Carries, results: list, info: Docking) -> list[str]:
     return [*lines, "", "Sizes and weights of the joint, and the limits above, are assumed."]
 
 
+def angle_of(folder: Path) -> float:
+    """The angle a finished carrier holds its minis at [deg]; 0 when its docked page failed."""
+    path = folder / PLACE
+    return (
+        float(json.loads(path.read_text(encoding="utf-8"))["angle_deg"]) if path.is_file() else 0.0
+    )
+
+
 def dock_pages(folder: Path) -> list[str]:
     """A pool task: docked.md and docked.html of a carrier's adopted design; the lines of
     docked.md, for the team report."""
@@ -86,6 +96,7 @@ def dock_pages(folder: Path) -> list[str]:
     results, info = judged(d, report, b, req)
     assert req.carries is not None  # judged refuses a drone that carries nothing
     lines = words(folder.name, req.carries, results, info)
+    (folder / PLACE).write_text(json.dumps({"angle_deg": info.angle_deg}), encoding="utf-8")
     note = _page(folder, docked_inputs(d, b, req, info.angle_deg), b.payload_mass_kg)
     lines += [note] if note else []
     text = "\n".join([f"# {folder.name} with its minis", "", *lines]) + "\n"

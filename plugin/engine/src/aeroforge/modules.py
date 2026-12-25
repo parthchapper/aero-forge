@@ -241,6 +241,16 @@ def rows_of(p: Plan) -> list[dict[str, object]]:
     return rows
 
 
+def kg_by_module(folder: Path) -> dict[str, float]:
+    """What each module of a finished drone weighs, from its modules.yaml; {} without one."""
+    path = folder / MODULES_FILE
+    if not path.is_file():
+        return {}
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    rows = next(iter(data["drones"].values()))["modules"]
+    return {r["module"]: r["mass_g"] / 1000 for r in rows}
+
+
 def write_modules(path: Path, plans: list[Plan], sizes: tuple[float, ...]) -> None:
     """modules.yaml of a drone (one plan) or of a team."""
     data = {

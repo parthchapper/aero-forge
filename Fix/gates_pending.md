@@ -73,12 +73,19 @@ All three: 18 m/s cruise, 5 m/s of wind (16.6 m/s over the ground on average), 1
 
 ### T6 gate: modules and parts to buy. WAITING
 
-- After T5's gate run, open `designs/two_minis/team_report.md`, sections "Modules" and "Parts to buy", and `team_parts.csv` beside it.
+- After T5's gate run, open `designs/two_minis/team.md`, sections "Modules" and "Parts to buy", and `team_parts.csv` beside it.
 - Pass if: you could order the parts from the list, and you know what to swap after a crash.
 - Please check: the camera comes out through its hatch (no nose that comes off, the battery sits in front of it), and tails are not shared.
 - Not bought from a list: propellers and ESP32 boards. They are in the file, marked.
 - Fixed on 2026-12-25: servo trays, motor mounts and the place of the speed controller follow the bought part; one that does not fit
   is refused. Assumed: a servo lies on its side, 0.5 mm room round servos and motors, 1 mm round a speed controller.
+
+### T7 gate: the team page. WAITING
+
+- After T5's gate run, open `designs/two_minis/team.html` (it needs the internet for three.js) and read `team.md` beside it.
+- Try: docked, one away, docking (move the slider), then "side by side" with "take apart".
+- Pass if: you see how the drones dock, how they come apart, and which one does what.
+- Checked so far with the test carrier and mini in Chrome: all views draw, no console errors, 1.4 MB.
 
 ### Question: one frozen test depends on the cloud machine's processor (nothing waits for this)
 

@@ -1,7 +1,6 @@
 """Does each type of a team earn its place? (plan 4 T4). Each finished drone, as built, is checked
 against the briefs of the other types; the user decides what to do with the answer."""
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -12,7 +11,6 @@ from aeroforge.models import Brief, Design, Requirements
 from aeroforge.team import Team
 from aeroforge.team_size import Size, plain_test
 
-REPORT = "team_report.md"
 FITS = "payload_box"  # beside the checks: the other type's payload in this drone's payload place
 SPAN = "span"
 
@@ -120,7 +118,7 @@ def report_lines(
     swaps: dict[tuple[str, str], Swap | str],
     modules: bool = False,
 ) -> list[str]:
-    """team_report.md: the plain test first, then the counts and the swap test."""
+    """The start of team.md: the plain test first, then the counts and the swap test."""
     lines = [plain_test(team, sizes), "", f"# Team: {team.mission or team.job.words()}", ""]
     lines += [f"Job: {team.job.words()}, in {team.job.wind_ms:g} m/s of wind.", "", "## How many"]
     lines += ["", "| type | copies | spares (extra) | achieves | why |", "|---|---|---|---|---|"]
@@ -147,31 +145,3 @@ def report_lines(
         told = advice(swaps, sizes) or ["No drone does another's job as well: every type stays."]
         lines += ["", *told]
     return lines
-
-
-def write_report(
-    folder: Path,
-    team: Team,
-    sizes: dict[str, Size],
-    swaps: dict[tuple[str, str], Swap | str],
-    docked: dict[str, list[str]] | None = None,
-    more: list[str] | None = None,
-) -> Path:
-    """team_report.md and team_size.json of a team folder. docked: the lines on each carrier with
-    its minis on; more: the sections on modules and parts."""
-    path = folder / REPORT
-    lines = report_lines(team, sizes, swaps, bool(more))
-    for name, told in (docked or {}).items():
-        lines += ["", f"## {name} with its minis", "", *told]
-    lines += ["", *more] if more else []
-    text = "\n".join(lines) + "\n"
-    path.write_text(text, encoding="utf-8", newline="\n")
-    data = {
-        "counts": {n: vars(s) for n, s in sizes.items()},
-        "swaps": [
-            {"drone": a, "job": b} | (vars(s) if isinstance(s, Swap) else {"error": s})
-            for (a, b), s in swaps.items()
-        ],
-    }
-    (folder / "team_size.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
-    return path

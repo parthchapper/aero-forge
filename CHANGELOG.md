@@ -75,7 +75,7 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
   fails. A number the user gives wins; `team-plan` says when it is too small. The brief hook accepts such a brief inside a team.
 - **`copies: auto`** (`team_size.py`) works the count out for routes, areas, points and always-on jobs, rounded up, with the reason
   and what the number achieves. Spares (1 in 5) are listed apart. An impossible job names what blocks it.
-- **Swap test and plain test** (`team_swap.py`): `team-finish` writes `team_report.md`. Its first line says whether one drone, or
+- **Swap test and plain test** (`team_swap.py`): `team-finish` writes `team.md`. Its first line says whether one drone, or
   copies of one type, do the job as well. Each finished drone is checked, as built, on the briefs of the others (tier 2, own mass);
   minis, carriers and free-flying types are compared only among themselves. The user decides about a merge.
 - New optional settings: `turnaround_min` and `distance_km` of a job, `job_min` and `landing_km` of a mini. Assumed numbers are in
@@ -92,7 +92,7 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
   spar is sized with the minis on, for 4 g with 30 % of their lift gone and 1.5 g with none.
 - **Nine checks** (`dock_checks.py`) in refine, verify and as built, never in the search. A carrier passes only with them.
 - `team-finish` adds `docked.html` (the docked aircraft in its own wind tunnel) and `docked.md` (checks, and weight, balance,
-  aileron and thrust in each state for the autopilot) to the carrier, and a section to `team_report.md`.
+  aileron and thrust in each state for the autopilot) to the carrier, and a section to `team.md`.
 - **Another mini repeats only the carrier's verify, previews and pages**; its search, finalists and refine stay as they were.
 - **The asked propeller count ranks first** among finalists that pass (`wishes.py`); the summary says when the pick has another.
   The docked page shows air at any size, and a tube OCC cannot join (f04's spar) is bored after joining. The carrier-alone row gives the aileron
@@ -115,8 +115,24 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
   further inside a slim pod, the speed controller has a free place behind it. A part that does not fit is refused, and the list says so.
 - A calculated motor (150 W/kg) too weak for the power check becomes a real one that is strong enough; the verdict on a type follows its parts.
 - Shared across the team: batteries, cameras, motors, speed controllers, servos and joints. **Tails are not shared**, their sizes differ.
-- `team-finish` writes `modules.yaml`, `team_parts.csv` and both tables in `team_report.md`; spares are counted per module.
+- `team-finish` writes `modules.yaml`, `team_parts.csv` and both tables in `team.md`; spares are counted per module.
 - Both are off for a single drone unless its brief says `modules: "on"` or `real_parts: "on"`. All sizes are assumed (`module_rules.yaml`).
+
+### T7: team report and 3D view (t7-wip, 2026-12-24)
+
+- **The first line says what the minis are for** (2026-12-25): "The patrol needs only the carrier. The minis take the close photos."
+  `does` of a mini in team.yaml holds the words.
+- **A design whose CAD fails is never the pick:** `team-finish` takes the next finalist and says so.
+- **`team.md`** (`team_report.py`, replaces `team_report.md`): the plain test, any LOOKS-ONLY banner, one table of the types, counts, swap
+  test, docking, modules, parts, a timeline of the first round, and the limits. A section appears only when its results exist.
+- **`team.html`** (`team_page.py`, `team_mesh.py`): every type at one scale with a 1 m line, links to each type's pages, and for a carrier
+  the three stages docked, one away and docking. A slider takes the drones apart into their modules.
+- The shapes come from each type's `assembly.glb`: outer parts, coarser, a pair stored once. About 0.7 MB per type instead of 5.8.
+- "One away" and "docking" use the place, angle and path of the docking checks (`docked_place.json` keeps the angle).
+- One drone of each type is drawn; a box shows every copy (at most 20, assumed). The number of copies is always written.
+- "Flies" is the asked time times the energy check's margin; the report says that real aircraft did worse.
+- A page that fails never stops `team-finish`; its result says why. three.js comes from the internet, as in `viewer.html`.
+- A normal single run is untouched: it writes neither file.
 
 ## 1.1.0 (2026-12-24)
 
