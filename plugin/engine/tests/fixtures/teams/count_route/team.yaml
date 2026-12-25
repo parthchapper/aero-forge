@@ -1,0 +1,4 @@
+mission: "See every point of 10 km of coast again within 15 minutes"
+job: {kind: route, length_km: 10, revisit_min: 15}
+types:
+  scout: {copies: auto}

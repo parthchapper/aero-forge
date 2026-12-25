@@ -88,9 +88,11 @@ def team_plan(path: Path) -> tuple[Summary, int]:
     """The team's table: type, job, copies, who carries it, expected minutes, weight, verdict.
     Minutes are for designing a type once: copies cost nothing."""
     from aeroforge.team import TEAM_FILE, load_team
+    from aeroforge.team_size import plain_test, sized
 
     folder = path if path.is_dir() else path.parent
     team = load_team(folder / TEAM_FILE if path.is_dir() else path)
+    team, sizes = sized(team, folder)
     types = [_type_plan(team, folder, name) for name in team.order()]
     lines = [
         (
@@ -111,7 +113,11 @@ def team_plan(path: Path) -> tuple[Summary, int]:
         "team": folder.resolve().name,
         "mission": team.mission,
         "job": team.job.model_dump(),
+        "plain_test": plain_test(team, sizes),
         "table": table_lines(lines),
+        "counts": {
+            n: f"{s.copies} + {s.spares} spare: {s.achieves}; {s.why}" for n, s in sizes.items()
+        },
         "types": types,
         "expected_min": round(sum(float(str(t["expected_min"])) for t in types), 1),
         "feasible": ok,
@@ -144,7 +150,8 @@ def _type_plan(team: "Team", folder: Path, name: str) -> Summary:
     from aeroforge.paths import HOME_DIR
     from aeroforge.physics_cli import _plain_fields
     from aeroforge.resolve import resolve_controls
-    from aeroforge.team import TeamError, type_brief
+    from aeroforge.team import TeamError
+    from aeroforge.team_brief import type_brief
     from aeroforge.timings import estimate
 
     b, notes = type_brief(team, folder, name)

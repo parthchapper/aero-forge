@@ -22,7 +22,7 @@ from pydantic import (
 
 from aeroforge.constants import number
 from aeroforge.errors import InputError
-from aeroforge.models import Brief, Frozen, UnitInterval
+from aeroforge.models import Frozen, UnitInterval
 from aeroforge.paths import TEAM_FILE
 
 BRIEF_FILE = "brief.yaml"
@@ -44,6 +44,8 @@ class TeamError(InputError):
 
 class _Job(Frozen):
     wind_ms: NonNegativeFloat = Field(default_factory=lambda: number("team_wind_ms"))
+    # on the ground between two flights of a drone: battery swap and checks
+    turnaround_min: NonNegativeFloat = Field(default_factory=lambda: number("team_turnaround_min"))
 
 
 class RouteJob(_Job):
@@ -68,6 +70,7 @@ class AreaJob(_Job):
     strip_m: PositiveFloat
     overlap: float = Field(default_factory=lambda: number("team_area_overlap"), ge=0.0, lt=1.0)
     time_limit_min: PositiveFloat
+    distance_km: NonNegativeFloat = 0.0  # from the base
 
     def words(self) -> str:
         """The job in a few words."""
@@ -84,6 +87,7 @@ class PointsJob(_Job):
     spacing_km: PositiveFloat
     minutes_each: NonNegativeFloat
     time_limit_min: PositiveFloat
+    distance_km: NonNegativeFloat = 0.0  # from the base
 
     def words(self) -> str:
         """The job in a few words."""
@@ -114,11 +118,14 @@ Job = Annotated[RouteJob | AreaJob | PointsJob | AlwaysOnJob, Field(discriminato
 class DroneType(Frozen):
     """One type of drone: what the team adds, and the choices any single drone takes."""
 
-    copies: int | None = None  # None: 1, or for a mini as many as the carriers carry
+    # None: 1, or for a mini as many as the carriers carry; "auto": what the job needs
+    copies: int | Literal["auto"] | None = None
     propellers: int | None = None  # all of them while docked
     carries: dict[str, int] | None = None
     side: Literal["left", "right"] | None = None  # of a single mini; None = right
     air_docking: bool | None = None  # None = on for a carrier
+    job_min: PositiveFloat | None = None  # a mini's own job, away from its carrier
+    landing_km: PositiveFloat | None = None  # a mini's way to a landing place; None = the base
     controls: dict[str, Any] | None = None
     alienness: UnitInterval | None = None
     seed: NonNegativeInt | None = None
@@ -145,9 +152,10 @@ class Team(Frozen):
         )
 
     def copies(self, name: str) -> int:
-        """How many of this type fly: a mini's default is one for every place that carries it."""
+        """How many of this type fly: a mini's default is one for every place that carries it. An
+        "auto" that team_size.py has not worked out yet counts as unset."""
         given = self.types[name].copies
-        return given if given is not None else (self.places(name) or 1)
+        return given if isinstance(given, int) else (self.places(name) or 1)
 
     def places(self, name: str) -> int:
         """Minis of this type that all copies of its carriers hold."""
@@ -195,9 +203,10 @@ def parse_team(raw: object) -> Team:
     _check_names(team)
     for name in team.types:
         _check_load(team, name)
+        _check_mini(team, name)
     for name in team.types:
         _check_propellers(team, name)
-        _check_copies(team, name)
+        check_copies(team, name)
     return team
 
 
@@ -276,6 +285,18 @@ def _check_load(team: Team, name: str) -> None:
         )
 
 
+def _check_mini(team: Team, name: str) -> None:
+    """The settings that only mean something for a mini."""
+    if team.carriers_of(name):
+        return
+    for key in ("job_min", "landing_km"):
+        if getattr(team.types[name], key) is not None:
+            raise TeamError(
+                f"{name}: `{key}` is for a mini, and nothing carries {name}",
+                f"remove `{key}`; its brief sets the endurance or range of {name}",
+            )
+
+
 def _check_propellers(team: Team, name: str) -> None:
     """The count must leave the drone 1 to 3 of its own, and agree with prop_pattern."""
     t, own, load = team.types[name], team.own_propellers(name), team.carried(name)
@@ -309,7 +330,8 @@ def _check_propellers(team: Team, name: str) -> None:
         )
 
 
-def _check_copies(team: Team, name: str) -> None:
+def check_copies(team: Team, name: str) -> None:
+    """At least one copy, and a mini for every place on the carriers."""
     copies, places = team.copies(name), team.places(name)
     if copies < 1:
         raise TeamError(
@@ -321,53 +343,3 @@ def _check_copies(team: Team, name: str) -> None:
             f"{name}: {copies} copies, but the carriers hold {places}",
             f"set `copies: {places}`, or leave `copies` out",
         )
-
-
-# --- the brief of one type -------------------------------------------------------------------
-
-
-def type_brief(team: Team, folder: Path, name: str) -> tuple[Brief, list[str]]:
-    """(brief, notes) that a type is designed to: its own brief.yaml, the choices team.yaml makes
-    for it, its propellers, and for a mini the carrier's launch and cruise speed (they take off
-    and cruise as one aircraft). Writes nothing."""
-    raw, notes = _raw_brief(folder, name), []
-    t = team.types[name]
-    changes = {k: getattr(t, k) for k in BRIEF_CHOICES if getattr(t, k) is not None}
-    for carrier in team.carriers_of(name)[:1]:
-        lead = _raw_brief(folder, carrier)
-        changes |= {k: lead[k] for k in ("launch", "cruise_speed_ms") if k in lead}
-    for key, value in changes.items():
-        value = list(value) if isinstance(value, tuple) else value
-        if raw.get(key) not in (None, value):
-            notes.append(f"{key} is {value} (its brief.yaml says {raw[key]})")
-        raw[key] = value
-    controls = dict(raw.get("controls") or {}) | dict(t.controls or {})
-    own = team.own_propellers(name)
-    if own is not None:
-        if controls.get("prop_pattern") not in (None, PATTERNS[own]):
-            notes.append(f"prop_pattern is {PATTERNS[own]} (the team's propeller count)")
-        controls["prop_pattern"] = PATTERNS[own]
-    if controls:
-        raw["controls"] = controls
-    try:
-        return Brief.model_validate(raw), notes
-    except ValidationError as exc:
-        first = exc.errors()[0]
-        where = ".".join(str(p) for p in first["loc"]) or "brief"
-        raise TeamError(
-            f"{name}: {where}: {first['msg']}",
-            f"correct {name}/{BRIEF_FILE} or its team.yaml entry",
-        ) from exc
-
-
-def _raw_brief(folder: Path, name: str) -> dict:
-    path = folder / name / BRIEF_FILE
-    if not path.is_file():
-        raise TeamError(f"{name} has no brief yet ({path})", f"write {name}/{BRIEF_FILE} first")
-    try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError) as exc:
-        raise TeamError(f"{path}: {exc}", "correct the YAML of that brief") from exc
-    if not isinstance(raw, dict):
-        raise TeamError(f"{path} is empty", f"write {name}/{BRIEF_FILE} first")
-    return raw

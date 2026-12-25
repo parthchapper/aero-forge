@@ -13,7 +13,8 @@ from aeroforge.cli import main
 from aeroforge.derive import derive
 from aeroforge.models import Brief, Requirements
 from aeroforge.search_cli import brief_hash
-from aeroforge.team import TeamError, load_team, parse_team, type_brief
+from aeroforge.team import TeamError, load_team, parse_team
+from aeroforge.team_brief import type_brief
 
 FIXTURES = Path(__file__).parent / "fixtures"
 TEAMS = FIXTURES / "teams"

@@ -11,6 +11,7 @@ from pathlib import PureWindowsPath
 
 DESIGNS_DIR, BRIEF_NAME, TEAM_NAME = "designs", "brief.yaml", "team.yaml"
 MAX_LINES = 5
+NO_MISSION = "give exactly one of endurance_min and range_km"
 EXIT_OK, EXIT_ENV, EXIT_BLOCK = 0, 1, 2
 
 
@@ -40,8 +41,19 @@ def errors(path: str) -> list[str]:
     except (OSError, yaml.YAMLError) as exc:
         return [f"{type(exc).__name__}: {exc}"]
     except ValidationError as exc:
+        if [e["msg"] for e in exc.errors()] == [f"Value error, {NO_MISSION}"] and in_team(path):
+            return []  # team.yaml's job gives the range or endurance (plan 4 T4)
         return [f"{'.'.join(map(str, e['loc'])) or 'brief'}: {e['msg']}" for e in exc.errors()]
     return []
+
+
+def in_team(path: str) -> bool:
+    """True for the brief of a type of a team that leaves out both range and endurance."""
+    from pathlib import Path
+
+    text = Path(path).read_text(encoding="utf-8")
+    left_out = "endurance_min" not in text and "range_km" not in text
+    return left_out and (Path(path).parent.parent / TEAM_NAME).is_file()
 
 
 def team_errors(path: str) -> list[str]:

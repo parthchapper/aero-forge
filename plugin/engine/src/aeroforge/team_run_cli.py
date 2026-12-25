@@ -9,7 +9,8 @@ from pathlib import Path
 
 from aeroforge.constants import number
 from aeroforge.paths import TEAM_FILE
-from aeroforge.team import Team, TeamError, load_team, type_brief
+from aeroforge.team import Team, TeamError, load_team
+from aeroforge.team_brief import type_brief
 from aeroforge.team_state import LOG_FILE, State, is_running, read_state
 from aeroforge.team_work import DONE, brief_key
 from aeroforge.time_split import Numbers, split

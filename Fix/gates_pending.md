@@ -33,6 +33,17 @@ or close; the user gates below were not waited for. Review them in any order. Co
 - Pass if: it ends in time, and each type has a passing design or says plainly that none passed.
 - Weight rule, old way against new on the coastline brief: the comparison is running; its numbers come here.
 
+### T4 gate: the counts. WAITING
+
+From `plugin/engine`: `PY -m aeroforge team-plan tests/fixtures/teams/count_route` (then `count_area`, `count_always`).
+All three: 18 m/s cruise, 5 m/s of wind (16.6 m/s over the ground on average), 15 min on the ground between flights.
+
+- 10 km route, every point seen again within 15 min: **3 drones** (every 12 min). A trip takes 20 min, then 15 on the ground.
+- 5 km2 in 80 m strips (20 % overlap) within 60 min: **2 drones**. One covers 3.83 km2 in one 60 min flight.
+- Always one on station 6 km away: **2 drones**. Of every 67 min, one is on station for 40.
+- Each count has 1 spare, listed apart. Pass if: you agree with the numbers and the reasons.
+- Please check the assumed ones: 15 min on the ground, 40 min on station, flights of at most 90 min, a mini's job of 10 min.
+
 ### Question: may the old experimental flow be deleted? (nothing waits for this)
 
 `viewer.html` no longer uses it. Recommended: yes, delete. Until you answer, everything stays on disk, unused:
