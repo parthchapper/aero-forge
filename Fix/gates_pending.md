@@ -22,12 +22,25 @@ or close; the user gates below were not waited for. Review them in any order. Co
   | | carrier f00 | 2.29 kg | 33 min | passes, all nine docking checks too |
 
 - Found on the way and fixed: a carrier without a body crashed T6's split; scipy's `linprog` hung refine for hours (T5).
-- **Open question: the propeller count is not kept.** `two_minis` asks for 4 while docked, so 2 on the carrier, but the pick f01 has 1. The decoder
-  drops pods that do not fit and notes it in the report; the ranking and the team's summary do not look at it. f03 passes with 2 and is
-  built in `designs/two_minis_4props` (3.15 kg). f04 (2.70 kg) passes the checks too, but its CAD fails: `spar_surface1_R: invalid or empty solid`.
-  Recommended: rank finalists with the asked count first, and say so in the summary when none has it.
-- Small page faults, not fixed yet: a docked aircraft too large for the line format gets no air lines (`two_minis_first` and `two_minis_4props`, 3.47 m wide),
-  and `docked.md` lists a state twice.
+- The propeller question is answered (yes) and the page faults of that night are fixed; see the next section.
+
+### `two_minis` again on 2026-12-25, from the same finalists (refine, verify, team-finish: 44 minutes)
+
+| | carrier f03 (the pick) | carrier f04 (same team, other carrier) |
+|---|---|---|
+| folder | `designs/two_minis` | `designs/two_minis_f04` |
+| propellers while docked | 4, as asked | 4, as asked |
+| weight | 3.08 kg | 2.61 kg |
+| checks, nine docking checks too | all pass | all pass |
+| wings come off | yes | yes |
+| cannot be bought | its servo (6.3 kg cm; the strongest in our list has 5.5) | nothing |
+| balance point | 26 mm left of the middle | in the middle |
+
+- The mini is f05 in both: 0.97 kg, 1 propeller, wings come off (unhook the servo pushrods first), and no listed servo of 1.1 kg cm fits it.
+- f04's CAD builds now. **Recommended: f04.** Verify put f03 first, and no critic looked at the pictures in this run.
+- Found and fixed: `docked.md` said 0 deg of aileron for the carrier alone, also when its balance point is off the middle (f03: +1.1 deg).
+- **Open question:** nothing refuses or ranks lower a drone whose boxes sit side by side with the battery off the middle. It was so in 1.1 too.
+  Recommended: put the battery in the middle in that layout, after 2.0, because it changes normal single-drone results.
 
 ### T1 gate A: the full run in the cloud. PASSED by the user, 2026-12-25
 
@@ -49,7 +62,7 @@ or close; the user gates below were not waited for. Review them in any order. Co
 - Pass if: the tables say what you meant. Ten copies take the same minutes as one, minis come first, and the
   carrier's row says "2 (4 docked)" and "2 (3 docked)".
 
-### T3 gate: two types in 120 minutes. WAITING
+### T3 gate: two types in 120 minutes. PASSED by the user, 2026-12-25
 
 - Answered by T5's run of `two_minis` (it has two types), so there is no separate run.
 - Pass if: it ends in time, and each type has a passing design or says plainly that none passed.
@@ -77,7 +90,7 @@ All three: 18 m/s cruise, 5 m/s of wind (16.6 m/s over the ground on average), 1
 - Each count has 1 spare, listed apart. Pass if: you agree with the numbers and the reasons.
 - Please check the assumed ones: 15 min on the ground, 40 min on station, flights of at most 90 min, a mini's job of 10 min.
 
-### T5 gate: minis on the wingtips. WAITING
+### T5 gate: minis on the wingtips. PASSED by the user, 2026-12-25, once the asked propellers rank first (they do)
 
 - Copy `plugin/engine/tests/fixtures/teams/two_minis` to `designs/two_minis`, then from `plugin/engine`:
   `PY -m aeroforge team-run ../../designs/two_minis --minutes 120`, then `PY -m aeroforge team-finish ../../designs/two_minis`.
@@ -89,16 +102,16 @@ All three: 18 m/s cruise, 5 m/s of wind (16.6 m/s over the ground on average), 1
   with one mini 1.0 deg at cruise and 2.1 at 11 m/s; docking at 15 m/s needs 2.5 of the 5 deg allowed.
 - The planner's 4.1 deg for docking is right at 11 m/s; at 14.4 m/s I get 2.4. The drones dock at cruise speed.
 
-### T6 gate: modules and parts to buy. WAITING
+### T6 gate: modules and parts to buy. WAITING (the faults the user found are fixed; look at the new pages)
 
-- After T5's gate run, open `designs/two_minis/team.md`, sections "Modules" and "Parts to buy", and `team_parts.csv` beside it.
+- After T5's gate run, open `designs/two_minis_f04/team.md`, sections "Modules" and "Parts to buy", and `team_parts.csv` beside it.
 - Pass if: you could order the parts from the list, and you know what to swap after a crash.
 - Please check: the camera comes out through its hatch (no nose that comes off, the battery sits in front of it), and tails are not shared.
 - Not bought from a list: propellers and ESP32 boards. They are in the file, marked.
 - Fixed on 2026-12-25: servo trays, motor mounts and the place of the speed controller follow the bought part; one that does not fit
   is refused. Assumed: a servo lies on its side, 0.5 mm room round servos and motors, 1 mm round a speed controller.
 
-### T7 gate: the team page. WAITING
+### T7 gate: the team page. PASSED by the user, 2026-12-25
 
 - After T5's gate run, open `designs/two_minis/team.html` (it needs the internet for three.js) and read `team.md` beside it.
 - Try: docked, one away, docking (move the slider), then "side by side" with "take apart".
