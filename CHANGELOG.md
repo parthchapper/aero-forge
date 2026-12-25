@@ -85,7 +85,8 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 ### T5: minis on the wingtips, with air docking (t5-wip, 2026-12-24)
 
 - **A docked mini carries its own weight on its own wing**, so the search does not change. `docked.py` joins carrier and minis,
-  `lateral.py` finds the aileron and motor split that hold one-sided aircraft straight.
+  `lateral.py` finds the aileron and motor split that hold one-sided aircraft straight, without scipy's `linprog`, whose HiGHS
+  library hung a carrier's refine for hours (2026-12-25).
 - **Shape rules** come from today's controls: level tips, no joined tips, the carrier's own propellers inboard, a mini's in the centre.
 - **Joints** (80 g per wingtip, 15 g charge board, both tips of both types) and the minis' energy count from `derive` on. The
   spar is sized with the minis on, for 4 g with 30 % of their lift gone and 1.5 g with none.

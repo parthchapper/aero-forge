@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from itertools import pairwise
 
 import numpy as np
-from scipy.optimize import linprog
 
 from aeroforge.constants import number
 from aeroforge.lazy import LazyModule
@@ -215,22 +214,35 @@ class SplitResult:
 
 def motor_split(motors: list[Motor], drag_n: float, yaw_nm: float) -> SplitResult:
     """The thrusts that carry the drag and cancel the yaw (sum of drag x its y), with the busiest
-    motor as little loaded as possible. No motor brakes."""
-    n = len(motors)
+    motor as little loaded as possible. No motor brakes.
+
+    Exact, without a solver: with every motor at most at share t, the (drag, yaw) pairs they can
+    make fill a polygon that grows with t, and each of its sides belongs to one motor position y:
+    the motors on one side of y pull at t, those on the other side not at all. The side that needs
+    the largest t decides. (scipy's linprog did this until 2026-12-25: its HiGHS library hangs or
+    crashes when called from short-lived threads, as every timed evaluation is.)"""
     pull = np.array([m.most_n for m in motors])
-    rows = np.vstack([np.append(pull, 0.0), np.append(pull * [m.y_m for m in motors], 0.0)])
-    if max(abs(m.y_m) for m in motors) < 1e-9 and abs(yaw_nm) < 1e-9:
-        rows, right = rows[:1], np.array([drag_n])
+    arm = np.array([m.y_m for m in motors])
+    tol = 1e-9 * max(1.0, abs(drag_n), abs(yaw_nm))
+    share, best = max(0.0, drag_n / float(pull.sum())), None
+    for y in np.unique(arm):
+        for side in (1.0, -1.0):
+            reach = side * (arm - y)
+            need = side * (yaw_nm - y * drag_n)
+            most = float(np.sum(pull * np.maximum(reach, 0.0)))
+            if need > tol and most <= 0.0:
+                return SplitResult({m.name: float("nan") for m in motors}, float("inf"))
+            if need > tol and need / most >= share:
+                share, best = need / most, (y, reach)
+    if best is None:  # no yaw to speak of: every motor pulls the same share
+        part = np.full(len(motors), share)
     else:
-        right = np.array([drag_n, yaw_nm])
-    under = np.hstack([np.eye(n), -np.ones((n, 1))])
-    found = linprog(
-        np.append(np.zeros(n), 1.0), under, np.zeros(n), rows, right, [(0, None)] * (n + 1)
-    )
-    if not found.success:
-        return SplitResult({m.name: float("nan") for m in motors}, float("inf"))
-    thrust = {m.name: float(x * p) for m, x, p in zip(motors, found.x[:n], pull, strict=True)}
-    return SplitResult(thrust, float(found.x[-1]))
+        y, reach = best
+        part = np.where(reach > 0.0, share, 0.0)
+        at = arm == y  # the motors at y carry what is left
+        part[at] = max(0.0, drag_n - float(np.sum(pull * part))) / float(pull[at].sum())
+    thrust = part * pull
+    return SplitResult({m.name: float(t) for m, t in zip(motors, thrust, strict=True)}, share)
 
 
 def most_extra_push(own_arm_m: float, mini_arm_m: float) -> float:
