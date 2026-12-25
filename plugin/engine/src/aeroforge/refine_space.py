@@ -143,7 +143,9 @@ def tier1_axes(
         _gene_axis(g, genome, bounds, p) for g, p in zip(TIER1_GENES, (-1, 1), strict=True)
     )
     speed = _cruise_axis(req, speed_tol, base_speed_ms)
-    found = [_scale_axis("battery_wh", BATTERY, lo, hi), speed, area, span]
+    fixed = req.stock is not None and req.stock.battery is not None  # a real battery (plan 4 T6)
+    cells = None if fixed else _scale_axis("battery_wh", BATTERY, lo, hi)
+    found = [cells, speed, area, span]
     found.append(box_axis(genome, bounds))
     return tuple(a for a in found if a is not None)
 

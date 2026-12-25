@@ -80,7 +80,7 @@ def give_parts(job: Job, fid: str, used: list[str]) -> None:
     """Plan 4 T6: the pick of a type gets parts that can be bought, if its brief asks for them;
     the names go to `used`, for the types after it."""
     from aeroforge.brief import load_brief
-    from aeroforge.parts_fit import fit_finalist
+    from aeroforge.parts_files import fit_finalist
 
     if load_brief(job.folder / "brief.yaml").real_parts != "on":
         return

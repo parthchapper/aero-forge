@@ -29,7 +29,7 @@ from aeroforge.mini_file import with_mini
 from aeroforge.models import Brief, Design, Recovery, Requirements
 from aeroforge.modules import section as module_section
 from aeroforge.panels import write_panels
-from aeroforge.parts_fit import buy_parts
+from aeroforge.parts_files import buy_parts
 from aeroforge.paths import design_id
 from aeroforge.physics_cli import (
     CHECK_FILE,
