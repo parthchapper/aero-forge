@@ -13,6 +13,7 @@ from aeroforge.deliver_cli import design_novelty
 from aeroforge.descriptor import novelty
 from aeroforge.hardpoints import containment_failures, hardpoints
 from aeroforge.internals import Internal, expected_names, missing, outline
+from aeroforge.internals_geom import internal_parts
 from aeroforge.mesh import PartMesh
 from aeroforge.models import Design, Requirements, Spar
 from aeroforge.physics_cli import load_design, write_design
@@ -229,3 +230,27 @@ def test_random_designs_keep_internals_contained_at_the_cad_success_rate(
 ) -> None:
     misfits = sum(bool(containment_failures(d, it)) for d, it in property_items)
     assert misfits <= MAX_MISFIT_SHARE * len(property_items)
+
+
+def test_a_thin_tube_with_a_kink_that_occ_cannot_join_is_still_one_solid() -> None:
+    """The spar of a real wing (two_minis carrier f04, 2026-12-25): its bored pieces do not join."""
+    path = (
+        (1.0051954860331278, -0.0016324388455326848, 0.043948480222607667),
+        (1.0365456785521159, 0.2899727599147399, 0.09972118501309521),
+        (1.0530768207848047, 0.33265807898839805, 0.10518615844360084),
+    )
+    spar = Internal(
+        name="spar",
+        item="spar",
+        owner="wing",
+        mirrored=True,
+        shape="tube",
+        path_m=path,
+        od_m=0.006,
+        id_m=0.004,
+    )
+    parts = internal_parts((spar,))
+    length = np.linalg.norm(np.diff(np.array(path), axis=0), axis=1).sum()
+    ideal = np.pi / 4 * (0.006**2 - 0.004**2) * length
+    assert len(parts) == 2
+    assert all(abs(p.Volume() - ideal) / ideal < 0.005 for p in parts.values())

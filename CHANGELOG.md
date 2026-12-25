@@ -94,6 +94,8 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 - `team-finish` adds `docked.html` (the docked aircraft in its own wind tunnel) and `docked.md` (checks, and weight, balance,
   aileron and thrust in each state for the autopilot) to the carrier, and a section to `team_report.md`.
 - **Another mini repeats only the carrier's verify, previews and pages**; its search, finalists and refine stay as they were.
+- **The asked propeller count ranks first** among finalists that pass (`wishes.py`); the summary says when the pick has another.
+  The docked page shows air at any size, and a tube OCC cannot join (f04's spar) is bored after joining (2026-12-25).
 - Planner's numbers: leftover roll 0.36 N m and aileron 1.7 deg at 14.4 m/s hold (1.64), 2.9 at 11 m/s too. The docking number,
   4.1 deg, comes out at 11 m/s, not at 14.4 (2.4 there), so the test uses 11. Carriers dock at cruise speed, where it is easier.
 - All sizes, weights, forces and limits of docking are assumed, in `constants.yaml`.

@@ -80,7 +80,7 @@ details p{margin:4px 0 0;padding:12px 14px;text-align:left;font-size:14px;backgr
 import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
-const D = JSON.parse(document.getElementById("data").textContent), $ = s => document.querySelector(s);
+const D = JSON.parse(document.getElementById("data").textContent), U = D.units || 8000, $ = s => document.querySelector(s);
 const bytes = t => { const s = atob(t), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; };
 const still = new URLSearchParams(location.search).has("still");
 const [x0, x1, span, z0, z1] = D.box;
@@ -148,7 +148,7 @@ const air = new THREE.ShaderMaterial({side: THREE.DoubleSide, transparent: true,
 const cache = [], SIDES = 6;
 function tubes(f) {
  const P = new Int16Array(bytes(f.p)), V = new Uint8Array(bytes(f.v)), R = .00125 * span, total = V.length;
- const pos = new Float32Array(total * SIDES * 3), nor = new Float32Array(total * SIDES * 3), at = new Float32Array(total * SIDES * 3), idx = [], fade = 8000 * .22 * span;
+ const pos = new Float32Array(total * SIDES * 3), nor = new Float32Array(total * SIDES * 3), at = new Float32Array(total * SIDES * 3), idx = [], fade = U * .22 * span;
  let o = 0; const T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), A = new THREE.Vector3(), C = new THREE.Vector3();
  f.n.forEach((n, line) => {
   let time = (line * .61803) % 1; N.set(0, 0, 1);
@@ -156,10 +156,10 @@ function tubes(f) {
    const k = o + i, a = Math.max(k - 1, o), b = Math.min(k + 1, o + n - 1);
    A.set(P[3 * a], P[3 * a + 1], P[3 * a + 2]); C.set(P[3 * b], P[3 * b + 1], P[3 * b + 2]); T.subVectors(C, A).normalize();
    N.addScaledVector(T, -N.dot(T)); if (N.lengthSq() < 1e-6) N.set(0, 1, 0).addScaledVector(T, -T.y); N.normalize(); B.crossVectors(T, N);
-   if (i) time += Math.hypot(P[3 * k] - P[3 * k - 3], P[3 * k + 1] - P[3 * k - 2], P[3 * k + 2] - P[3 * k - 1]) / 8000 / Math.max(V[k] / 100, .2) / (.34 * span);
+   if (i) time += Math.hypot(P[3 * k] - P[3 * k - 3], P[3 * k + 1] - P[3 * k - 2], P[3 * k + 2] - P[3 * k - 1]) / U / Math.max(V[k] / 100, .2) / (.34 * span);
    for (let s = 0; s < SIDES; s++) {
     const c = Math.cos(2 * Math.PI * s / SIDES), d = Math.sin(2 * Math.PI * s / SIDES), q = 3 * (k * SIDES + s);
-    for (let e = 0; e < 3; e++) { const v = c * N.getComponent(e) + d * B.getComponent(e); nor[q + e] = v; pos[q + e] = P[3 * k + e] / 8000 + R * v; }
+    for (let e = 0; e < 3; e++) { const v = c * N.getComponent(e) + d * B.getComponent(e); nor[q + e] = v; pos[q + e] = P[3 * k + e] / U + R * v; }
     at[q] = V[k] / 100; at[q + 1] = time; at[q + 2] = Math.min(1, (P[3 * k] - P[3 * o]) / fade, (P[3 * (o + n - 1)] - P[3 * k]) / fade);
     if (i + 1 < n) { const u = k * SIDES + s, w = k * SIDES + (s + 1) % SIDES; idx.push(u, w, u + SIDES, w, w + SIDES, u + SIDES); }
    }
