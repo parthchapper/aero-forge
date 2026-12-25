@@ -23,9 +23,10 @@ or close; the user gates below were not waited for. Review them in any order. Co
 
 - Found on the way and fixed: a carrier without a body crashed T6's split; scipy's `linprog` hung refine for hours (T5).
 - **Open question: the propeller count is not kept.** `two_minis` asks for 4 while docked, so 2 on the carrier, but the pick f01 has 1. The decoder
-  drops pods that do not fit and notes it in the report; the ranking and the team's summary do not look at it. f04 passes with 2 propellers.
+  drops pods that do not fit and notes it in the report; the ranking and the team's summary do not look at it. f03 passes with 2 and is
+  built in `designs/two_minis_4props` (3.15 kg). f04 (2.70 kg) passes the checks too, but its CAD fails: `spar_surface1_R: invalid or empty solid`.
   Recommended: rank finalists with the asked count first, and say so in the summary when none has it.
-- Small page faults, not fixed yet: a docked aircraft too large for the line format gets no air lines (`two_minis_first`, 3.47 m wide),
+- Small page faults, not fixed yet: a docked aircraft too large for the line format gets no air lines (`two_minis_first` and `two_minis_4props`, 3.47 m wide),
   and `docked.md` lists a state twice.
 
 ### T1 gate A: the full run in the cloud. PASSED by the user, 2026-12-25
