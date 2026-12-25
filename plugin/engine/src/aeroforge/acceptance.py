@@ -114,12 +114,13 @@ def verified_row(
     refine: str | None = None,
     design: Design | None = None,
     propellers: int | None = None,
+    modules: bool = False,
 ) -> dict[str, object]:
     """verified.json row of one finalist at tier 2 (`refine`: its P3 status, None when not
     refined). A refined one also carries `short`: how far each failing required check is off; one
     that lacks something the user asked for carries `misses`."""
     short = required_shortfalls(c.report) if refine and c.report is not None else None
-    lacks = misses(design, propellers) if design is not None else {}
+    lacks = misses(design, propellers, modules) if design is not None else {}
     return {
         "id": entry["id"],
         "refine": refine,

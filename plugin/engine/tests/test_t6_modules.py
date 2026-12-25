@@ -21,6 +21,7 @@ from aeroforge.physics_cli import load_design
 from aeroforge.prepare import build
 from aeroforge.reference import reference_genome, reference_names
 from aeroforge.split import blocked, centre_body, module_kg, rule, split
+from aeroforge.wishes import misses, propeller_count, told, wish_rank
 
 HOME = Path(__file__).parent / "fixtures" / "docked" / "two"
 
@@ -268,3 +269,17 @@ def test_a_flap_starts_outside_the_cut_so_the_wing_comes_off() -> None:
             assert a.control.span_start_frac <= b.control.span_start_frac < 0.5, name
             assert a.control.span_end_frac == b.control.span_end_frac
     assert stays  # what the user saw: "no free place to cut it"
+
+
+def test_a_design_whose_wing_stays_on_ranks_lower_and_says_so() -> None:
+    designs = (build(reference_genome(n), _req(), Adjust(), 0.2) for n in reference_names())
+    whole = next(d for d in designs if split(d).fixed == ("wing",))  # flap from inside the body
+    has = propeller_count(whole)
+    assert misses(whole, None) == {}  # nobody asked for modules
+    lacks = misses(whole, has, modules=True)
+    assert list(lacks) == ["wings"]
+    fixed, free = {"id": "f0", "failed": [], "misses": lacks}, {"id": "f1", "failed": []}
+    one_prop = {"id": "f2", "failed": [], "misses": misses(whole, has + 1)}
+    assert sorted([one_prop, fixed, free], key=wish_rank) == [free, fixed, one_prop]
+    said = told(fixed, [fixed, free])
+    assert said == "It keeps the wing on the body: no free place to cut."

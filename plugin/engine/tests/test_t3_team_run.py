@@ -295,8 +295,12 @@ def test_a_team_gives_the_same_bytes_as_the_normal_commands(
     _keep_one(one)
     refine_cmd(one, 2, with_evaluations(3))
     verify_cmd(one, history, 2)
-    for file in ("finalists.json", "refined.json", "verified.json"):
+    for file in ("finalists.json", "refined.json"):
         assert (one / file).read_bytes() == (worked / name / file).read_bytes(), file
+    alone, team = (json.loads((x / "verified.json").read_bytes()) for x in (one, worked / name))
+    for row in (*alone["finalists"], *team["finalists"]):
+        row.pop("misses", None)  # only a team asks for a number of propellers
+    assert alone == team
 
 
 @pytest.mark.slow

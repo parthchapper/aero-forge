@@ -12,9 +12,10 @@ from pathlib import Path
 import numpy as np
 
 from aeroforge.checks import CheckReport
-from aeroforge.models import Brief, Requirements
+from aeroforge.models import Brief, Design, Requirements
 from aeroforge.parts_fit import names, unbought
 from aeroforge.parts_refit import buy
+from aeroforge.wishes import MISSES, WINGS, misses
 
 log = logging.getLogger(__name__)
 PARTS_FILE = "parts.json"  # beside the finalist's design.yaml
@@ -66,7 +67,7 @@ def fit_finalist(folder: Path, fid: str, used: tuple[str, ...] | None = None) ->
     write_json(folder / REFINED_FILE, payload)
     write_design(home / DESIGN_FILE, d)
     write_json(home / CHECK_FILE, report.model_dump())
-    _update_verified(folder, fid, report)
+    _update_verified(folder, fid, report, d if new.modules == "on" else None)
     key = _key(got.genome, brief, new)
     told = {"note": got.note} if got.note else {}
     write_json(
@@ -91,8 +92,11 @@ def buy_parts(folder: Path) -> None:
     adopt(folder, fid)
 
 
-def _update_verified(folder: Path, fid: str, report: CheckReport) -> None:
-    """The finalist's row in verified.json, as its new check.json has it."""
+def _update_verified(
+    folder: Path, fid: str, report: CheckReport, apart: Design | None = None
+) -> None:
+    """The finalist's row in verified.json, as its new check.json has it. apart: its new design when
+    it is made in modules, whose wings may now come off, or no longer."""
     from aeroforge.acceptance import pick_note, required_shortfalls
     from aeroforge.search_cli import VERIFIED_FILE, write_json
 
@@ -102,6 +106,10 @@ def _update_verified(folder: Path, fid: str, report: CheckReport) -> None:
     row["failed"] = [c.id for c in report.checks if not c.passed]
     row["feasible"] = report.feasible
     row["short"] = required_shortfalls(report)
+    if apart is not None:
+        old = {k: v for k, v in row.pop(MISSES, {}).items() if k != WINGS}
+        lacks = old | misses(apart, None, modules=True)
+        row |= {MISSES: lacks} if lacks else {}
     if payload.get("pick_note"):
         payload["pick_note"] = pick_note(payload["finalists"]) or (
             f"{fid} passes every required check with its bought parts; with the calculated ones"
