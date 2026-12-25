@@ -1,0 +1,59 @@
+{
+ "mtow_kg": 3.6090049813769127,
+ "lifting_area_min_m2": 0.23876894099254917,
+ "span_max_m": 2.0,
+ "ref_length_m": 0.7818238221881743,
+ "battery_wh": 218.25168719862916,
+ "payload_box_m": [
+  0.05,
+  0.05,
+  0.04
+ ],
+ "recovery": "belly",
+ "altitude_m": 0.0,
+ "points": [
+  {
+   "id": "P1",
+   "speed_ms": 18.0,
+   "load_factor": 1.0,
+   "gust_ms": 0.0
+  },
+  {
+   "id": "P2",
+   "speed_ms": 18.0,
+   "load_factor": 1.0,
+   "gust_ms": 0.0
+  },
+  {
+   "id": "P3",
+   "speed_ms": 18.0,
+   "load_factor": 1.0,
+   "gust_ms": 0.0
+  },
+  {
+   "id": "P4",
+   "speed_ms": 23.400000000000002,
+   "load_factor": 1.0,
+   "gust_ms": 0.0
+  },
+  {
+   "id": "P5",
+   "speed_ms": 32.539568672798424,
+   "load_factor": 4.0,
+   "gust_ms": 0.0
+  },
+  {
+   "id": "P6",
+   "speed_ms": 18.0,
+   "load_factor": 1.0,
+   "gust_ms": 5.0
+  }
+ ],
+ "baseline_cruise_ld_tier1": 13.073496431117121,
+ "baseline_cruise_ld_tier2": 15.41916945380864,
+ "notes": [],
+ "mass_target_kg": 3.6090049813769127,
+ "finished_kg": 3.6090049813769127,
+ "dock_kg": 0.15,
+ "modules": "on"
+}

@@ -3,6 +3,7 @@ the checks use, so the table always adds up to the design's own mass."""
 
 from aeroforge.mass import (
     BATTERY,
+    MODULES,
     PAYLOAD,
     drive_masses_kg,
     sheet_areal_density_kg_m2,
@@ -56,8 +57,8 @@ def part_masses_kg(d: Design, req: Requirements, payload_mass_kg: float) -> dict
             kind = "propellers"
         elif it.name.endswith("_drive"):
             continue  # split into motors and ESC below, from the same sizing
-        elif it.name == JOINTS:
-            kind = JOINTS
+        elif it.name in (JOINTS, MODULES):
+            kind = it.name
             out[kind] = 0.0
         elif it.name in (BATTERY, PAYLOAD, "avionics", GLUE, WIRING, LINKAGES, GEAR):
             kind = it.name
@@ -82,6 +83,7 @@ def mass_breakdown_rows(d: Design, req: Requirements, payload_mass_kg: float) ->
         LINKAGES: "assumed per servo",
         GEAR: "assumed share; wheels only",
         JOINTS: "assumed: pin, funnel, latch, winch, line and fork on both tips",
+        MODULES: "assumed: 25 g a joint, 10 g a module for its board and contacts",
     }
     rows = ["| part | mass g | share | basis |", "|---|---|---|---|"]
     for name, kg in parts.items():

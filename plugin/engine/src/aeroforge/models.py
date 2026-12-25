@@ -3,7 +3,6 @@
 from typing import Annotated, Any, Literal
 
 from pydantic import (
-    BaseModel,
     ConfigDict,
     Field,
     NonNegativeFloat,
@@ -16,8 +15,8 @@ from pydantic import (
 
 from aeroforge.bounds import Bounds
 from aeroforge.controls import ControlError, check_controls
+from aeroforge.frozen import Frozen, Stock, Vec3, drop_unset
 
-Vec3 = tuple[float, float, float]
 TipStyle = Literal["square", "rounded", "raked"]
 Recovery = Literal["belly", "skid", "wheels", "net"]
 Launch = Literal["hand", "catapult", "runway"]
@@ -35,17 +34,9 @@ UnitInterval = Annotated[float, Field(ge=0.0, le=1.0)]
 AVIONICS = ("avionics_kg", "avionics_box_m")
 OWN_WEIGHT = ("mass_target_kg", "motor_mtow_kg", "finished_kg")
 DOCK = ("dock_kg", "dock_wh")
-
-
-class Frozen(BaseModel):
-    """Base for immutable, strict models."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-
-def _drop_unset(model: BaseModel, out: dict, names: tuple[str, ...]) -> dict:
-    """The serialised model without those of the named fields that are None."""
-    return {k: v for k, v in out.items() if k not in names or getattr(model, k) is not None}
+UNSET = ("dock_kg", "modules", "stock")
+PARTS = ("modules", "real_parts")
+POCKETS = ("servo_tray_m", "motor_can_m")
 
 
 class Brief(Frozen):
@@ -80,11 +71,15 @@ class Brief(Frozen):
     # carrier's battery
     dock_kg: PositiveFloat | None = None
     dock_wh: PositiveFloat | None = None
+    # plan 4 T6: joints and boards of a drone that comes apart; parts that can be bought.
+    # None = off, but on in a team of two or more types
+    modules: Literal["on", "off"] | None = None
+    real_parts: Literal["on", "off"] | None = None
 
     @model_serializer(mode="wrap")
     def _without_unset_avionics(self, handler: SerializerFunctionWrapHandler) -> dict:
         """Left out when unset, so a brief without them keeps its hash."""
-        return _drop_unset(self, handler(self), AVIONICS + DOCK)
+        return drop_unset(self, handler(self), AVIONICS + DOCK + PARTS)
 
     @model_validator(mode="after")
     def _one_mission(self) -> "Brief":
@@ -140,13 +135,15 @@ class Requirements(Frozen):
     avionics_kg: PositiveFloat | None = None  # the brief's; None = constants.yaml avionics_mass_kg
     avionics_box_m: tuple[PositiveFloat, PositiveFloat, PositiveFloat] | None = None
     dock_kg: PositiveFloat | None = None  # plan 4 T5: both wingtip joints
+    modules: Literal["on"] | None = None  # plan 4 T6: count the joints and boards of the modules
+    stock: Stock | None = None  # plan 4 T6: set once the finished drone has bought parts
     # the mini this carrier holds: read from mini.json beside the file, never written with it
     carries: "Carries | None" = Field(default=None, exclude=True, repr=False)
 
     @model_serializer(mode="wrap")
     def _without_unset_target(self, handler: SerializerFunctionWrapHandler) -> dict:
         """Unset optional fields are left out, so files written without them keep their bytes."""
-        return _drop_unset(self, handler(self), OWN_WEIGHT + AVIONICS + DOCK[:1])
+        return drop_unset(self, handler(self), OWN_WEIGHT + AVIONICS + UNSET)
 
 
 class SparTube(Frozen):
@@ -342,6 +339,14 @@ class Design(Frozen):
     propulsors: tuple[Propulsor, ...]
     boxes: tuple[Box, ...]
     notes: tuple[str, ...]
+    # plan 4 T6: pockets sized for bought parts; None = constants.yaml's
+    servo_tray_m: Vec3 | None = None
+    motor_can_m: tuple[PositiveFloat, PositiveFloat] | None = None
+
+    @model_serializer(mode="wrap")
+    def _without_unset_pockets(self, handler: SerializerFunctionWrapHandler) -> dict:
+        """Left out when unset, so the file of a drone without bought parts keeps its bytes."""
+        return drop_unset(self, handler(self), POCKETS)
 
 
 class Carries(Frozen):

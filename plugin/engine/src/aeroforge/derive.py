@@ -109,6 +109,7 @@ def _requirements(b: Brief, g: Guess, vs_ms: float, loiter: tuple[float, ...]) -
         avionics_kg=b.avionics_kg,
         avionics_box_m=b.avionics_box_m,
         dock_kg=b.dock_kg,
+        modules="on" if b.modules == "on" else None,
     )
 
 

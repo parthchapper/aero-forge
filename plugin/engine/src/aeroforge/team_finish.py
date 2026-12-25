@@ -5,6 +5,14 @@ from pathlib import Path
 
 from aeroforge.critique import CritiqueError, load_critique
 from aeroforge.team import Team, TeamError
+from aeroforge.team_parts import (
+    PARTS_CSV,
+    Drone,
+    module_table,
+    read_drone,
+    size_joints,
+    write_shopping,
+)
 from aeroforge.team_run_cli import Summary, team_at, type_line
 from aeroforge.team_size import sized
 from aeroforge.team_stages import STAGES, Job
@@ -68,6 +76,44 @@ def follow(job: Job) -> None:
         job.state.finish(job.name, stage, time.perf_counter() - start)
 
 
+def give_parts(job: Job, fid: str, used: list[str]) -> None:
+    """Plan 4 T6: the pick of a type gets parts that can be bought, if its brief asks for them;
+    the names go to `used`, for the types after it."""
+    from aeroforge.brief import load_brief
+    from aeroforge.parts_files import fit_finalist
+
+    if load_brief(job.folder / "brief.yaml").real_parts != "on":
+        return
+    before = (job.folder / "finalists" / fid / "design.yaml").read_bytes()
+    used += job.pool.submit(fit_finalist, job.folder, fid, tuple(used)).result()
+    if (job.folder / "finalists" / fid / "design.yaml").read_bytes() != before:
+        job.state.update(job.name, finished=None)
+
+
+def _parts_lines(folder: Path, copies: dict[str, int], drones: list[Drone]) -> list[str]:
+    """The team report's part on modules and parts, and team_parts.csv."""
+    if not drones:
+        return []
+    for x in drones:
+        x.copies = copies[x.name]
+    buy = write_shopping(folder / PARTS_CSV, drones)
+    return ["## Modules", "", *module_table(drones), "", "## Parts to buy", "", *buy]
+
+
+def take_apart(
+    folder: Path, picks: dict[str, str], pool: WorkerPool
+) -> tuple[list[Drone], list[str]]:
+    """(every pick that comes apart, the types whose modules.yaml is another one now). The picks
+    become the designs of their folders first."""
+    from aeroforge.deliver_cli import adopt, adopted_requirements
+
+    for name, fid in picks.items():
+        adopt(folder / name, fid)
+    on = [n for n in picks if adopted_requirements(folder / n).modules is not None]
+    drones = [t.result() for t in [pool.submit(read_drone, folder / n) for n in on]]
+    return drones, size_joints(folder, drones) if drones else []
+
+
 def _docked_lines(
     folder: Path, team: Team, ready: list[str], todo: dict[str, str], pool: WorkerPool
 ) -> dict[str, list[str]]:
@@ -91,7 +137,12 @@ def _unchanged(folder: Path, entry: dict, fid: str) -> bool:
 
 
 def team_report(
-    folder: Path, team: Team, ready: list[str], pool: WorkerPool, docked: dict[str, list[str]]
+    folder: Path,
+    team: Team,
+    ready: list[str],
+    pool: WorkerPool,
+    docked: dict[str, list[str]],
+    drones: list[Drone],
 ) -> str:
     """Write team_report.md (counts, swap test) from the finished types; its first line. A drone
     that cannot be checked is a line of the report, never a stop."""
@@ -109,9 +160,10 @@ def team_report(
             swaps[pair] = task.result()
         except Exception as exc:  # the report goes on without this pair
             swaps[pair] = f"{type(exc).__name__}: {exc}"
-    return (
-        write_report(folder, team, sizes, swaps, docked).read_text(encoding="utf-8").split("\n")[0]
-    )
+    apart = [x for x in drones if x.name in ready]
+    more = _parts_lines(folder, {n: s.copies for n, s in sizes.items()}, apart)
+    path = write_report(folder, team, sizes, swaps, docked, more)
+    return path.read_text(encoding="utf-8").split("\n")[0]
 
 
 def team_finish_cmd(folder: Path, history: Path, workers: int) -> tuple[Summary, int]:
@@ -122,16 +174,17 @@ def team_finish_cmd(folder: Path, history: Path, workers: int) -> tuple[Summary,
     if not lock.take(3.0):
         raise TeamError("the team is still being designed", "wait for team-run to end")
     try:
-        state, lines, picks = State(folder), {}, {}
+        state, lines, picks, used = State(folder), {}, {}, []
         with worker_pool(workers) as pool:
             for name in team.order():
                 entry = state.type(name)
                 if entry.get("status") != DONE:
                     lines[name] = f"skipped: {type_line(folder, name, entry)}"
                     continue
+                job = Job(name, folder / name, pool, state, history, team)
                 if team.carried(name):
                     try:
-                        follow(Job(name, folder / name, pool, state, history, team))
+                        follow(job)
                     except Exception as exc:  # the other types are finished all the same
                         lines[name] = f"skipped: its mini could not be fitted: {exc}"
                         continue
@@ -141,23 +194,30 @@ def team_finish_cmd(folder: Path, history: Path, workers: int) -> tuple[Summary,
                     lines[name] = "skipped: no finalist could be built"
                     continue
                 state.update(name, pick=fid, picked_by=by)
+                try:
+                    give_parts(job, fid, used)
+                except Exception as exc:
+                    lines[name] = f"skipped: its parts could not be chosen: {exc}"
+                    continue
                 picks[name] = fid
+            drones, moved = take_apart(folder, picks, pool)
             todo = {n: f for n, f in picks.items() if not _unchanged(folder / n, state.type(n), f)}
             failed = len(lines)
             tasks = {n: pool.submit(build_pick, folder / n, f) for n, f in todo.items()}
-            for name, task in tasks.items():
+            again = [n for n in moved if n not in todo]  # only the joint sizes in their report
+            for name in [*tasks, *again]:
                 try:
-                    wrong = task.result()
+                    wrong = tasks[name].result() if name in tasks else ""
                     pool.submit(report_pick, folder / name, history).result()
                 except Exception as exc:  # one type failing does not stop the others
                     wrong = f"{type(exc).__name__}: {exc}"
                 if wrong:
                     lines[name], failed = f"problem: {wrong[:300]}", failed + 1
                 else:
-                    state.update(name, finished=todo[name])
+                    state.update(name, finished=picks[name])
             ready = [n for n in picks if state.type(n).get("finished") == picks[n]]
             docked = _docked_lines(folder, team, ready, todo, pool)
-            note = team_report(folder, team, ready, pool, docked)
+            note = team_report(folder, team, ready, pool, docked, drones)
         if len(team.types) == 1 and todo:  # a shared pool makes stage times of a team overlap
             append_history(history.parent, folder / next(iter(todo)))
         for name in picks:

@@ -295,8 +295,12 @@ def test_a_team_gives_the_same_bytes_as_the_normal_commands(
     _keep_one(one)
     refine_cmd(one, 2, with_evaluations(3))
     verify_cmd(one, history, 2)
-    for file in ("finalists.json", "refined.json", "verified.json"):
+    for file in ("finalists.json", "refined.json"):
         assert (one / file).read_bytes() == (worked / name / file).read_bytes(), file
+    alone, team = (json.loads((x / "verified.json").read_bytes()) for x in (one, worked / name))
+    for row in (*alone["finalists"], *team["finalists"]):
+        row.pop("misses", None)  # only a team asks for a number of propellers
+    assert alone == team
 
 
 @pytest.mark.slow
@@ -316,6 +320,13 @@ def test_finishing_a_team_makes_the_pages_of_every_pick_once(worked: Path) -> No
         for file in ("docked.md", "docked.html"):
             assert (folder / "carrier" / file).is_file(), file
     report = (folder / "team_report.md").read_text(encoding="utf-8")
+    assert "## Modules" in report and "## Parts to buy" in report  # T6: on in a team
+    for name in built:
+        assert (folder / name / "modules.yaml").is_file()
+        assert "## Modules" in (folder / name / "report.md").read_text(encoding="utf-8")
+        checks = json.loads((folder / name / "genome.json").read_text(encoding="utf-8"))
+        assert checks["requirements"]["stock"]["needs_wh"] > 0
+    assert (folder / "team_parts.csv").read_text(encoding="utf-8").count("\n") > 5
     assert report.startswith(str(out["note"])) and "does this job as well as" in str(out["note"])
     before = {n: (folder / n / "report.md").stat().st_mtime_ns for n in built}
     team_finish_cmd(folder, history, 2)

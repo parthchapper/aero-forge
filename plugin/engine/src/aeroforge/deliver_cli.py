@@ -27,7 +27,9 @@ from aeroforge.looks_report import looks_rows
 from aeroforge.mesh import PartMesh, read_glb, tessellate, write_glb
 from aeroforge.mini_file import with_mini
 from aeroforge.models import Brief, Design, Recovery, Requirements
+from aeroforge.modules import section as module_section
 from aeroforge.panels import write_panels
+from aeroforge.parts_files import buy_parts
 from aeroforge.paths import design_id
 from aeroforge.physics_cli import (
     CHECK_FILE,
@@ -84,7 +86,7 @@ def _read_json(path: Path) -> dict:
         raise SpecError(f"{path}: {exc}") from exc
 
 
-def _order(folder: Path) -> list[str]:
+def finalist_order(folder: Path) -> list[str]:
     """Verified finalist order, with critique.json's pick (the visual critic's) moved first."""
     order = list(_read_json(folder / VERIFIED_FILE)["order"])
     if not (folder / CRITIQUE_FILE).is_file():
@@ -103,7 +105,7 @@ def _candidates(folder: Path) -> list[tuple[str | None, Design]]:
     if (folder / DESIGN_FILE).is_file():
         return [(None, load_design(folder / DESIGN_FILE))]
     out = []
-    for fid in _order(folder):
+    for fid in finalist_order(folder):
         path = folder / FINALISTS_DIR / fid / DESIGN_FILE
         if path.is_file():
             out.append((fid, load_design(path)))
@@ -193,7 +195,9 @@ def build_cmd(folder: Path, full: bool, finalist: str | None = None) -> tuple[Su
         if full:
             raise SpecError("--finalist previews the outer mould only; drop --full")
         return preview_cmd(folder, finalist)
-    _, req = load_folder(folder)
+    b, req = load_folder(folder)
+    if full and b.real_parts == "on":
+        buy_parts(folder)
     errors: list[str] = []
     for fid, design in _candidates(folder):
         try:
@@ -265,9 +269,8 @@ def adopted_requirements(folder: Path) -> Requirements:
 def plain_desc(genome: np.ndarray, folder: Path) -> np.ndarray:
     """Descriptor of the plain decoded genome under the delivered design's requirements, decoded
     inside the brief's control bounds (the same space the search scored it in)."""
-    b, _ = load_folder(folder)
     req = adopted_requirements(folder)
-    x = decoded_desc(genome, req, bounds_of(b))
+    x = decoded_desc(genome, req, bounds_of(load_folder(folder)[0]))
     if x is None:
         raise SpecError(f"{folder / GENOME_FILE}: genome does not decode")
     return np.array(x, dtype=float)
@@ -375,7 +378,7 @@ def report_cmd(folder: Path, history: Path) -> tuple[Summary, int]:
     )
     text += refine_section(gen.get("refine"))
     tunnel = tunnel_or_none(folder, name)
-    text += stability_section(design, b, req, tunnel)
+    text += stability_section(design, b, req, tunnel) + module_section(folder, design, req, b)
     text += tunnel_section(tunnel, name) + cutoffs_section(folder) + timings_section(folder)
     banner = looks_only_banner(report, repaired)
     text = with_pick_note(text, banner, folder)

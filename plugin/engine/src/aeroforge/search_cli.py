@@ -313,7 +313,8 @@ def run_verify(
     """Tier 2 on every finalist (ordered); check.json per finalist; accepted ones kept. With a
     refined.json (P3) a finalist is checked at its refined genome and requirements, at its own
     mass; without one, as in 1.0 (baseline mass). propellers: how many a team asks this drone to
-    have itself; of the finalists that pass, those that have them come first (wishes.py)."""
+    have itself; of the finalists that pass, those that have them come first, then
+    those whose wings come off when they are made in modules (wishes.py)."""
     b, req = load_folder(folder)
     payload_in = json.loads((folder / FINALISTS_FILE).read_text(encoding="utf-8"))
     finalists = payload_in["finalists"]
@@ -333,7 +334,7 @@ def run_verify(
         write_json(target, c.report.model_dump() if c.report is not None else {"error": c.reason})
         if design is not None:
             write_design(target.parent / DESIGN_FILE, design)
-        rows.append(verified_row(entry, c, known, status, design, propellers))
+        rows.append(verified_row(entry, c, known, status, design, propellers, b.modules == "on"))
         out[entry["id"]] = (c, design)
     knobs = payload_in.get("knobs")
     max_other = knobs["accept_other_max"] if knobs else accept_other_failures_max(r)

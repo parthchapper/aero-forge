@@ -1,0 +1,59 @@
+# Parts that can be bought (plan 4 T6). Looked up on 2026-12-24 on the pages named in `source`;
+# prices are left out because they change. Shops change their range: check a page before ordering.
+# Every pack is 4S, so that a carrier can charge its minis and one charger does for the team.
+# wh = nominal voltage x capacity. `note` says where a number is not the maker's own.
+voltage_v: 14.8
+
+battery:
+  - {name: "Tattu 650 mAh 4S LiPo", mass_kg: 0.082, wh: 9.62, amps: 61.0, size_m: [0.061, 0.031, 0.025], source: "https://www.racedayquads.com/products/tattu-14-8v-4s1-650mah-95c-lipo-micro-battery-xt30"}
+  - {name: "Tattu 850 mAh 4S LiPo", mass_kg: 0.107, wh: 12.58, amps: 63.0, size_m: [0.060, 0.030, 0.0305], source: "https://www.readymaderc.com/products/details/tattu-850-4s-75c-xt60"}
+  - {name: "Auline 18650 3000 mAh 4S Li-ion", mass_kg: 0.208, wh: 44.4, amps: 45.0, size_m: [0.070, 0.036, 0.036], source: "https://www.getfpv.com/auline-18650-v45-4s-3000mah-14-8v-45a-li-ion-battery-xt60.html"}
+  - {name: "ZOHD Lionpack 18650 3500 mAh 4S Li-ion", mass_kg: 0.210, wh: 51.8, amps: 10.0, size_m: [0.072, 0.038, 0.038], source: "https://www.getfpv.com/batteries/mini-quad-batteries/zohd-lionpack-18650-4s1p-3500mah-14-8v-li-ion-battery.html"}
+  - {name: "Upgrade Energy 21700 4100 mAh 4S Li-ion", mass_kg: 0.282, wh: 60.68, amps: 45.0, size_m: [0.072, 0.042, 0.042], source: "https://www.getfpv.com/planes/upgrade-energy-dark-lithium-4100mah-4s-14-8v-25c-li-ion-battery.html"}
+  - {name: "Auline 21700 4500 mAh 4S Li-ion", mass_kg: 0.291, wh: 66.6, amps: 70.0, size_m: [0.075, 0.042, 0.042], source: "https://www.getfpv.com/batteries/lithium-ion-batteries/auline-21700-s70-4500mah-14-8v-70a-4s-li-ion-battery-xt60.html"}
+  - {name: "Upgrade Energy 21700 8200 mAh 4S2P Li-ion", mass_kg: 0.540, wh: 121.36, amps: 45.0, size_m: [0.140, 0.042, 0.042], source: "https://www.progressiverc.com/products/upgrade-energy-dark-lithium-4s-8200mah-li-ion-battery", note: "amps: the rating of the 4100 mAh pack with half the cells, so a safe low figure"}
+
+# watts: electrical, for 180 s. size_m: length with the shaft, diameter twice
+motor:
+  - {name: "T-Motor AT2308 KV1450", mass_kg: 0.047, watts: 250.0, size_m: [0.0405, 0.0288, 0.0288], source: "https://uav-en.tmotor.com/2019/Motors_0226/210.html"}
+  - {name: "T-Motor AT2312 KV1150", mass_kg: 0.060, watts: 350.0, size_m: [0.0445, 0.0284, 0.0284], source: "https://cdn.robotshop.com/media/T/Tmo/RB-Tmo-420/pdf/ligpower_at2312_long_shaft_3d_trainer_glider_bldc_datasheet.pdf"}
+  - {name: "T-Motor AT2321 KV950", mass_kg: 0.093, watts: 450.0, size_m: [0.056, 0.0288, 0.0288], source: "https://uav-en.tmotor.com/2019/Motors_0226/213.html"}
+  - {name: "T-Motor AT2321 KV1250", mass_kg: 0.094, watts: 700.0, size_m: [0.056, 0.0288, 0.0288], source: "https://uav-en.tmotor.com/2019/Motors_0226/213.html"}
+  - {name: "T-Motor AT2820 KV880", mass_kg: 0.139, watts: 900.0, size_m: [0.0635, 0.0352, 0.0352], source: "https://store.tmotor.com/goods.php?id=792", note: "size from uav-en.tmotor.com/2019/Motors_0226/215.html; the shop also says 1000 W; the lower figure is used"}
+  - {name: "T-Motor AT3520 KV720", mass_kg: 0.219, watts: 1300.0, size_m: [0.058, 0.0428, 0.0428], source: "https://store.tmotor.com/goods.php?id=794", note: "size from t-hobby.com, without the shaft"}
+
+esc:
+  - {name: "Hobbywing Skywalker 20A Mini V2", mass_kg: 0.015, amps: 20.0, size_m: [0.034, 0.015, 0.010], source: "https://www.hobbywing.com/en/products/skywalker-v2-series"}
+  - {name: "Hobbywing Skywalker 30A Mini V2", mass_kg: 0.023, amps: 30.0, size_m: [0.044, 0.018, 0.010], source: "https://www.hobbywing.com/en/products/skywalker-v2-series"}
+  - {name: "Hobbywing Skywalker 50A V2", mass_kg: 0.036, amps: 50.0, size_m: [0.060, 0.025, 0.008], source: "https://www.hobbywing.com/en/products/skywalker-v2-series"}
+  - {name: "Hobbywing Skywalker 60A V2", mass_kg: 0.068, amps: 60.0, size_m: [0.073, 0.030, 0.012], source: "https://www.hobbywing.com/en/products/skywalker-v2-series"}
+  - {name: "Hobbywing Skywalker 80A V2", mass_kg: 0.079, amps: 80.0, size_m: [0.085, 0.036, 0.009], source: "https://www.hobbywing.com/en/products/skywalker-v2-series"}
+  - {name: "Hobbywing Skywalker 100A V2", mass_kg: 0.092, amps: 100.0, size_m: [0.085, 0.036, 0.009], source: "https://www.hobbywing.com/en/products/skywalker-v2-series"}
+
+# torque_nm: stall, at about 5 V. size_m: the case, long side, thin side, height
+servo:
+  - {name: "Emax ES9051", mass_kg: 0.0048, torque_nm: 0.083, size_m: [0.0197, 0.0083, 0.0233], source: "https://servodatabase.com/servo/emax/es9051", note: "size and 4.8 g (4.3 g without its lead) from amazon.com/dp/B0DCJCBSTC; a second shop gives the same size"}
+  - {name: "MKS DS65K", mass_kg: 0.0065, torque_nm: 0.181, size_m: [0.0220, 0.0085, 0.0150], source: "https://www.rcrcm.com/products/wing-servo-mks-ds65k", note: "torque at 4.8 V"}
+  - {name: "KST X08 V6", mass_kg: 0.0089, torque_nm: 0.137, size_m: [0.0235, 0.0080, 0.0168], source: "https://www.hyperflight.co.uk/products.asp?code=KST-X08", note: "torque at 3.8 V; 0.216 Nm at 6 V"}
+  - {name: "Hitec HS-55", mass_kg: 0.008, torque_nm: 0.108, size_m: [0.0228, 0.0116, 0.0240], source: "https://hitecrcd.com/products/servos/analog"}
+  - {name: "Emax ES08MA II", mass_kg: 0.012, torque_nm: 0.157, size_m: [0.0230, 0.0115, 0.0240], source: "https://servodatabase.com/servos/emax"}
+  - {name: "KST X10 Mini", mass_kg: 0.023, torque_nm: 0.539, size_m: [0.030, 0.010, 0.0296], source: "https://servodatabase.com/servo/kst/x10-mini", note: "torque at 6 V"}
+
+# pull_n: straight off a thick steel plate; a pair of magnets with air or plastic between holds less
+magnet:
+  - {name: "Magnet 5x3 mm N42", mass_kg: 0.00045, pull_n: 6.86, size_m: [0.005, 0.005, 0.003], source: "https://www.supermagnete.de/eng/data_sheet_S-05-03-N.pdf"}
+  - {name: "Magnet 10x2 mm N42", mass_kg: 0.0012, pull_n: 12.7, size_m: [0.010, 0.010, 0.002], source: "https://www.supermagnete.de/eng/disc-magnets-neodymium/disc-magnet-diameter-10mm-height-2mm-neodymium-n42-nickel-plated_S-10-02-N"}
+  - {name: "Magnet 8x3 mm N45", mass_kg: 0.0011, pull_n: 14.7, size_m: [0.008, 0.008, 0.003], source: "https://www.supermagnete.de/eng/disc-magnets-neodymium/disc-magnet-8mm-3mm_S-08-03-N"}
+  - {name: "Magnet 10x3 mm N42", mass_kg: 0.0018, pull_n: 17.7, size_m: [0.010, 0.010, 0.003], source: "https://www.supermagnete.de/eng/disc-magnets-neodymium/disc-magnet-10mm-3mm_S-10-03-N"}
+  - {name: "Magnet 10x5 mm N42", mass_kg: 0.0030, pull_n: 25.5, size_m: [0.010, 0.010, 0.005], source: "https://www.supermagnete.de/eng/data_sheet_S-10-05-N.pdf"}
+
+contact:
+  - {name: "4-pole magnetic plug, 2.54 mm", mass_kg: 0.006, amps: 2.0, poles: 4, source: "https://www.berrybase.de", note: "datasheet 157036, plug and socket"}
+  - {name: "Amass XT30 pair", mass_kg: 0.0017, amps: 15.0, poles: 2, source: "https://shop.pimoroni.com/products/amass-xt30-connector"}
+  - {name: "Amass XT60 pair", mass_kg: 0.0066, amps: 30.0, poles: 2, source: "https://docs.holybro.com/power-module-and-pdb/power-module/connector-and-wire-rating", note: "30 A with 12 AWG wire; shops name up to 60 A for the plug alone; mass from hobbyking.com, 3.3 g each"}
+
+# torque_nm: stall at 6 V; the maker's limit for the gearbox is 0.196 Nm (2 kg cm)
+winch_motor:
+  - {name: "Pololu micro gearmotor LP 100:1", mass_kg: 0.0095, torque_nm: 0.073, size_m: [0.025, 0.012, 0.010], source: "https://www.pololu.com/product/992/specs"}
+  - {name: "Pololu micro gearmotor LP 210:1", mass_kg: 0.0095, torque_nm: 0.157, size_m: [0.025, 0.012, 0.010], source: "https://www.pololu.com/product/1096", note: "mass and size of the 100:1 version"}
+  - {name: "Pololu micro gearmotor LP 298:1", mass_kg: 0.0095, torque_nm: 0.196, size_m: [0.025, 0.012, 0.010], source: "https://www.pololu.com/product/1094", note: "mass and size of the 100:1 version"}

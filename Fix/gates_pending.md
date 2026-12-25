@@ -71,6 +71,15 @@ All three: 18 m/s cruise, 5 m/s of wind (16.6 m/s over the ground on average), 1
   with one mini 1.0 deg at cruise and 2.1 at 11 m/s; docking at 15 m/s needs 2.5 of the 5 deg allowed.
 - The planner's 4.1 deg for docking is right at 11 m/s; at 14.4 m/s I get 2.4. The drones dock at cruise speed.
 
+### T6 gate: modules and parts to buy. WAITING
+
+- After T5's gate run, open `designs/two_minis/team_report.md`, sections "Modules" and "Parts to buy", and `team_parts.csv` beside it.
+- Pass if: you could order the parts from the list, and you know what to swap after a crash.
+- Please check: the camera comes out through its hatch (no nose that comes off, the battery sits in front of it), and tails are not shared.
+- Not bought from a list: propellers and ESP32 boards. They are in the file, marked.
+- Fixed on 2026-12-25: servo trays, motor mounts and the place of the speed controller follow the bought part; one that does not fit
+  is refused. Assumed: a servo lies on its side, 0.5 mm room round servos and motors, 1 mm round a speed controller.
+
 ### Question: one frozen test depends on the cloud machine's processor (nothing waits for this)
 
 `test_derive_on_the_sample_brief_reproduces_the_frozen_requirements` failed once in the cloud: L/D 12.2983263 instead of 12.2983333.

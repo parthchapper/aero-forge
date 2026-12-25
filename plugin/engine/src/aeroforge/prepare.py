@@ -19,10 +19,12 @@ from aeroforge.aero import (
 from aeroforge.airplane import quarter_mac_x_m
 from aeroforge.balance import Balance, balance, neutral_point_x_m, target_margin
 from aeroforge.bounds import Bounds
-from aeroforge.constants import number, numbers
+from aeroforge.constants import number
 from aeroforge.genome import decode
 from aeroforge.mass import MassItem, cg_range, mass_items
-from aeroforge.models import Adjust, ControlSurface, Design, Requirements, SparTube, Surface
+from aeroforge.models import Adjust, Design, Requirements, SparTube
+from aeroforge.pitch_control import with_pitch_control
+from aeroforge.split import with_free_roots
 from aeroforge.style import panels, wing_surfaces
 from aeroforge.tier2 import vlm_samples
 from aeroforge.trim import SampleFn, lateral, slopes, trim_point
@@ -54,28 +56,12 @@ class Prepared:
     samples: Samples
 
 
-def with_pitch_control(d: Design, aft_x_m: float, incidence_deg: float) -> Design:
-    """d with a control (chord >= pitch_control_chord_frac, full structural span) and the given
-    incidence on the lifting surface with the longest pitch arm to aft_x_m."""
-    lifting = wing_surfaces(d)
-    if not lifting:
-        return d
-    best = max(lifting, key=lambda s: (abs(quarter_mac_x_m(s) - aft_x_m), s.projected_area_m2))
-    lo, hi = numbers("pitch_control_span_frac")
-    gene = best.control.chord_frac if best.control is not None else 0.0
-    frac = max(number("pitch_control_chord_frac"), gene)
-    control = ControlSurface(chord_frac=frac, span_start_frac=lo, span_end_frac=hi)
-    update = {"control": control, "incidence_deg": incidence_deg}
-    fixed: tuple[Surface, ...] = tuple(
-        s.model_copy(update=update) if s.name == best.name else s for s in d.surfaces
-    )
-    return d.model_copy(update={"surfaces": fixed})
-
-
 def build(genome: np.ndarray, req: Requirements, adjust: Adjust, payload_mass_kg: float) -> Design:
-    """Decode with the adjustments, then add the pitch control at the decoded aft CG."""
+    """Decode with the adjustments, then add the pitch control at the decoded aft CG. A drone that
+    comes apart keeps its flaps clear of the cut at the wing's root (plan 4 T6)."""
     d = decode(genome, req, adjust)
-    return with_pitch_control(d, float(_aft(d, req, payload_mass_kg)[0]), adjust.incidence_deg)
+    d = with_pitch_control(d, float(_aft(d, req, payload_mass_kg)[0]), adjust.incidence_deg)
+    return with_free_roots(d) if req.modules == "on" else d
 
 
 def _aft(d: Design, req: Requirements, payload_mass_kg: float) -> np.ndarray:

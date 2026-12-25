@@ -14,13 +14,16 @@ from aeroforge.mass import (
     cg_range,
     mass_items,
     require_mass_basis,
+    servo_mass_kg,
 )
 from aeroforge.models import Design, Requirements
 
 GLUE, WIRING, LINKAGES, GEAR = "glue", "wiring", "linkages", "landing_gear"
 
 
-def missing_items(d: Design, items: tuple[MassItem, ...], recovery: str) -> tuple[MassItem, ...]:
+def missing_items(
+    d: Design, items: tuple[MassItem, ...], recovery: str, servo_kg: float | None = None
+) -> tuple[MassItem, ...]:
     """The added lines for the SPEC items of d, all at the aft CG of those items (assumed): the
     aft CG, which the static check reads and the balance sets, stays where it was, and the CG range
     only narrows. Gear is carried only by a design that lands on wheels."""
@@ -30,7 +33,7 @@ def missing_items(d: Design, items: tuple[MassItem, ...], recovery: str) -> tupl
     powered = (BATTERY, "avionics")
     electrical = servos + [i for i in items if i.name in powered or i.name.endswith("_drive")]
     carried = [i for i in items if i.name != PAYLOAD]
-    count = round(sum(i.mass_kg for i in servos) / number("servo_mass_kg"))
+    count = round(sum(i.mass_kg for i in servos) / (servo_kg or number("servo_mass_kg")))
     lines = {
         GLUE: number("glue_reinforcement_frac") * sum(i.mass_kg for i in structure),
         WIRING: number("wiring_frac_of_electrical") * sum(i.mass_kg for i in electrical),
@@ -52,4 +55,4 @@ def flown_items(
     items = mass_items(d, req, payload_mass_kg)
     if require_mass_basis(mass_basis) != BASIS_OWN:
         return items
-    return items + missing_items(d, items, req.recovery)
+    return items + missing_items(d, items, req.recovery, servo_mass_kg(req))

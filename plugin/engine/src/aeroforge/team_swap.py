@@ -115,15 +115,21 @@ def advice(swaps: dict[tuple[str, str], Swap | str], sizes: dict[str, Size]) -> 
 
 
 def report_lines(
-    team: Team, sizes: dict[str, Size], swaps: dict[tuple[str, str], Swap | str]
+    team: Team,
+    sizes: dict[str, Size],
+    swaps: dict[tuple[str, str], Swap | str],
+    modules: bool = False,
 ) -> list[str]:
     """team_report.md: the plain test first, then the counts and the swap test."""
     lines = [plain_test(team, sizes), "", f"# Team: {team.mission or team.job.words()}", ""]
     lines += [f"Job: {team.job.words()}, in {team.job.wind_ms:g} m/s of wind.", "", "## How many"]
     lines += ["", "| type | copies | spares (extra) | achieves | why |", "|---|---|---|---|---|"]
     lines += [
-        f"| {n} | {s.copies} | {s.spares} | {s.achieves} | {s.why} |" for n, s in sizes.items()
+        f"| {n} | {s.copies} | {0 if modules else s.spares} | {s.achieves} | {s.why} |"
+        for n, s in sizes.items()
     ]
+    if modules:
+        lines += ["", "Spares are counted by module below, so no whole drone is spare."]
     if any(a != b for a, b in swaps):
         lines += ["", "## Could one drone do another's job?", ""]
         lines += [
@@ -149,13 +155,15 @@ def write_report(
     sizes: dict[str, Size],
     swaps: dict[tuple[str, str], Swap | str],
     docked: dict[str, list[str]] | None = None,
+    more: list[str] | None = None,
 ) -> Path:
     """team_report.md and team_size.json of a team folder. docked: the lines on each carrier with
-    its minis on."""
+    its minis on; more: the sections on modules and parts."""
     path = folder / REPORT
-    lines = report_lines(team, sizes, swaps)
+    lines = report_lines(team, sizes, swaps, bool(more))
     for name, told in (docked or {}).items():
         lines += ["", f"## {name} with its minis", "", *told]
+    lines += ["", *more] if more else []
     text = "\n".join(lines) + "\n"
     path.write_text(text, encoding="utf-8", newline="\n")
     data = {

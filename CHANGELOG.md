@@ -100,6 +100,24 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 - Planner's numbers: leftover roll 0.36 N m and aileron 1.7 deg at 14.4 m/s hold (1.64), 2.9 at 11 m/s too. The docking number,
   4.1 deg, comes out at 11 m/s, not at 14.4 (2.4 there). Docking's sizes, weights, forces and limits are assumed (`constants.yaml`).
 
+### T6: parts that swap, and parts you can buy (t6-wip, 2026-12-24)
+
+- **Modules** (`split.py`, `joints.py`, `modules.py`): cuts stay clear of flaps, servos, pods and hatches; where there is no room the wing
+  stays one piece and the report says why. 25 g per joint and 10 g per module count from `derive` on.
+- Different from the plan: the battery sits in front of the camera in every layout, so a nose cannot come off. **The camera and the
+  battery lift out through their hatches instead.**
+- A joint's size is the outer diameter of its carbon joiner tube, held to the spar's stress rule with the minis on; at most three per team.
+- **Wings come off** (2026-12-25): on a drone made in modules the flap starts just outside the cut at the root. A design whose wing still stays
+  on ranks lower, and the summary says so. Drones without modules keep the full-span flap.
+- **Bought parts** (`parts.yaml`, `parts_fit.py`): after refine the pick gets real sizes and is checked again; one without a real size stays as
+  calculated, marked "not a stock part". Packs lie side by side or end to end; when none passes, refine sizes the drone for the closest one.
+- **Every bought part has its room** (`pockets.py`, 2026-12-25): the servo tray is as large as the servo, the firewall as wide as the motor and
+  further inside a slim pod, the speed controller has a free place behind it. A part that does not fit is refused, and the list says so.
+- A calculated motor (150 W/kg) too weak for the power check becomes a real one that is strong enough; the verdict on a type follows its parts.
+- Shared across the team: batteries, cameras, motors, speed controllers, servos and joints. **Tails are not shared**, their sizes differ.
+- `team-finish` writes `modules.yaml`, `team_parts.csv` and both tables in `team_report.md`; spares are counted per module.
+- Both are off for a single drone unless its brief says `modules: "on"` or `real_parts: "on"`. All sizes are assumed (`module_rules.yaml`).
+
 ## 1.1.0 (2026-12-24)
 
 ### Release of 1.1.0 (p7-release, 2026-12-24; design coastline-1-1-0 reviewed and accepted by the user)
