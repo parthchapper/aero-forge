@@ -24,6 +24,9 @@ or close; the user gates below were not waited for. Review them in any order. Co
 - Found on the way and fixed: a carrier without a body crashed T6's split; scipy's `linprog` hung refine for hours (T5).
 - The propeller question is answered (yes) and the page faults of that night are fixed; see the next section.
 
+- **Cloud, `t8-wip` 0974496: GREEN in one run, 1,293 passed, 0 failed, 18 minutes.** T3 to T7 are merged to main. Runs before it left tests out
+  because the table of test times was old; it is measured again.
+
 ### `two_minis` again on 2026-12-25, from the same finalists (refine, verify, team-finish: 44 minutes)
 
 | | carrier f03 (the pick) | carrier f04 (same team, other carrier) |
@@ -40,7 +43,7 @@ or close; the user gates below were not waited for. Review them in any order. Co
 - f04's CAD builds now. **Recommended: f04.** Verify put f03 first, and no critic looked at the pictures in this run.
 - Found and fixed: `docked.md` said 0 deg of aileron for the carrier alone, also when its balance point is off the middle (f03: +1.1 deg).
 - Known, not fixed: on a thin body with its battery far forward, a hatch can stick out of the skin. Such a design cannot be built, so it is never
-  the pick (1 of about 90 finalists in the four real runs). A bought part that would cause it is refused.
+  the pick (1 of about 70 finalists in the four real runs). A bought part that would cause it is refused.
 - **Open question:** nothing refuses or ranks lower a drone whose boxes sit side by side with the battery off the middle. It was so in 1.1 too.
   Recommended: put the battery in the middle in that layout, after 2.0, because it changes normal single-drone results.
 
@@ -104,7 +107,7 @@ All three: 18 m/s cruise, 5 m/s of wind (16.6 m/s over the ground on average), 1
   with one mini 1.0 deg at cruise and 2.1 at 11 m/s; docking at 15 m/s needs 2.5 of the 5 deg allowed.
 - The planner's 4.1 deg for docking is right at 11 m/s; at 14.4 m/s I get 2.4. The drones dock at cruise speed.
 
-### T6 gate: modules and parts to buy. WAITING (the faults the user found are fixed; look at the new pages)
+### T6 gate: modules and parts to buy. Merged on 2026-12-25: the user said to merge T3 to T7 once the five faults were fixed and all was well
 
 - After T5's gate run, open `designs/two_minis_f04/team.md`, sections "Modules" and "Parts to buy", and `team_parts.csv` beside it.
 - Pass if: you could order the parts from the list, and you know what to swap after a crash.
@@ -122,7 +125,8 @@ All three: 18 m/s cruise, 5 m/s of wind (16.6 m/s over the ground on average), 1
 
 ### T8 gate: `/forge team` on a clean install. WAITING (last one; pass the older gates first)
 
-- Say "T8 gate": I then make the clean test install. In it, run `/aero-forge:forge team Patrol 10 km of coast with one carrier and two
+- The test install is in `C:\dev\aero-forge-t8` (own home, Python environment and plugin). Start it with `C:\dev\aero-forge-t8\start.ps1` and log in
+  once, because it does not use your normal Claude settings. Designs land in its `work` folder. In it, run `/aero-forge:forge team Patrol 10 km of coast with one carrier and two
   small camera drones on its wings`, 120 minutes, then "make the minis stranger".
 - Pass if: it finishes in time, `team.html` and every wind tunnel page open, and each type has a passing design or an honest
   reason why not.
