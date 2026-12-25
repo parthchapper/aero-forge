@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 
 import aeroforge.shapes as sh
+from aeroforge.air_lines import between, sharpest, tidy
 from aeroforge.constants import constant, number
 from aeroforge.facet_query import slice_section
 from aeroforge.mesh import read_glb
@@ -25,9 +26,8 @@ from aeroforge.tunnel_shape import MIRROR, Patch, Shape, panel_data
 log = logging.getLogger(__name__)
 NO_AIR = "The air around this shape could not be worked out, so this page shows the model only."
 PER_METRE = 26  # air lines per metre of leading edge
-UNITS = 8000  # line points are stored in 1/8000 m (the script divides by the same number)
+UNITS = 8000  # line points are stored in 1/8000 m, coarser for a very large aircraft (`units`)
 OFF_M = 0.006  # start points this far above and below the leading edge
-CHECK_M = 0.0015  # a line is checked against the aircraft at least this often
 NOSE_RING_AT = 0.12  # share of a body's length where the ring of start points sits
 
 # --- start points ----------------------------------------------------------------------------
@@ -89,52 +89,9 @@ def seeds_for(design: Design, both_sides: bool = False) -> np.ndarray:
 # --- lines -----------------------------------------------------------------------------------
 
 
-def tidy(line: np.ndarray, tol: float = 0.0004, speed_tol: float = 0.012) -> np.ndarray | None:
-    """Smooth a line a little, then drop points a straight piece can stand in for."""
-    if len(line) < 12:
-        return None
-    pad = np.pad(line, ((2, 2), (0, 0)), mode="edge")
-    smooth = np.zeros_like(line)
-    for i, w in enumerate((0.1, 0.2, 0.4, 0.2, 0.1)):
-        smooth += w * pad[i : i + len(line)]
-    smooth[[0, -1]] = line[[0, -1]]
-    q = smooth * [1, 1, 1, tol / speed_tol]
-    keep, stack = np.zeros(len(q), bool), [(0, len(q) - 1)]
-    keep[[0, -1]] = True
-    while stack:
-        i, j = stack.pop()
-        if j - i < 2:
-            continue
-        d = q[j] - q[i]
-        t = np.clip(((q[i + 1 : j] - q[i]) @ d) / max(d @ d, 1e-18), 0, 1)
-        gap = np.linalg.norm(q[i + 1 : j] - q[i] - t[:, None] * d, axis=1)
-        k = int(gap.argmax())
-        if gap[k] > tol or j - i > 14:
-            k = k + i + 1 if gap[k] > tol else (i + j) // 2
-            keep[k] = True
-            stack += [(i, k), (k, j)]
-    return smooth[keep]
-
-
-def sharpest(line: np.ndarray) -> float:
-    """Largest turn between two pieces of a line [deg]."""
-    d = np.diff(line[:, :3], axis=0)
-    n = np.linalg.norm(d, axis=1)
-    d = d[n > 1e-7] / n[n > 1e-7][:, None]
-    return float(np.degrees(np.arccos(np.clip((d[:-1] * d[1:]).sum(1), -1, 1))).max())
-
-
-def between(line: np.ndarray, gap: float = CHECK_M) -> np.ndarray:
-    """Points of the drawn line (straight between its points), at most `gap` apart."""
-    p = line[:, :3]
-    out = [p[-1:]]
-    for a, b in itertools.pairwise(p):
-        n = max(1, int(np.ceil(np.linalg.norm(b - a) / gap)))
-        out.append(a + (b - a) * np.linspace(0, 1, n, endpoint=False)[:, None])
-    return np.vstack(out)
-
-
-def good_lines(flow: Flow, alpha: float, seeds: np.ndarray, box: list[float]) -> list[np.ndarray]:
+def good_lines(
+    flow: Flow, alpha: float, seeds: np.ndarray, box: list[float], units: int = UNITS
+) -> list[np.ndarray]:
     """The lines worth drawing: from end to end, without a kink, and outside the aircraft."""
     x0, x1, span = box[:3]
     out = []
@@ -142,10 +99,8 @@ def good_lines(flow: Flow, alpha: float, seeds: np.ndarray, box: list[float]) ->
         whole = raw[-1, 0] > x1 + 0.7 * span and raw[0, 0] < x0 - 0.2 * span
         line = tidy(raw) if whole and np.isfinite(raw).all() else None
         if line is not None and sharpest(line) < 60:
-            line[:, :3] = np.round(line[:, :3] * UNITS) / UNITS  # as the page draws it
+            line[:, :3] = np.round(line[:, :3] * units) / units  # as the page draws it
             out.append(line)
-    if not out:
-        return []
     return [g for g in out if not hits(flow.shape, g, box)]
 
 
@@ -304,12 +259,20 @@ def _model(mesh: Mesh) -> dict[str, object]:
     }
 
 
-def _frame(alpha: float, lines: list[np.ndarray], known: dict) -> dict[str, object]:
+def units_for(box: list[float]) -> int:
+    """Steps per metre that keep every air line of an aircraft of this size inside 16 bits."""
+    reach = max(abs(box[1]) + 0.8 * box[2], box[2])
+    return min(UNITS, int(32767 / reach))
+
+
+def _frame(
+    alpha: float, lines: list[np.ndarray], known: dict, units: int = UNITS
+) -> dict[str, object]:
     pts = np.concatenate(lines) if lines else np.zeros((0, 4))
     return {
         "alpha": alpha,
         "n": [len(g) for g in lines],
-        "p": b64(np.round(pts[:, :3] * UNITS), "<i2"),
+        "p": b64(np.round(pts[:, :3] * units), "<i2"),
         "v": b64(np.clip(np.round(pts[:, 3] * 100), 0, 255), "u1"),
         **known,
     }
@@ -322,9 +285,11 @@ def air_data(design: Design, tun: dict) -> dict[str, object]:
     box: list[float] = model["box"]  # type: ignore[assignment]
     seeds = seeds_for(design, not flow.symmetric)
     seeds = seeds[~flow.shape.inside(seeds, None)]  # a start point may fall inside a pod
-    if max(abs(box[1]) + 0.8 * box[2], box[2]) * UNITS > 32767:
-        raise ArithmeticError("the aircraft is too large for the page's line format")
-    frames = [_frame(a, good_lines(flow, a, seeds, box), _numbers(tun, a)) for a in _angles(tun)]
+    units = units_for(box)
+    frames = [
+        _frame(a, good_lines(flow, a, seeds, box, units), _numbers(tun, a), units)
+        for a in _angles(tun)
+    ]
     if not all(f["n"] for f in frames):
         raise ArithmeticError("no air line passes the aircraft")
     own = flow.lift_area(tun["design_point"]["alpha_deg"]) / tun["flow"]["s_ref_m2"]
@@ -334,6 +299,7 @@ def air_data(design: Design, tun: dict) -> dict[str, object]:
         "mirror": flow.symmetric,
         "own_cl": round(own, 3),
         "frames": frames,
+        **({"units": units} if units != UNITS else {}),
     }
 
 

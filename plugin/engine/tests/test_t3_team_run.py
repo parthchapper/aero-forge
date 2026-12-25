@@ -11,6 +11,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
+from conftest import use_small_grid
 
 from aeroforge import team_run_cli, team_stages, team_work
 from aeroforge.team_run_cli import team_pick_cmd, team_run_cmd
@@ -268,6 +269,7 @@ def worked(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
     numbers = dict.fromkeys(("mini", "carrier"), Numbers(40, 3))
     with pytest.MonkeyPatch.context() as patch:
         _use(patch, stages)
+        use_small_grid(patch)
         assert team_work.work(folder, None, numbers, history, 2, time.time()) == 0
     yield folder
 
@@ -275,7 +277,7 @@ def worked(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
 @pytest.mark.slow
 @pytest.mark.parametrize("name", ["mini", "carrier"])
 def test_a_team_gives_the_same_bytes_as_the_normal_commands(
-    name: str, worked: Path, tmp_path: Path
+    name: str, worked: Path, tmp_path: Path, small_grid: None
 ) -> None:
     """Each type of the team against its own derive, search, refine and verify, same seed."""
     from aeroforge.physics_cli import derive_cmd
@@ -286,6 +288,8 @@ def test_a_team_gives_the_same_bytes_as_the_normal_commands(
     one, history = tmp_path / "alone" / name, tmp_path / "history.jsonl"
     one.mkdir(parents=True)
     shutil.copyfile(worked / name / "brief.yaml", one / "brief.yaml")
+    if name == "carrier":  # T5: its battery, spar and checks follow the mini
+        shutil.copyfile(worked / name / "mini.json", one / "mini.json")
     assert derive_cmd(one / "brief.yaml", None)[1] == 0
     search_cmd(one, 5, 40, history, 2, None)
     _keep_one(one)
@@ -308,6 +312,9 @@ def test_finishing_a_team_makes_the_pages_of_every_pick_once(worked: Path) -> No
     for name in built:
         for file in ("report.md", "viewer.html", "wind_tunnel.html", "design.yaml"):
             assert (folder / name / file).is_file(), file
+    if "carrier" in built:
+        for file in ("docked.md", "docked.html"):
+            assert (folder / "carrier" / file).is_file(), file
     report = (folder / "team_report.md").read_text(encoding="utf-8")
     assert report.startswith(str(out["note"])) and "does this job as well as" in str(out["note"])
     before = {n: (folder / n / "report.md").stat().st_mtime_ns for n in built}

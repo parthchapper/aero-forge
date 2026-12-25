@@ -161,6 +161,8 @@ def wing(s: Surface, deflection_deg: float, vlm: bool) -> asb.Wing:
                 control_surfaces=controls,
             )
         )
+    if s.name.startswith("mini_") and s.sections[-1].le_m[1] < s.sections[0].le_m[1] - FRAC_TOL:
+        xsecs.reverse()  # the inner half of a docked mini (docked.py): asb lists left to right
     return asb.Wing(name=s.name, xsecs=xsecs, symmetric=s.mirrored)
 
 

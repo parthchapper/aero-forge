@@ -262,6 +262,7 @@ def verify_candidate(
     when evaluation failed or timed out. limit_s: CPU-time limit (default candidate_timeout_s;
     refine, which tries many points, passes a tighter one)."""
     limit = number("candidate_timeout_s") if limit_s is None else limit_s
+    limit *= number("dock_timeout_factor") if req.carries is not None else 1.0
     factor = number("candidate_wall_factor" if limit_s is None else "refine_wall_factor")
     return run_limited(
         lambda: _checked(genome, brief, req, 2, mass_basis, placed=True),

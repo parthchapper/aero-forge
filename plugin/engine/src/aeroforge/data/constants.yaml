@@ -435,3 +435,42 @@ team_docking_min: {value: 5.0, unit: min, source: "assumed (plan4 T4): time for 
 team_wing_recharge_min: {value: 45.0, unit: min, source: "assumed (plan4 T4): recharging a mini on the carrier's wing"}
 team_spares_per: {value: 5, unit: count, source: "assumed (plan4 T4): one spare drone for each so many"}
 team_swap_margin: {value: 0.05, unit: "-", source: "assumed (plan4 T4): one drone does another's job about as well within this smallest margin"}
+
+# --- plan 4, T5: roll and yaw balance (lateral.py) ---
+lateral_span_panels: {value: 10, unit: count, source: "plan4 T5: spanwise panels per section; the planner's roll cases need more than the 4 of the trim"}
+lateral_span_panels_min: {value: 4, unit: count, source: "plan4 T5: the same as the trim, for an aircraft of many sections"}
+lateral_panel_strips: {value: 120, unit: count, source: "plan4 T5: spanwise strips aimed at over all wings"}
+lateral_chord_panels: {value: 6, unit: count, source: "plan4 T5: chordwise panels, as in the trim"}
+lateral_angle_step_deg: {value: 4.0, unit: deg, source: "plan4 T5: step between the two solutions of the lift slope, about the angle a wing is held at"}
+dock_timeout_factor: {value: 2.0, unit: "-", source: "plan4 T5: a carrier's check also solves the docked states, so it may take this x the CPU time of another drone"}
+aileron_span_frac: {value: 0.4, unit: "-", source: "assumed (plan4 T5): the ailerons take this outer share of the half span"}
+aileron_effect: {value: 0.6, unit: "-", source: "assumed (plan4 T5): a quarter-chord aileron turns its strip by this share of its own angle"}
+
+# --- plan 4, T5: minis on the wingtips (docked.py, dock_checks.py, dock_path.py) ---
+dock_tip_angle_max_deg: {value: 10.0, unit: deg, source: "assumed (plan4 T5): the last wing panel of a carrier and of a mini is this close to level"}
+dock_tip_chord_min_frac: {value: 0.8, unit: "-", source: "assumed (plan4 T5): tip chord of the carrier over that of the mini"}
+dock_joint_carrier_kg: {value: 0.060, unit: kg, source: "assumed (plan4 T5): funnel, latch, winch and line in one wingtip of the carrier; with the mini's 20 g this is the plan's 80 g"}
+dock_joint_mini_kg: {value: 0.020, unit: kg, source: "assumed (plan4 T5): pin and fork on one wingtip of the mini"}
+dock_plain_joint_carrier_kg: {value: 0.025, unit: kg, source: "assumed (plan4 T5): funnel, latch and spring without air docking"}
+dock_plain_joint_mini_kg: {value: 0.010, unit: kg, source: "assumed (plan4 T5): pin without air docking"}
+dock_charge_board_kg: {value: 0.015, unit: kg, source: "assumed (plan4 T5): charge board in the carrier for each mini"}
+dock_charge_efficiency: {value: 0.9, unit: "-", source: "assumed (plan4 T5): energy into the mini's pack over energy out of the carrier's"}
+dock_lift_off_frac: {value: 0.3, unit: "-", source: "assumed (plan4 T5): in the pull-up the mini's lift is this far from its share"}
+dock_no_lift_g: {value: 1.5, unit: "-", source: "assumed (plan4 T5): load factor of the case where the mini lifts nothing"}
+dock_catapult_span_m: {value: 2.0, unit: m, source: "assumed (plan4 T5): over this docked span the report suggests a catapult"}
+dock_aileron_max_deg: {value: 5.0, unit: deg, source: "assumed (plan4 T5): most aileron a lopsided aircraft may need in level flight"}
+dock_aileron_has_deg: {value: 15.0, unit: deg, source: "assumed (plan4 T5): aileron the mini has; docking may use a third of it"}
+dock_aileron_share: {value: 0.3333, unit: "-", source: "assumed (plan4 T5): share of its aileron the mini may need on the docking path"}
+dock_flap_deg: {value: 10.0, unit: deg, source: "plan4 T5: the carrier's outer flaps are raised this far when the mini needs calmer air"}
+dock_speed_stall_ratio: {value: 1.2, unit: "-", source: "assumed (plan4 T5): docking speed over the stall speed of both"}
+dock_power_spare: {value: 0.1, unit: "-", source: "assumed (plan4 T5): share of its power each keeps while docking"}
+dock_path_start_m: {value: 0.5, unit: m, source: "plan4 T5: the docking path is checked from this far out"}
+dock_path_behind_m: {value: 0.25, unit: m, source: "plan4 T5: the mini comes in this far behind its docked place"}
+dock_path_end_m: {value: 0.02, unit: m, source: "plan4 T5: wingtip gap at the end of the path"}
+dock_line_m: {value: 1.0, unit: m, source: "assumed (plan4 T5): length of the trailing line"}
+dock_fork_m: {value: 0.15, unit: m, source: "assumed (plan4 T5): height of the V-shaped fork"}
+dock_prop_clear_m: {value: 0.10, unit: m, source: "assumed (plan4 T5): propellers stay this far from the line and from the other aircraft"}
+dock_way_out_clear_m: {value: 0.01, unit: m, source: "assumed (plan4 T5): room around the mini as it slides off sideways"}
+dock_bump_ms: {value: 0.5, unit: m/s, source: "assumed (plan4 T5): speed of the contact both wingtips stand"}
+dock_bump_mass_frac: {value: 0.25, unit: "-", source: "assumed (plan4 T5): share of a drone's mass its wingtip feels in a contact (a free bar hit at its end)"}
+dock_winch_n: {value: 0.3, unit: N, source: "assumed (plan4 T5): most pull of the winch"}

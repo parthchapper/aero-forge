@@ -25,6 +25,7 @@ from aeroforge.internals import missing
 from aeroforge.internals_geom import internal_parts
 from aeroforge.looks_report import looks_rows
 from aeroforge.mesh import PartMesh, read_glb, tessellate, write_glb
+from aeroforge.mini_file import with_mini
 from aeroforge.models import Brief, Design, Recovery, Requirements
 from aeroforge.panels import write_panels
 from aeroforge.paths import design_id
@@ -256,7 +257,9 @@ def adopted_requirements(folder: Path) -> Requirements:
         if (folder / GENOME_FILE).is_file()
         else None
     )
-    return Requirements.model_validate(own) if own is not None else load_folder(folder)[1]
+    if own is None:
+        return load_folder(folder)[1]
+    return with_mini(folder, Requirements.model_validate(own))
 
 
 def plain_desc(genome: np.ndarray, folder: Path) -> np.ndarray:

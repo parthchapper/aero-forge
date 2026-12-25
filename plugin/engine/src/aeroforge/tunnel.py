@@ -12,7 +12,7 @@ import numpy as np
 
 from aeroforge.constants import number, numbers
 from aeroforge.lazy import LazyModule
-from aeroforge.mass import BASIS_OWN, cg_range, own_weight_kg
+from aeroforge.mass import BASIS_OWN, MassItem, cg_range, own_weight_kg
 from aeroforge.missing_mass import flown_items
 from aeroforge.models import Design, Requirements
 from aeroforge.tier2 import tier2
@@ -140,10 +140,16 @@ def _flow(a: AeroResult, speed_ms: float, ref_m: np.ndarray) -> Flow:
 
 
 def analyse(
-    d: Design, req: Requirements, payload_mass_kg: float, design: str, finalist: str
+    d: Design,
+    req: Requirements,
+    payload_mass_kg: float,
+    design: str,
+    finalist: str,
+    items: tuple[MassItem, ...] | None = None,
 ) -> TunnelResult:
-    """The tunnel file of design d (own mass, aft CG, cruise speed)."""
-    items = flown_items(d, req, payload_mass_kg)
+    """The tunnel file of design d (own mass, aft CG, cruise speed). items: the masses of an
+    aircraft that is not one drone (a carrier with its minis on)."""
+    items = items or flown_items(d, req, payload_mass_kg)
     cgs = cg_range(items)
     weight_kg = own_weight_kg(items, BASIS_OWN)
     aero1, aero2 = tier1(d, req, cgs, weight_kg), tier2(d, req, cgs, weight_kg)

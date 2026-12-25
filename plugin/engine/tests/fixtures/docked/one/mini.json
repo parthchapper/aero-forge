@@ -1,0 +1,310 @@
+{
+ "name": "mini",
+ "finalist": "f00",
+ "count": 1,
+ "side": "right",
+ "air_docking": true,
+ "design": {
+  "family": {
+   "sweep_deg": 0.0,
+   "taper": 0.6,
+   "dihedral_deg": 3.0,
+   "tip_style": "square",
+   "camber_frac": 0.02,
+   "camber_loc_frac": 0.4,
+   "tc": 0.12,
+   "body_fineness": 7.0,
+   "body_section_exp": 2.5,
+   "body_nose_frac": 0.22,
+   "body_tail_frac": 0.4,
+   "body_width_ratio": 1.0,
+   "body_tail_upsweep_deg": 0.0,
+   "body_rise_x_frac": null,
+   "body_panels_fixed": false,
+   "box_layout": "inline",
+   "layout": "free",
+   "shape": {
+    "style": "smooth",
+    "sides": 8,
+    "stations": 3,
+    "chine_z_frac": 0.0,
+    "belly_flat_frac": 0.0,
+    "roof_pitch_deg": 45.0,
+    "side_tumblehome_deg": 0.0,
+    "lower_flare_deg": 0.0,
+    "nose": "point",
+    "tail": "point",
+    "tail_flatten": 0.0,
+    "tail_end_size_frac": 0.18,
+    "max_section_x_frac": 0.41,
+    "linear_edges": false,
+    "dropped": [],
+    "coarseness": 0.0
+   },
+   "airfoil_facets": 0,
+   "edge_alignment": "off",
+   "edge_angles_deg": [],
+   "edge_body_angles_deg": [],
+   "facet_coarseness": 0.0,
+   "facet_notes": []
+  },
+  "lifting_area_m2": 0.19537299056973717,
+  "surfaces": [
+   {
+    "name": "surface0",
+    "host": "body0",
+    "mirrored": true,
+    "camber_frac": 0.02,
+    "camber_loc_frac": 0.4,
+    "tc": 0.12,
+    "sweep_deg": 0.0,
+    "cant_deg": 3.0,
+    "taper": 0.6,
+    "aspect_ratio": 7.075778696900481,
+    "tip_style": "square",
+    "joined_to": null,
+    "sections": [
+     {
+      "le_m": [
+       0.3265078762432574,
+       0.0,
+       0.0172337639238041
+      ],
+      "chord_m": 0.17690143885445575,
+      "cant_deg": 3.0,
+      "twist_deg": 0.0
+     },
+     {
+      "le_m": [
+       0.34419802012870293,
+       0.49999999999999994,
+       0.043437653565324696
+      ],
+      "chord_m": 0.10614086331267344,
+      "cant_deg": 3.0,
+      "twist_deg": 0.0
+     }
+    ],
+    "n_structural": 2,
+    "area_m2": 0.1417153670688753,
+    "projected_area_m2": 0.14152115108356458,
+    "control": {
+     "chord_frac": 0.25,
+     "span_start_frac": 0.3,
+     "span_end_frac": 0.95
+    },
+    "spar": {
+     "od_m": 0.008,
+     "id_m": 0.006,
+     "chord_frac": 0.3
+    },
+    "incidence_deg": 0.0,
+    "airfoil_facets": 0
+   },
+   {
+    "name": "surface1",
+    "host": "body0",
+    "mirrored": true,
+    "camber_frac": 0.02,
+    "camber_loc_frac": 0.4,
+    "tc": 0.12,
+    "sweep_deg": 0.0,
+    "cant_deg": 0.0,
+    "taper": 0.6,
+    "aspect_ratio": 4.5,
+    "tip_style": "square",
+    "joined_to": null,
+    "sections": [
+     {
+      "le_m": [
+       0.614841504732044,
+       0.0,
+       0.0
+      ],
+      "chord_m": 0.13674266114546427,
+      "cant_deg": 0.0,
+      "twist_deg": 0.0
+     },
+     {
+      "le_m": [
+       0.6285157708465904,
+       0.24613679006183573,
+       0.0
+      ],
+      "chord_m": 0.08204559668727855,
+      "cant_deg": 0.0,
+      "twist_deg": 0.0
+     }
+    ],
+    "n_structural": 2,
+    "area_m2": 0.0538518394861726,
+    "projected_area_m2": 0.0538518394861726,
+    "control": {
+     "chord_frac": 0.35,
+     "span_start_frac": 0.0,
+     "span_end_frac": 1.0
+    },
+    "spar": {
+     "od_m": 0.006,
+     "id_m": 0.004,
+     "chord_frac": 0.3
+    },
+    "incidence_deg": -3.683166960967986,
+    "airfoil_facets": 0
+   },
+   {
+    "name": "surface2",
+    "host": "body0",
+    "mirrored": false,
+    "camber_frac": 0.0,
+    "camber_loc_frac": 0.4,
+    "tc": 0.12,
+    "sweep_deg": 8.0,
+    "cant_deg": 90.0,
+    "taper": 0.6,
+    "aspect_ratio": 2.0,
+    "tip_style": "square",
+    "joined_to": null,
+    "sections": [
+     {
+      "le_m": [
+       0.5885760945269947,
+       0.0,
+       0.0015761285968818313
+      ],
+      "chord_m": 0.16300807135051354,
+      "cant_deg": 90.0,
+      "twist_deg": 0.0
+     },
+     {
+      "le_m": [
+       0.6232043339907085,
+       7.985092512583592e-18,
+       0.13198258567729268
+      ],
+      "chord_m": 0.09780484281030812,
+      "cant_deg": 90.0,
+      "twist_deg": 0.0
+     }
+    ],
+    "n_structural": 2,
+    "area_m2": 0.017005844048265033,
+    "projected_area_m2": 1.041307624025342e-18,
+    "control": {
+     "chord_frac": 0.25,
+     "span_start_frac": 0.3,
+     "span_end_frac": 0.95
+    },
+    "spar": {
+     "od_m": 0.006,
+     "id_m": 0.004,
+     "chord_frac": 0.3
+    },
+    "incidence_deg": 0.0,
+    "airfoil_facets": 0
+   }
+  ],
+  "bodies": [
+   {
+    "name": "body0",
+    "mirrored": false,
+    "nose_m": [
+     0.07054094500264305,
+     0.0,
+     0.0
+    ],
+    "length_m": 0.6810432208748651,
+    "half_width_m": 0.048645944348204656,
+    "half_height_m": 0.03243062956546978,
+    "section_exp": 2.5,
+    "nose_frac": 0.22,
+    "tail_frac": 0.4,
+    "tail_radius_frac": 0.18,
+    "tail_upsweep_deg": 0.0,
+    "rise_x_frac": null,
+    "facets": null
+   }
+  ],
+  "propulsors": [
+   {
+    "name": "prop0",
+    "host": "body0",
+    "mirrored": false,
+    "hub_m": [
+     0.027963738159517658,
+     0.0,
+     0.0
+    ],
+    "attach_m": [
+     0.07054094500264305,
+     0.0,
+     0.0
+    ],
+    "diameter_m": 0.1997409868536976,
+    "pusher": false
+   }
+  ],
+  "boxes": [
+   {
+    "name": "battery",
+    "host": "body0",
+    "centre_m": [
+     0.26243818063356134,
+     0.0,
+     0.0
+    ],
+    "size_m": [
+     0.0658354333573375,
+     0.03291771667866875,
+     0.021945144452445834
+    ]
+   },
+   {
+    "name": "payload",
+    "host": "body0",
+    "centre_m": [
+     0.3389608049841096,
+     0.0,
+     0.0
+    ],
+    "size_m": [
+     0.05,
+     0.05,
+     0.04
+    ]
+   },
+   {
+    "name": "avionics",
+    "host": "body0",
+    "centre_m": [
+     0.42396080498410965,
+     0.0,
+     0.0
+    ],
+    "size_m": [
+     0.1,
+     0.06,
+     0.035
+    ]
+   }
+  ],
+  "notes": [
+   "surface2 spar: fin, no load model, so the smallest catalogue tube that fits (6 mm) and no strength check"
+  ]
+ },
+ "mass_kg": 0.8723284539327563,
+ "cg_m": [
+  0.38725586571083276,
+  1.9279183120236754e-19,
+  0.012352048439662694
+ ],
+ "stall_ms": 7.900755995327498,
+ "cruise_ms": 15.0,
+ "cd0": 0.016955426271801813,
+ "k": 0.07547478601699731,
+ "installed_w": 159.76203824333476,
+ "battery_wh": 14.26754004642393,
+ "cruise_w": 19.430399312301773,
+ "away_min": 15.0,
+ "need_min": 25.0
+}

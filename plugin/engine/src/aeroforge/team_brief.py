@@ -7,6 +7,7 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 
+from aeroforge.constants import number
 from aeroforge.models import Brief
 from aeroforge.team import BRIEF_CHOICES, BRIEF_FILE, PATTERNS, Team, TeamError
 from aeroforge.team_job import JobError, mission_need
@@ -37,6 +38,9 @@ def type_brief(team: Team, folder: Path, name: str) -> tuple[Brief, list[str]]:
         if controls.get("prop_pattern") not in (None, PATTERNS[own]):
             notes.append(f"prop_pattern is {PATTERNS[own]} (the team's propeller count)")
         controls["prop_pattern"] = PATTERNS[own]
+    if team.carried(name) or team.carriers_of(name):
+        notes += _level_tips(controls)
+        raw["dock_kg"] = round(float(joints_kg(team, name) or 0.0), 4)
     if controls:
         raw["controls"] = controls
     notes += _fill_mission(team, name, raw)
@@ -49,6 +53,56 @@ def type_brief(team: Team, folder: Path, name: str) -> tuple[Brief, list[str]]:
             f"{name}: {where}: {first['msg']}",
             f"correct {name}/{BRIEF_FILE} or its team.yaml entry",
         ) from exc
+
+
+# the wingtips a joint needs (plan 4 T5): free, square and within 10 degrees of level. The three
+# angles add up along the wing, so together they stay inside the limit
+LEVEL_TIPS: dict[str, object] = {
+    "tip_joins_allowed": False,
+    "fam_tip_style": "square",
+    "fam_dihedral_deg": (-3.0, 5.0),
+    "s0_cant_deg": (-2.0, 2.0),
+    "s0_outer_cant_delta_deg": (-3.0, 3.0),
+}
+
+
+def _level_tips(controls: dict[str, object]) -> list[str]:
+    """Put the wingtip rules of a carrier and a mini into controls, inside what the user asked for
+    where the two agree; the notes name every wish that had to give way."""
+    notes = []
+    for key, rule in LEVEL_TIPS.items():
+        asked = controls.get(key)
+        if not isinstance(rule, tuple):
+            controls[key] = rule
+            if asked not in (None, rule):
+                notes.append(f"{key} is {rule}, for the wingtip joint (you asked for {asked})")
+            continue
+        lo, hi = rule
+        if isinstance(asked, int | float) and lo <= asked <= hi:
+            continue
+        if isinstance(asked, list) and len(asked) == 2 and max(asked[0], lo) <= min(asked[1], hi):
+            controls[key] = [max(asked[0], lo), min(asked[1], hi)]
+            continue
+        controls[key] = [lo, hi]
+        if asked is not None:
+            notes.append(f"{key} is {lo:g} to {hi:g}, for the wingtip joint (you asked {asked})")
+    return notes
+
+
+def joints_kg(team: Team, name: str) -> float | None:
+    """Both wingtip joints of a carrier (with a charge board for each mini that comes back) or of a
+    mini; None for a drone that never docks. Both tips have one, so a drone is level alone and a
+    mini fits either side."""
+    load = team.carried(name)
+    if load is not None:
+        if not team.air_docking(name):
+            return 2 * number("dock_plain_joint_carrier_kg")
+        return 2 * number("dock_joint_carrier_kg") + load[1] * number("dock_charge_board_kg")
+    carriers = team.carriers_of(name)
+    if not carriers:
+        return None
+    catches = any(team.air_docking(c) for c in carriers)
+    return 2 * number("dock_joint_mini_kg" if catches else "dock_plain_joint_mini_kg")
 
 
 def _fill_mission(team: Team, name: str, raw: dict) -> list[str]:

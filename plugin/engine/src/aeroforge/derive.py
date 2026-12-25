@@ -108,6 +108,7 @@ def _requirements(b: Brief, g: Guess, vs_ms: float, loiter: tuple[float, ...]) -
         notes=notes,
         avionics_kg=b.avionics_kg,
         avionics_box_m=b.avionics_box_m,
+        dock_kg=b.dock_kg,
     )
 
 
@@ -130,7 +131,8 @@ def _battery_wh(b: Brief, aero: AeroResult, loiter_ms: float) -> float:
             * 1000.0
             / b.cruise_speed_ms
         )
-    return number("battery_sizing_margin") * need_j / (number("battery_usable_frac") * 3600.0)
+    own = number("battery_sizing_margin") * need_j / (number("battery_usable_frac") * 3600.0)
+    return own + (b.dock_wh or 0.0)  # what the docked minis take
 
 
 def baseline_design(req: Requirements) -> Design:

@@ -23,7 +23,7 @@ from aeroforge.acceptance import (
     none_pass,
     payload_randomness,
     pick_note,
-    required_shortfalls,
+    verified_row,
 )
 from aeroforge.areas import areas
 from aeroforge.bounds import Bounds
@@ -38,11 +38,12 @@ from aeroforge.candidate import (
     verify_candidate,
 )
 from aeroforge.constants import number
-from aeroforge.descriptor import DESC_SIZE, DESC_VERSION, median_nearest, novelty
+from aeroforge.descriptor import DESC_SIZE, DESC_VERSION, median_nearest
 from aeroforge.filters import References
 from aeroforge.funnel import search_funnel
 from aeroforge.genome import decode, random_genomes
 from aeroforge.mass import BASIS_BASELINE
+from aeroforge.mini_file import with_mini
 from aeroforge.models import Brief, Design, Requirements
 from aeroforge.physics_cli import (
     BRIEF_FILE,
@@ -107,7 +108,7 @@ def load_folder(folder: Path) -> tuple[Brief, Requirements]:
         )
     except (OSError, ValueError) as exc:
         raise SpecError(f"{folder / REQUIREMENTS_FILE}: {exc} (run derive first)") from exc
-    return b, req
+    return b, with_mini(folder, req)
 
 
 def _descs(
@@ -298,25 +299,6 @@ def search_cmd(
     }
 
 
-def _verified_row(
-    entry: dict, c: Candidate, known: np.ndarray, refine: str | None = None
-) -> dict[str, object]:
-    """verified.json row of one finalist at tier 2 (`refine`: its P3 status, None when not
-    refined). A refined one also carries `short`: how far each failing required check is off."""
-    short = required_shortfalls(c.report) if refine and c.report is not None else None
-    return {
-        "id": entry["id"],
-        "refine": refine,
-        "passable": c.passable,
-        "feasible": c.report is not None and c.report.feasible,
-        "novelty": novelty(np.array(c.desc), known) if c.desc is not None else 0.0,
-        "style": c.style,
-        "failed": [] if c.report is None else [k.id for k in c.report.checks if not k.passed],
-        "reason": c.reason,
-        **({"short": short} if refine else {}),
-    }
-
-
 def _verify_one(
     genome: np.ndarray, req: Requirements, brief: Brief, mass_basis: str
 ) -> tuple[Candidate, Design | None]:
@@ -326,11 +308,12 @@ def _verify_one(
 
 
 def run_verify(
-    pool: ProcessPoolExecutor, folder: Path, history: Path
+    pool: ProcessPoolExecutor, folder: Path, history: Path, propellers: int | None = None
 ) -> tuple[dict[str, object], dict[str, tuple[Candidate, Design | None]]]:
     """Tier 2 on every finalist (ordered); check.json per finalist; accepted ones kept. With a
     refined.json (P3) a finalist is checked at its refined genome and requirements, at its own
-    mass; without one, as in 1.0 (baseline mass)."""
+    mass; without one, as in 1.0 (baseline mass). propellers: how many a team asks this drone to
+    have itself; of the finalists that pass, those that have them come first (wishes.py)."""
     b, req = load_folder(folder)
     payload_in = json.loads((folder / FINALISTS_FILE).read_text(encoding="utf-8"))
     finalists = payload_in["finalists"]
@@ -350,7 +333,7 @@ def run_verify(
         write_json(target, c.report.model_dump() if c.report is not None else {"error": c.reason})
         if design is not None:
             write_design(target.parent / DESIGN_FILE, design)
-        rows.append(_verified_row(entry, c, known, status))
+        rows.append(verified_row(entry, c, known, status, design, propellers))
         out[entry["id"]] = (c, design)
     knobs = payload_in.get("knobs")
     max_other = knobs["accept_other_max"] if knobs else accept_other_failures_max(r)

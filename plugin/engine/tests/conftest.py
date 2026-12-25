@@ -221,8 +221,7 @@ def designs(sets: dict[str, tuple[np.ndarray, Requirements]], population: int) -
     return shared_rows(sets["designs"], population)
 
 
-@pytest.fixture
-def small_grid(monkeypatch: pytest.MonkeyPatch) -> None:
+def use_small_grid(monkeypatch: pytest.MonkeyPatch) -> None:
     """A test search with few cells: 200 random decodes before the first evaluation, not 2,000.
     Only the parent process reads the two values, so the workers need no patch."""
     table = load_table("constants")
@@ -231,6 +230,12 @@ def small_grid(monkeypatch: pytest.MonkeyPatch) -> None:
         ("search_cells", SMALL_CELLS),
     ):
         monkeypatch.setitem(table, key, {**table[key], "value": value})
+
+
+@pytest.fixture
+def small_grid(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The small search for one test."""
+    use_small_grid(monkeypatch)
 
 
 @pytest.fixture(scope="session")

@@ -7,6 +7,7 @@ import numpy as np
 from aeroforge.aero import Trim
 from aeroforge.brief import launch_speed_ms, launch_value, resolve
 from aeroforge.constants import constant, number, numbers
+from aeroforge.docked import tip_loads
 from aeroforge.fitcheck import fit_margins, shaft_margin
 from aeroforge.mass import (
     BASIS_BASELINE,
@@ -247,11 +248,12 @@ def check_structure(x: Inputs) -> CheckResult:
     """At P5, P6: spar root stress x 1.5 <= allowable, tip deflection <= 10 % of spar length
     (the beam model of spar_sizing, on the trimmed lift)."""
     index = {s.name: i for i, s in enumerate(x.design.surfaces)}
-    stress_m, defl_m = np.inf, np.inf
+    stress_m, defl_m, tips = np.inf, np.inf, tip_loads(x.design, x.req)
     for t in (t for t in x.aero.trims if t.point in STRUCTURE_POINTS):
         for s in wing_surfaces(x.design):
             side = abs(t.surface_lift_n[index[s.name]]) / (2 if s.mirrored else 1)
-            stress, defl = spar_margins(side, spar_length_m(s), s.spar.od_m, s.spar.id_m)
+            tube, tip = (s.spar.od_m, s.spar.id_m), tips.get(s.name, ())
+            stress, defl = spar_margins(side, spar_length_m(s), *tube, tip)
             stress_m, defl_m = min(stress_m, stress), min(defl_m, defl)
     return _result("structure", {"stress": float(stress_m), "deflection": float(defl_m)}, {})
 

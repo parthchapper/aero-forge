@@ -15,6 +15,7 @@ import numpy as np
 
 from aeroforge.bounds import Bounds
 from aeroforge.constants import constant, number
+from aeroforge.docked import TipLoad, tip_loads
 from aeroforge.mass import BASIS_BASELINE, BASIS_OWN, cg_range, spar_length_m, total_mass_kg
 from aeroforge.missing_mass import flown_items
 from aeroforge.models import Design, Requirements, Spar, SparTube, Surface
@@ -28,18 +29,32 @@ STRUCTURE_POINTS = ("P5", "P6")
 
 
 def spar_margins(
-    side_lift_n: float, span_m: float, od_m: float, id_m: float
+    side_lift_n: float, span_m: float, od_m: float, id_m: float, tips: tuple[TipLoad, ...] = ()
 ) -> tuple[float, float]:
     """(stress, deflection) margins of one cantilever half-spar carrying side_lift_n on an
     elliptic load: stress x safety factor <= allowable, tip deflection <= the allowed share of
-    the spar length. >= 0 passes."""
+    the spar length. >= 0 passes. tips: the cases of a mini docked on the wingtip (docked.py); its
+    pull is added to the wing's own bending, whichever way it points."""
     allow, e_mod = number("spar_allowable_pa"), number("spar_modulus_pa")
     sf = number("structure_safety_factor", "checks")
     defl_frac = number("tip_deflection_max_frac", "checks")
     inertia = np.pi * (od_m**4 - id_m**4) / 64
-    stress = side_lift_n * 4 * span_m / (3 * np.pi) * (od_m / 2) / inertia
-    tip = side_lift_n * span_m**3 / (8 * e_mod * inertia)
+    if tips:
+        cases = [_with_tip(side_lift_n, span_m, e_mod * inertia, t) for t in tips]
+        bend, tip = max(c[0] for c in cases), max(c[1] for c in cases)
+        stress = bend * (od_m / 2) / inertia
+    else:
+        stress = side_lift_n * 4 * span_m / (3 * np.pi) * (od_m / 2) / inertia
+        tip = side_lift_n * span_m**3 / (8 * e_mod * inertia)
     return (allow - sf * stress) / allow, (defl_frac * span_m - tip) / (defl_frac * span_m)
+
+
+def _with_tip(side_n: float, span_m: float, ei_nm2: float, t: TipLoad) -> tuple[float, float]:
+    """(root bending [N m], tip deflection [m]) of a half-spar with a mini on its end."""
+    own = side_n * t.wing_share
+    bend = own * 4 * span_m / (3 * np.pi) + t.force_n * (span_m + t.beyond_m)
+    sag = span_m**3 / 3 + t.beyond_m * span_m**2 / 2
+    return bend, own * span_m**3 / (8 * ei_nm2) + t.force_n * sag / ei_nm2
 
 
 def catalogue_tubes() -> list[tuple[float, float]]:
@@ -68,7 +83,7 @@ def side_loads_n(d: Design, aero: AeroResult) -> dict[str, float]:
 
 
 def smallest_passing(
-    side_n: float | None, span_m: float, ceiling_od_m: float
+    side_n: float | None, span_m: float, ceiling_od_m: float, tips: tuple[TipLoad, ...] = ()
 ) -> tuple[float, float] | None:
     """(OD, ID) [m] of the smallest catalogue tube no wider than the ceiling that passes both
     margins (the smallest that fits when side_n is None: a fin carries no checked load); None
@@ -76,16 +91,18 @@ def smallest_passing(
     for od, i_d in catalogue_tubes():
         if od > ceiling_od_m + 1e-12:
             return None
-        if side_n is None or min(spar_margins(side_n, span_m, od, i_d)) >= 0.0:
+        if side_n is None or min(spar_margins(side_n, span_m, od, i_d, tips)) >= 0.0:
             return od, i_d
     return None
 
 
-def _sized(s: Surface, side_n: float | None, ceiling: Spar) -> tuple[Surface, str]:
+def _sized(
+    s: Surface, side_n: float | None, ceiling: Spar, tips: tuple[TipLoad, ...] = ()
+) -> tuple[Surface, str]:
     """The surface with its sized spar, or with decode's tube (ceiling: the largest stock tube
     the section holds) and a note saying why it was kept. A fin has no checked load (side_n None):
     it gets the smallest tube that fits and a note that nothing checked it."""
-    tube = smallest_passing(side_n, spar_length_m(s), ceiling.od_m)
+    tube = smallest_passing(side_n, spar_length_m(s), ceiling.od_m, tips)
     if tube is not None:
         spar = Spar(od_m=tube[0], id_m=tube[1], chord_frac=ceiling.chord_frac)
         note = (
@@ -108,14 +125,17 @@ def _sized(s: Surface, side_n: float | None, ceiling: Spar) -> tuple[Surface, st
 
 
 def resized(
-    d: Design, loads: dict[str, float], ceilings: dict[str, Spar]
+    d: Design,
+    loads: dict[str, float],
+    ceilings: dict[str, Spar],
+    tips: dict[str, tuple[TipLoad, ...]] | None = None,
 ) -> tuple[Design, tuple[str, ...]]:
     """d with every spar resized from decode's tube (ceilings, by surface name): the smallest
     catalogue tube passing its load (wing surfaces) or the smallest that fits (fins); a surface
     that keeps decode's tube says why."""
     surfaces, notes = [], []
     for s in d.surfaces:
-        sized, note = _sized(s, loads.get(s.name), ceilings[s.name])
+        sized, note = _sized(s, loads.get(s.name), ceilings[s.name], (tips or {}).get(s.name, ()))
         surfaces.append(sized)
         notes += [note] if note else []
     return d.model_copy(update={"surfaces": tuple(surfaces)}), tuple(notes)
@@ -162,7 +182,7 @@ def sized_spars(
         # decode's tube, so that is its ceiling
         ceilings = {s.name: s.spar for s in p.design.surfaces} | ceilings
         loads = side_loads_n(p.design, _sizing_aero(p, req, payload_mass_kg, tier, mass_basis))
-        new, notes = resized(p.design, loads, ceilings)
+        new, notes = resized(p.design, loads, ceilings, tip_loads(p.design, req))
         tubes = spar_tubes_of(new)
         if tubes == spar_tubes_of(p.design):
             return tubes, notes
