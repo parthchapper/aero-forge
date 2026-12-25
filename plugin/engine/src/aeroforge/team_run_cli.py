@@ -14,6 +14,7 @@ from aeroforge.team_brief import type_brief
 from aeroforge.team_state import LOG_FILE, State, is_running, read_state
 from aeroforge.team_work import DONE, brief_key
 from aeroforge.time_split import Numbers, split
+from aeroforge.wishes import told
 
 Summary = dict[str, object]
 POLL_S = 1.0
@@ -102,6 +103,8 @@ def type_line(folder: Path, name: str, entry: dict) -> str:
     verdict = v["pick_note"] or (
         f"passes; fails only {', '.join(row['failed'])}" if row["failed"] else "passes every check"
     )
+    lacks = told(row, v["finalists"])
+    verdict += f" {lacks}" if lacks else ""
     shown = " ".join(entry.get("shown", [])) or "none"
     return f"{pick} ({row['refine'] or 'not refined'}{weight}), {verdict} Built to show: {shown}."
 
