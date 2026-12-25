@@ -120,6 +120,9 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ### T7: team report and 3D view (t7-wip, 2026-12-24)
 
+- **The first line says what the minis are for** (2026-12-25): "The patrol needs only the carrier. The minis take the close photos."
+  `does` of a mini in team.yaml holds the words.
+- **A design whose CAD fails is never the pick:** `team-finish` takes the next finalist and says so.
 - **`team.md`** (`team_report.py`, replaces `team_report.md`): the plain test, any LOOKS-ONLY banner, one table of the types, counts, swap
   test, docking, modules, parts, a timeline of the first round, and the limits. A section appears only when its results exist.
 - **`team.html`** (`team_page.py`, `team_mesh.py`): every type at one scale with a 1 m line, links to each type's pages, and for a carrier

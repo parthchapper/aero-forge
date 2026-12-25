@@ -5,6 +5,7 @@ import json
 import shutil
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -167,7 +168,16 @@ def test_auto_is_never_zero_and_an_impossible_job_names_the_block(tmp_path: Path
 def test_the_plain_test_says_when_the_team_is_not_needed(tmp_path: Path) -> None:
     folder = Path(shutil.copytree(TEAMS / "two_minis", tmp_path / "t"))
     team, sizes = sized(load_team(folder / "team.yaml"), folder)
-    assert plain_test(team, sizes).startswith("One carrier alone does this job as well as the")
+    first = "The patrol needs only the carrier. "
+    assert plain_test(team, sizes) == f"{first}The minis take the close photos."
+    minis = {**team.types, "mini": team.types["mini"].model_copy(update={"does": None})}
+    silent = plain_test(team.model_copy(update={"types": minis}), sizes)
+    assert silent == f"{first}The minis do a job of their own, which team.yaml leaves out."
+    few = {**sizes, "mini": replace(sizes["mini"], copies=1)}
+    assert plain_test(team, few) == f"{first}The mini is there to take the close photos."
+    small = {**sizes, "carrier": replace(sizes["carrier"], needed=3)}
+    told = "The patrol needs 3 copies of the carrier, and the team has 1: it is too small. The"
+    assert plain_test(team, small).startswith(told)
     job = {"kind": "route", "length_km": 24, "revisit_min": 15, **NO_WIND}
     folder = _folder(tmp_path, job, {"a": {"copies": "auto"}}, a={"endurance_min": 60})
     line = plain_test(*sized(load_team(folder / "team.yaml"), folder))

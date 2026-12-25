@@ -127,6 +127,7 @@ class DroneType(Frozen):
     job_min: PositiveFloat | None = None  # a mini's own job, away from its carrier
     landing_km: PositiveFloat | None = None  # a mini's way to a landing place; None = the base
     controls: dict[str, Any] | None = None
+    does: str | None = None  # what a mini is for, to follow "The minis": "take the close photos"
     alienness: UnitInterval | None = None
     seed: NonNegativeInt | None = None
     avionics_kg: PositiveFloat | None = None
@@ -289,11 +290,12 @@ def _check_mini(team: Team, name: str) -> None:
     """The settings that only mean something for a mini."""
     if team.carriers_of(name):
         return
-    for key in ("job_min", "landing_km"):
+    for key in ("job_min", "landing_km", "does"):
         if getattr(team.types[name], key) is not None:
+            other = "the mission says what it is for" if key == "does" else "its brief sets that"
             raise TeamError(
                 f"{name}: `{key}` is for a mini, and nothing carries {name}",
-                f"remove `{key}`; its brief sets the endurance or range of {name}",
+                f"remove `{key}`; {other}",
             )
 
 

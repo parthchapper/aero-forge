@@ -222,6 +222,14 @@ def test_a_looks_only_type_is_at_the_top_of_the_report(tmp_path: Path) -> None:
         assert gone not in text  # a section appears only when its results exist
 
 
+def test_the_page_starts_with_what_the_minis_are_for(
+    drawn: dict[str, dict], tmp_path: Path
+) -> None:
+    note = "The patrol needs only the carrier. The minis take the close photos."
+    page = page_html(page_data(tmp_path, "a patrol", note, [(_fact("carrier"), drawn["carrier"])]))
+    assert note in page
+
+
 def test_the_timeline_of_a_carrier_with_minis(req: Requirements) -> None:
     team = load_team(TEAMS / "two_minis" / "team.yaml")
     assert req.carries is not None

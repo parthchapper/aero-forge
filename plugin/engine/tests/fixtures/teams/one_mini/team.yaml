@@ -2,4 +2,4 @@ mission: "Patrol 10 km of coast and take close photos of anything odd"
 job: {kind: route, length_km: 10, revisit_min: 60}
 types:
   carrier: {copies: 1, propellers: 3, carries: {mini: 1}}
-  mini: {avionics_kg: 0.05, alienness: 0.8}
+  mini: {avionics_kg: 0.05, alienness: 0.8, does: take the close photos}
