@@ -98,8 +98,7 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
   The docked page shows air at any size, and a tube OCC cannot join (f04's spar) is bored after joining. The carrier-alone row gives the aileron
   that boxes side by side need; it always said 0 (2026-12-25).
 - Planner's numbers: leftover roll 0.36 N m and aileron 1.7 deg at 14.4 m/s hold (1.64), 2.9 at 11 m/s too. The docking number,
-  4.1 deg, comes out at 11 m/s, not at 14.4 (2.4 there), so the test uses 11. Carriers dock at cruise speed, where it is easier.
-- All sizes, weights, forces and limits of docking are assumed, in `constants.yaml`.
+  4.1 deg, comes out at 11 m/s, not at 14.4 (2.4 there). Docking's sizes, weights, forces and limits are assumed (`constants.yaml`).
 
 ### T6: parts that swap, and parts you can buy (t6-wip, 2026-12-24)
 
