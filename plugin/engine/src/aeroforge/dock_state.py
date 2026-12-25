@@ -121,6 +121,22 @@ def motors(x: Case, side: str, v: float) -> list[Motor]:
     return out
 
 
+def alone(x: Case) -> State:
+    """The carrier without its minis in level flight at cruise. Boxes side by side put its balance
+    point off the middle, and a little aileron holds that."""
+    v, at, weight = x.cruise_ms, cg(x.items), x.kg * number("gravity_m_s2")
+    slope = roll_per_deg(x.drone().main, v, x.aero.flight.rho_kg_m3)
+    own = motors_of(x.design, x.drag_n(v), "")
+    return State(
+        name="alone",
+        speed_ms=v,
+        mass_kg=x.kg,
+        cg_m=(float(at[0]), float(at[1]), float(at[2])),
+        aileron_deg=float(-at[1] * weight / slope),
+        thrust_n={m.name: m.most_n for m in own},
+    )
+
+
 class Held:
     """The carrier with the mini(s) of `side` on, each held at the angle where it lifts its own
     weight. One lift model and one aileron slope serve every speed."""
