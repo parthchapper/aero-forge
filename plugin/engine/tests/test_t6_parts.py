@@ -407,6 +407,22 @@ def test_a_battery_too_wide_side_by_side_goes_end_to_end(
     assert new.stock.battery_box_m == min(boxes, key=lambda x: x[1])  # type: ignore[index]
 
 
+def test_a_part_that_sticks_out_of_the_skin_is_not_taken(
+    monkeypatch: pytest.MonkeyPatch, design: Design, req: Requirements
+) -> None:
+    b = load_brief(HOME / "brief.yaml")
+    _narrow(monkeypatch, design, 1.0)
+    first = choose_parts(Fit(np.zeros(3), b, req), ())[0].stock
+    assert first is not None and first.battery is not None
+
+    def outside(_d: Design, r: Requirements) -> set[str]:
+        return {"hatch_battery"} if r.stock and r.stock.battery == first.battery else set()
+
+    monkeypatch.setattr(parts_fit, "sticks_out", outside)
+    new = choose_parts(Fit(np.zeros(3), b, req), ())[0].stock
+    assert new is not None and new.battery != first.battery
+
+
 def test_without_a_passing_battery_refine_sizes_the_drone_for_the_closest(
     monkeypatch: pytest.MonkeyPatch, design: Design, req: Requirements
 ) -> None:

@@ -12,6 +12,7 @@ import numpy as np
 
 from aeroforge.checks import CheckReport
 from aeroforge.constants import number
+from aeroforge.hardpoints import containment_failures, hardpoints
 from aeroforge.mass import battery_kg, drive_masses_kg, installed_power_w, servo_mass_kg
 from aeroforge.models import Brief, Design, Requirements, Stock
 from aeroforge.pockets import FITS, misfits, motor_can, servo_tray
@@ -186,6 +187,7 @@ class Fit:
         self.design, self.report = self._judge(self.req)
         self.failed = {c.id for c in self.report.checks if not c.passed}
         self.free = wings_come_off(self.design, req)
+        self.outside = sticks_out(self.design, req)
         self.near: list[tuple[float, Option]] = []  # (how far off, a pack that does not pass)
 
     def _judge(self, req: Requirements) -> tuple[Design, CheckReport]:
@@ -203,7 +205,7 @@ class Fit:
 
     def tried(self, chosen: dict[str, Option]) -> Fitted | None:
         """The drone with these parts; None when a check fails that passed before, when a part
-        has no room, or when its wings no longer come off."""
+        has no room or makes one stick out of the skin, or when its wings no longer come off."""
         from aeroforge.candidate import CANDIDATE_ERRORS
 
         if self.pack is not None:
@@ -217,6 +219,8 @@ class Fit:
         new = [c for c in report.checks if not c.passed and c.id not in self.failed]
         if req.stock is not None and misfits(d, req.stock):
             return None
+        if sticks_out(d, req) - self.outside:
+            return None
         if self.free and not wings_come_off(d, req):
             return None
         if new and set(chosen) == {"battery"}:
@@ -227,6 +231,11 @@ class Fit:
 def wings_come_off(d: Design, req: Requirements) -> bool:
     """Whether every wing of a drone that is made in modules comes off its body."""
     return req.modules == "on" and not split(d).fixed
+
+
+def sticks_out(d: Design, req: Requirements) -> set[str]:
+    """The parts inside a drone that do not stay inside its skin: it could not be built so."""
+    return set(containment_failures(d, hardpoints(d, req.recovery)))
 
 
 def choose_parts(fit: Fit, used: tuple[str, ...]) -> Fitted:

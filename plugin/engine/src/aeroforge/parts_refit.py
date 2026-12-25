@@ -63,7 +63,7 @@ def refit(fit: Fit, pack: Option, used: tuple[str, ...], limits: RefineLimits) -
     req = Requirements.model_validate(row["requirements"])
     req = req.model_copy(update={"carries": fit.req.carries})
     new = Fit(genome, fit.brief, req, pack)
-    new.failed, new.free = fit.failed, fit.free
+    new.failed, new.free, new.outside = fit.failed, fit.free, fit.outside
     if new.tried({}) is None:
         return None
     done = Bought(genome, *choose_parts(new, used), row=row)
