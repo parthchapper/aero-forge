@@ -46,6 +46,16 @@ or close; the user gates below were not waited for. Review them in any order. Co
   the pick (1 of about 70 finalists in the four real runs). A bought part that would cause it is refused.
 - Nothing refuses or ranks lower a drone whose boxes sit side by side with the battery off the middle: see 2.0.1 below.
 
+### T9, asked for before 2.0.0: the docking joint as real parts (2026-12-26)
+
+- **Answered by the user, 2026-12-26:** the frozen values are updated (`Fix/t9_frozen_diff.md`), f08 takes f04's place in the refine test, and
+  `team-run` searches carriers and minis with `fam_tc` of at least 0.135 unless the brief sets it.
+- **`one_mini` has a new carrier, f01** (2.74 kg with bought parts, all of them can be bought; 3 propellers while docked, as asked). It passes every check
+  with mini f06. 5 of its 10 finalists pass; before, none did. Its search had `pods_on: "on"` in `team.yaml`. The old carriers, f08 too, are kept.
+- Tight: `dock_joint` +0.01. No part sticks out of the skin on any of 67 finalists of the real teams.
+- A team made before this is designed again as a whole at its next `team-run`, also with `--only`: the new thickness changes its briefs.
+- The small `two_minis` test uses seed 7: with 5 and 6 its only carrier or mini has no room for the joint or a hatch, and is refused.
+
 ### For 2.0.1 (the user, 2026-12-26). Not to be built before 2.0.0 is out
 
 1. **Battery in the middle** when boxes sit side by side (`box_layout: side_by_side`). It was off the middle in 1.1 too, and the change alters
@@ -54,6 +64,8 @@ or close; the user gates below were not waited for. Review them in any order. Co
    Parts are chosen in `team-finish`, after the ranking, so they have to be known earlier or the pick has to be made again there.
 3. **`dock_docked`'s margin:** leave yes/no checks out of the number shown. f03 and f04 both show +0.00.
 4. **Small servos that fit the minis.** f05 needs 1.1 kg cm, and no listed servo that strong fits it.
+5. Found by Claude, to be decided: a carrier asked for pod propellers can still be searched without pods and then has one propeller in the
+   middle. `team-run` could set `pods_on` as well.
 
 ### T1 gate A: the full run in the cloud. PASSED by the user, 2026-12-25
 
