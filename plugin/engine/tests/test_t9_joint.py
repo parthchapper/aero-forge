@@ -372,3 +372,16 @@ def test_a_propeller_on_a_pod_clears_the_body(carrier: Design, req: Requirements
     half = 0.09
     low, _ = pod_y_bounds({"pod_length_frac": 0.2}, carrier.family, req, half, "twin_pods")
     assert low - prop_diameter(req, 2) / 2 >= half + number("prop_clearance_m")
+
+
+def test_a_left_spar_whose_mirror_image_is_refused_is_made_on_its_own_side(
+    mini: Design, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """4 of 57 finalists could not be built in full: OCC called the mirrored tube invalid."""
+    spar = tuple(it for it in surface_items(mini) if it.name == f"spar_{main_wing(mini).name}")
+    good = internal_parts(spar)
+    broken = cq.Solid.makeBox(1, 1, 1).Faces()[0]  # no solid at all
+    monkeypatch.setattr(cq.Solid, "mirror", lambda *_: broken)
+    left = internal_parts(spar)[f"{spar[0].name}_L"]
+    assert left.Volume() == pytest.approx(good[f"{spar[0].name}_L"].Volume(), rel=1e-6)
+    assert left.BoundingBox().ymax <= 1e-3

@@ -118,12 +118,12 @@ def shaft_length_margin(d: Design) -> float:
 def every_margin(d: Design, req: Requirements) -> dict[str, float]:
     """What the fit check holds a finished design to: invariants 5-7, propeller shafts that are
     clear of surfaces and short, and the wingtip joint of a mini inside its wing (user)."""
-    shafts = {"shaft": shaft_margin(d), "shaft_length": shaft_length_margin(d)}
+    shaft = min(shaft_margin(d), shaft_length_margin(d))
     if req.dock_kg is None:
-        return {**fit_margins(d, req), **shafts}
+        return {**fit_margins(d, req), "shaft": shaft}
     from aeroforge.dock_joint import own_margins  # light drones never need it
 
-    return {**fit_margins(d, req), **shafts, **own_margins(d, req)}
+    return {**fit_margins(d, req), "shaft": shaft, **own_margins(d, req)}
 
 
 def fit_margins(d: Design, req: Requirements) -> dict[str, float]:

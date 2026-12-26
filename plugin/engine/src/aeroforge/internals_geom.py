@@ -106,6 +106,18 @@ def _solid(name: str, it: Internal) -> cq.Solid:
         return checked_solid(name, _bored_tube(it).clean())
 
 
+def _mirrored(name: str, solid: cq.Solid, it: Internal) -> cq.Solid:
+    """The left one. Now and then OCC calls the mirror image of a good tube invalid (t9); that tube
+    is made on its own side."""
+    try:
+        return checked_solid(name, solid.mirror("XZ"))
+    except GeometryError:
+        if it.shape != "tube":
+            raise
+        left = tuple((x, -y, z) for x, y, z in it.path_m)
+        return _solid(name, it.model_copy(update={"path_m": left}))
+
+
 def internal_parts(items: tuple[Internal, ...]) -> dict[str, cq.Solid]:
     """Every internal instance by stable name (`spar_surface0_R`, `bay_battery`, ...)."""
     parts: dict[str, cq.Solid] = {}
@@ -119,5 +131,5 @@ def internal_parts(items: tuple[Internal, ...]) -> dict[str, cq.Solid]:
             raise GeometryError(it.name, f"{type(exc).__name__}: {exc}") from exc
         parts[names[-1]] = solid
         if it.mirrored:
-            parts[names[0]] = checked_solid(names[0], solid.mirror("XZ"))
+            parts[names[0]] = _mirrored(names[0], solid, it)
     return dict(sorted(parts.items()))

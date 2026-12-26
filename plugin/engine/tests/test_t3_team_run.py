@@ -374,7 +374,8 @@ def test_finishing_a_team_makes_the_pages_of_every_pick_once(worked: Path) -> No
         assert "## Modules" in (folder / name / "report.md").read_text(encoding="utf-8")
         checks = json.loads((folder / name / "genome.json").read_text(encoding="utf-8"))
         assert checks["requirements"]["stock"]["needs_wh"] > 0
-    assert "## Timeline" in report and "## Limits" in report  # T7
+    # T7; a carrier whose joint sticks out of its wing is refused, and has no timeline (t9)
+    assert ("## Timeline" in report) == ("carrier" in built) and "## Limits" in report
     assert out["page"] == str(folder / "team.html") and (folder / "team.html").is_file()
     assert (folder / "team_parts.csv").read_text(encoding="utf-8").count("\n") > 5
     assert report.startswith(str(out["note"])) and "The patrol needs only the carrier." in str(

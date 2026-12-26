@@ -179,7 +179,8 @@ for (const p of D.joint ?? []) {
  g.setIndex(new THREE.BufferAttribute(new Uint32Array(bytes(p.tri)), 1)); g.computeVertexNormals();
  inner.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: JOINT[p.name] ?? 0xd7dbe2, roughness: .45, metalness: .2, side: THREE.DoubleSide})));
 }
-if (D.joint) document.querySelectorAll('[data-show="inside"], [data-view="joint"]').forEach(b => { b.hidden = false; });
+document.querySelectorAll('[data-show="inside"], [data-view="joint"]')
+  .forEach(b => { if (D.joint) b.hidden = false; else b.remove(); });
 let inside = false;
 function seeThrough() { inner.visible = inside; Object.assign(paint, {transparent: inside, opacity: inside ? .22 : 1, depthWrite: !inside}); paint.needsUpdate = true; body.castShadow = !inside; }
 

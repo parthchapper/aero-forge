@@ -70,17 +70,23 @@ def with_joints(d: Design, req: Requirements, angle_deg: float, parts: Solids) -
     for name, solid in joint_solids(j).items():
         out[f"{name}_R"] = checked_solid(name, placed(solid, at))
         out[f"{name}_L"] = checked_solid(name, placed(solid, at * FLIP, flip=True))
-    skin, spar = f"{wing.name}_R", f"spar_{wing.name}_R"
-    opened = [placed(solid_of(s), at) for s in j.open]
-    for name, cuts in ((skin, opened), (spar, behind(j, at))):
-        if name not in out or not cuts:
-            continue
-        try:
-            out[name] = checked_solid(name, out[name].cut(*cuts))
-            out[f"{name[:-2]}_L"] = checked_solid(name, out[name].mirror("XZ"))
-        except Exception as exc:  # the wing itself stays whole: only the opening is not drawn
-            log.warning("%s: no opening for the joint: %s", name, exc)
+    for side, there, flip in (("R", at, False), ("L", at * FLIP, True)):
+        opened = [placed(solid_of(s), there, flip=flip) for s in j.open]
+        skin, spar = f"{wing.name}_{side}", f"spar_{wing.name}_{side}"
+        for name, cuts in ((skin, opened), (spar, behind(j, there, flip))):
+            if name not in out or not cuts:
+                continue
+            out[name] = _opened(name, out[name], cuts)
     return dict(sorted(out.items()))
+
+
+def _opened(name: str, whole: cq.Solid, cuts: list[cq.Solid]) -> cq.Solid:
+    """The part with its openings; whole, with a warning, when OCC cannot cut it."""
+    try:
+        return checked_solid(name, whole.cut(*cuts))
+    except Exception as exc:  # OCC raises untyped errors too
+        log.warning("%s: no opening for the joint: %s", name, exc)
+        return whole
 
 
 def behind(j: Joint, at_m: np.ndarray, flip: bool = False) -> list[cq.Solid]:
