@@ -170,7 +170,7 @@ function words(S) {
 }
 let last = performance.now();
 function dockFrame(at) {
-  const dt = Math.min(0.05, (at - last) / 1000); last = at;
+  const dt = Math.max(0, Math.min(0.05, (at - last) / 1000)); last = at;
   const joined = now.kind !== "all";
   see(false);
   if (now.kind === "docking" && dock) {

@@ -8,6 +8,7 @@ from pathlib import Path
 import cadquery as cq
 import numpy as np
 import pytest
+import test_t1_page
 
 from aeroforge.constants import number
 from aeroforge.dock_joint import (
@@ -41,7 +42,8 @@ from aeroforge.physics_cli import load_design
 from aeroforge.pod_fit import pod_y_bounds, prop_diameter
 from aeroforge.split import split
 from aeroforge.team_mesh import shapes
-from aeroforge.team_page import place
+from aeroforge.team_page import page_data, page_html, place
+from aeroforge.team_report import Fact
 
 HOME = Path(__file__).parent / "fixtures" / "docked" / "two"
 MINI_KG = 0.04
@@ -288,6 +290,41 @@ def test_the_page_plays_the_docking_with_the_real_sizes(
     for word in ("Catch the line", "joint close up", "see inside the wings", "Reel in", ">Play<"):
         assert word in PAGE
     assert "__DOCK__" not in PAGE
+
+
+# presses Play and draws every frame until the story ends; the first frame comes "before" the page
+PLAY = """<script type="module">
+const steps = [], play = document.getElementById("play");
+let at = performance.now() - 50, n = 0;
+if (window.team) {
+  team.show({kind: "docking", type: "carrier"}); play.click();
+  for (; play.textContent === "Pause" && n < 3000; n++) {
+    team.frame(at += 33);
+    const s = document.getElementById("steptitle").textContent;
+    if (steps.at(-1) !== s) steps.push(s);
+  }
+  for (const kind of ["docked", "away"]) team.show({kind, type: "carrier"});
+}
+const p = document.createElement("pre"); p.id = "result";
+p.textContent = JSON.stringify({buttons: {n, steps}, seen: window.seen}); document.body.append(p);
+</script>"""
+
+
+@pytest.mark.skipif(test_t1_page.BROWSER is None, reason="no Chrome or Edge")
+def test_play_shows_the_six_steps_without_an_error(
+    built: dict[str, dict], carrier: Design, req: Requirements, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert req.carries is not None
+    rows = []
+    for name in ("mini", "carrier"):
+        fact = Fact(name, "f00", "a job", 1, 1.0, 40.0, 50.0, 45.0, (), "")
+        docks = {"docks": place(carrier, req.carries, 2.0)} if name == "carrier" else {}
+        rows.append((fact, built[name] | docks))
+    monkeypatch.setattr(test_t1_page, "DRIVE", PLAY)
+    got = test_t1_page._open(page_html(page_data(HOME, "Team", "", rows)))
+    assert got["seen"] == []
+    names = ["Fly together", "Line out", "Catch the line", "Hook on", "Reel in", "Lock"]
+    assert got["buttons"]["steps"] == [f"{k}. {s}" for k, s in enumerate(names, 1)]
 
 
 def test_docked_html_has_the_joint_in_its_place(

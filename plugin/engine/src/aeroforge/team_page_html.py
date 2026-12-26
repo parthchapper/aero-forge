@@ -345,7 +345,8 @@ function resize() {
 }
 __DOCK__
 for (const t of carriers) if (t.docks.sizes.fork) words(t.docks.sizes);
-window.team = {show, set: (x, m, i) => { stopPlay(); tween = null; time = x; near = m || "auto";
+window.team = {show, frame: dockFrame, set: (x, m, i) => {
+  stopPlay(); tween = null; time = x; near = m || "auto";
   follow = true; if (i !== undefined) $("inside").checked = i;
   if (dock) pose(); aim(true); see(true); }};
 window.addEventListener("resize", resize);
