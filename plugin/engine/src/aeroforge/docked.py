@@ -9,7 +9,6 @@ from dataclasses import dataclass
 import numpy as np
 
 from aeroforge.constants import number
-from aeroforge.internals import spar_path_m
 from aeroforge.mass import MassItem
 from aeroforge.models import (
     Body,
@@ -23,6 +22,7 @@ from aeroforge.models import (
     Vec3,
 )
 from aeroforge.style import wing_surfaces
+from aeroforge.wing_points import spar_path_m
 
 MINI = "mini_"  # every part of a docked mini starts with it
 INNER = "_in"  # the half of a mirrored mini part that is nearer to the carrier

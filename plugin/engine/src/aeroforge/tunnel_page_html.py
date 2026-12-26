@@ -63,9 +63,10 @@ details p{margin:4px 0 0;padding:12px 14px;text-align:left;font-size:14px;backgr
  <button data-show="lines" aria-pressed="true">Air lines</button>
  <button data-show="move" aria-pressed="true">Moving air</button>
  <button data-show="press" aria-pressed="false">Pressure on the skin</button>
+ <button data-show="inside" aria-pressed="false" hidden>See inside the wings</button>
 </div>
 <div id="views" class="box" role="group" aria-label="View">
- <button data-view="quarter" aria-pressed="true">Front</button><button data-view="rear" aria-pressed="false">Rear</button><button data-view="side" aria-pressed="false">Side</button><button data-view="top" aria-pressed="false">Top</button>
+ <button data-view="quarter" aria-pressed="true">Front</button><button data-view="rear" aria-pressed="false">Rear</button><button data-view="side" aria-pressed="false">Side</button><button data-view="top" aria-pressed="false">Top</button><button data-view="joint" aria-pressed="false" hidden>Joint</button>
 </div>
 <div id="banner" hidden></div>
 <p id="note" class="box" hidden></p>
@@ -170,9 +171,21 @@ function tubes(f) {
  const pair = new THREE.Group(), right = new THREE.Mesh(g, air), left = new THREE.Mesh(g, air); left.scale.y = -1; pair.add(right); if (D.mirror) pair.add(left); return pair;
 }
 
+// ---- the wingtip joint of a docked aircraft (only docked.html has one)
+const JOINT = {spar: 0x2d323b, fork: 0x2d323b, funnel: 0xe0a32e, hole: 0xe0a32e, latch: 0x2f9e57, bolt: 0x2f9e57, winch: 0xe2542c, cone: 0xe2542c, line: 0xb01e5a, pocket: 0x8659b5};
+const inner = new THREE.Group(); inner.visible = false; rig.add(inner);
+for (const p of D.joint ?? []) {
+ const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(bytes(p.pos)), 3));
+ g.setIndex(new THREE.BufferAttribute(new Uint32Array(bytes(p.tri)), 1)); g.computeVertexNormals();
+ inner.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: JOINT[p.name] ?? 0xd7dbe2, roughness: .45, metalness: .2, side: THREE.DoubleSide})));
+}
+if (D.joint) document.querySelectorAll('[data-show="inside"], [data-view="joint"]').forEach(b => { b.hidden = false; });
+let inside = false;
+function seeThrough() { inner.visible = inside; Object.assign(paint, {transparent: inside, opacity: inside ? .22 : 1, depthWrite: !inside}); paint.needsUpdate = true; body.castShadow = !inside; }
+
 // ---- state
 let frame = 0, lines = D.air, moving = D.air && !matchMedia("(prefers-reduced-motion: reduce)").matches && !still, press = false, dirty = true;
-if (!D.air) document.querySelectorAll("#show button, #angle").forEach(b => { b.disabled = true; b.style.opacity = .45; });
+if (!D.air) document.querySelectorAll('#show button:not([data-show="inside"]), #angle').forEach(b => { b.disabled = true; b.style.opacity = .45; });
 for (const k of ["banner", "note"]) if (D[k]) { const e = $("#" + k); e.textContent = D[k]; e.hidden = false; }
 if (D.banner) document.body.classList.add("banned");
 const linear = PRESS.stops.map(([v, c]) => { const k = new THREE.Color(c); return [v, k.r, k.g, k.b]; });
@@ -199,7 +212,7 @@ function refresh() {
  const known = f.cl !== null; $("#nL").textContent = known ? (f.cl * k).toFixed(1) + " N" : "–"; $("#nD").textContent = known ? (f.cd * k).toFixed(2) + " N" : "–"; $("#nR").textContent = known ? f.l_over_d.toFixed(1) : "–";
  $("#scales").innerHTML = [lines && SPEED, press && PRESS].filter(Boolean).map(s => `<div><div class="cap">${s.name}</div><div class="bar" style="background:${css(s)}"></div><div class="ends">${s.ends.map((e, i) => `<span style="left:${[0, 100 * (s.stops[2][0] - s.stops[0][0]) / (s.stops[4][0] - s.stops[0][0]), 100][i]}%">${e}</span>`).join("")}</div></div>`).join("") || '<div class="cap">Plain model</div>';
  document.querySelectorAll("#ticks span").forEach((e, i) => e.classList.toggle("now", i === frame)); $("#angle").value = frame;
- for (const b of document.querySelectorAll("[data-show]")) b.setAttribute("aria-pressed", {lines, move: moving, press}[b.dataset.show]);
+ for (const b of document.querySelectorAll("[data-show]")) b.setAttribute("aria-pressed", {lines, move: moving, press, inside}[b.dataset.show]);
  dirty = true;
 }
 $("#name").textContent = `${D.name}, ${D.finalist}`; document.title = `Wind tunnel: ${D.name}`;
@@ -207,14 +220,16 @@ $("#limits").textContent = `Smooth air only: this picture never shows the air le
 const range = $("#angle"); range.max = D.frames.length - 1; frame = D.frames.findIndex(f => Math.abs(f.alpha - D.cruise) < .01);
 D.frames.forEach((f, i) => { const s = document.createElement("span"); s.textContent = f.alpha.toFixed(f.alpha % 1 ? 1 : 0) + "°"; s.style.left = `calc(8px + (100% - 16px) * ${i / Math.max(1, D.frames.length - 1)})`; $("#ticks").append(s); });
 range.oninput = () => { frame = +range.value; refresh(); };
-for (const b of document.querySelectorAll("[data-show]")) b.onclick = () => { const k = b.dataset.show; if (k === "lines") lines = !lines; else if (k === "move") moving = !moving; else press = !press; refresh(); };
-const orbit = new OrbitControls(camera, $("#c")); orbit.enableDamping = true; orbit.minDistance = .3 * span; orbit.maxDistance = 6 * span;
+for (const b of document.querySelectorAll("[data-show]")) b.onclick = () => { const k = b.dataset.show; if (k === "lines") lines = !lines; else if (k === "move") moving = !moving; else if (k === "inside") { inside = !inside; seeThrough(); } else press = !press; refresh(); };
+const orbit = new OrbitControls(camera, $("#c")); orbit.enableDamping = true; orbit.minDistance = D.joint ? .08 : .3 * span; orbit.maxDistance = 6 * span;
 orbit.addEventListener("change", () => dirty = true);
-const VIEWS = {quarter: [-1, -.8, .55, 2.05], rear: [1.1, -.75, .5, 2.3], side: [.02, -1, .06, 2.1], top: [-.001, 0, 1, 2.3]};
+const VIEWS = {joint: [-.8, .5, .85, 1], quarter: [-1, -.8, .55, 2.05], rear: [1.1, -.75, .5, 2.3], side: [.02, -1, .06, 2.1], top: [-.001, 0, 1, 2.3]};
 function view(v) {
+ if (v === "joint") { inside = true; lines = false; seeThrough(); refresh(); }
  const [a, b, c, d] = VIEWS[v], n = Math.hypot(a, b, c), wide = Math.max(1, 1.35 / camera.aspect);
  orbit.target.set((x0 + x1) / 2 + .1 * span, 0, (z0 + z1) / 2 - .05 * span);
- camera.position.copy(orbit.target).add(new THREE.Vector3(a, b, c).multiplyScalar(d * wide * span / n)); orbit.update();
+ if (v === "joint") orbit.target.copy(rig.localToWorld(new THREE.Vector3(...D.joint_at)));
+ camera.position.copy(orbit.target).add(new THREE.Vector3(a, b, c).multiplyScalar((v === "joint" ? .55 : d * span) * wide / n)); orbit.update();
  for (const e of document.querySelectorAll("[data-view]")) e.setAttribute("aria-pressed", e.dataset.view === v); dirty = true;
 }
 for (const b of document.querySelectorAll("[data-view]")) b.onclick = () => view(b.dataset.view);

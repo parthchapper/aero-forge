@@ -70,6 +70,7 @@ static_thrust_to_weight: {value: 0.6, unit: "-", source: "typical small electric
 prop_disc_loading_n_m2: {value: 200, unit: N/m2, source: "assumed static disc loading for prop sizing"}
 prop_clearance_m: {value: 0.025, unit: m, source: "assumed disc clearance to structure and ground line"}
 ground_line_recoveries: {value: ["wheels", "skid"], unit: "-", source: "SPEC §5 inv 7 deviation: belly landers fold the prop, net recovery never touches the ground"}
+shaft_max_frac: {value: 0.5, unit: "-", source: "user (2026-12-26): the longest propeller shaft outside its host / diameter"}
 prop_gap_frac: {value: [0.04, 0.2], unit: "-", source: "assumed hub gap range / diameter"}
 prop_sample_pad_m: {value: 0.004, unit: m, source: "covers gaps between obstacle samples (unpadded rule at this sampling: dense-sampler penetration <= 2.2 mm on 600 designs)"}
 spinner_radius_frac: {value: 0.09, unit: "-", source: "assumed spinner radius / diameter"}
@@ -162,7 +163,7 @@ esc_efficiency: {value: 0.95, unit: "-", source: "typical ESC"}
 prop_figure_of_merit: {value: 0.7, unit: "-", source: "static thrust figure of merit (momentum theory)"}
 # --- derive (SPEC §8) ---
 derive_clmax_initial: {value: 1.0, unit: "-", source: "assumed first aircraft CLmax guess; replaced by the baseline value after one iteration"}
-derive_max_iter: {value: 10, unit: count, source: "SPEC §8 mass closure"}
+derive_max_iter: {value: 20, unit: count, source: "SPEC §8 mass closure (10 there; t9: a mini needed 11 or 12 after an extrapolated step overshot. A closure that settles sooner stops sooner, as before)"}
 derive_rel_tol: {value: 1.0e-3, unit: "-", source: "closure tolerance on MTOW and battery / value"}
 derive_mtow_payload_ratio: {value: 4.0, unit: "-", source: "assumed first MTOW guess / payload mass"}
 derive_battery_wh_per_kg: {value: 20.0, unit: Wh/kg, source: "assumed first battery guess / MTOW guess"}

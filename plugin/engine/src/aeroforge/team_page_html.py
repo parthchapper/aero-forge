@@ -1,7 +1,10 @@
 """The page text of team.html (plan 4 T7). three.js comes from cdn.jsdelivr.net, as in viewer.html;
-everything else is in the page. All drones stand in one scene, in metres, so they have one scale."""
+everything else is in the page. All drones stand in one scene, in metres, so they have one scale.
+The docking view's script is team_page_dock.py."""
 
-PAGE = """<!doctype html>
+from aeroforge.team_page_dock import DOCK
+
+_PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
@@ -31,6 +34,20 @@ label[hidden]{display:none}
 #says{position:absolute;left:14px;bottom:12px;right:14px;color:#444a56;pointer-events:none}
 .tag{position:absolute;transform:translate(-50%,0);font-weight:600;white-space:nowrap;
   pointer-events:none;background:#ffffffc9;border-radius:5px;padding:1px 7px}
+.name{position:absolute;transform:translate(-50%,-50%);font-size:13px;font-weight:600;
+  white-space:nowrap;pointer-events:none;background:#fffffff0;border:1px solid #c6cad3;
+  border-radius:6px;padding:1px 8px}
+#leads{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#leads line{stroke:#444c5c;stroke-width:1.3}
+#dock{position:absolute;left:14px;right:14px;bottom:12px;background:#fffffff2;
+  border:1px solid #d5d8de;border-radius:10px;padding:10px 14px}
+#dock[hidden],button[hidden]{display:none}
+#row{display:flex;gap:12px;align-items:center}
+#play{min-width:84px;background:#24418f;border-color:#24418f;color:#fff}
+#time{flex:1;min-width:0;accent-color:#24418f}
+#steps{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
+#steps button{padding:4px;font-size:13px}
+#dock h2{margin:0 0 2px}#dock p{margin:0;min-height:40px}
 .type{border-top:1px solid #e2e5ea;padding:12px 0}
 .head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
 .banner{background:#b3261e;color:#fff;font-weight:600;padding:6px 9px;border-radius:6px;
@@ -43,15 +60,20 @@ details{margin-top:8px}summary{cursor:pointer}
 .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
 details td:first-child{color:inherit;width:auto}details td:last-child{text-align:right}
 @media (max-width:760px){body{flex-direction:column;height:auto}
-  #view{flex:none;height:62vh}#side{width:auto;border-left:0;border-top:1px solid #d5d8de}}
+  #view{flex:none;height:78vh}#steps{grid-template-columns:repeat(3,1fr)}
+  #side{width:auto;border-left:0;border-top:1px solid #d5d8de}}
 </style></head><body>
-<div id="view"><div id="bar"><div id="views"></div>
+<div id="view"><svg id="leads"></svg><div id="bar"><div id="views"></div>
 <label id="apartbox">take apart <input id="apart" type="range" min="0" max="1" step="0.01"
  value="0"></label>
-<label id="waybox" hidden>coming in <input id="way" type="range" min="0" max="1" step="0.005"
- value="0"></label>
+<button id="whole" hidden>whole aircraft</button>
+<button id="close" hidden>joint close up</button>
+<label id="insidebox"><input id="inside" type="checkbox"> see inside the wings</label>
 <label id="copiesbox"><input id="copies" type="checkbox"> show every copy</label></div>
-<div id="says"></div></div>
+<div id="says"></div>
+<div id="dock" hidden><div id="row"><button id="play">Play</button><input id="time" type="range"
+ min="0" max="6" step="0.002" value="0" aria-label="How far the docking is"></div>
+<div id="steps"></div><h2 id="steptitle"></h2><p id="steptext"></p></div></div>
 <div id="side"><h1>__TITLE__</h1><p id="note"></p><div id="types"></div></div>
 <script id="data" type="application/json">__DATA__</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@__V__/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@__V__/examples/jsm/"}}</script>
@@ -64,7 +86,8 @@ const COLOURS = {body: 0x8b95a7, wing: 0x4f7fd0, tail: 0x3f9c8f, "motor pod": 0x
   battery: 0xc4504a, camera: 0x8659b5};
 const css = kind => "#" + (COLOURS[kind] || COLOURS.body).toString(16).padStart(6, "0");
 const view = $("view");
-const renderer = new THREE.WebGLRenderer({antialias: true});
+const renderer = new THREE.WebGLRenderer(
+  {antialias: true, logarithmicDepthBuffer: true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 view.prepend(renderer.domElement);
 const scene = new THREE.Scene();
@@ -80,6 +103,29 @@ function bytes(text) {
   for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
   return out.buffer;
 }
+// smooth shading that keeps the edges of a wingtip and of the joint sharp
+function creased(g) {
+  const p = g.attributes.position.array, n = p.length / 9, sum = [], unit = [], at = new Map();
+  const key = i => Math.round(p[i] * 2e4) + "_" + Math.round(p[i + 1] * 2e4) + "_"
+    + Math.round(p[i + 2] * 2e4);
+  const V3 = o => new THREE.Vector3(p[o], p[o + 1], p[o + 2]);
+  for (let f = 0; f < n; f++) {
+    const a = V3(9 * f), v = V3(9 * f + 3).sub(a).cross(V3(9 * f + 6).sub(a));
+    sum.push(v); unit.push(v.clone().normalize());
+    for (let k = 0; k < 3; k++) {
+      const q = key(9 * f + 3 * k), l = at.get(q);
+      if (l) l.push(f); else at.set(q, [f]);
+    }
+  }
+  const out = new Float32Array(p.length), s = new THREE.Vector3();
+  for (let f = 0; f < n; f++) for (let k = 0; k < 3; k++) {
+    const i = 9 * f + 3 * k; s.set(0, 0, 0);
+    for (const h of at.get(key(i))) if (unit[h].dot(unit[f]) > 0.62) s.add(sum[h]);
+    s.normalize().toArray(out, i);
+  }
+  g.setAttribute("normal", new THREE.BufferAttribute(out, 3));
+  return g;
+}
 const types = {};
 for (const t of data.types) {
   types[t.name] = t;
@@ -90,8 +136,7 @@ for (const t of data.types) {
     g.setAttribute("position", new THREE.BufferAttribute(at, 3));
     const f = m.big ? new Uint32Array(bytes(m.f)) : new Uint16Array(bytes(m.f));
     g.setIndex(new THREE.BufferAttribute(f, 1));
-    g.computeVertexNormals();
-    return g;
+    return creased(g.toNonIndexed());
   });
   t.size = t.high.map((h, k) => h - t.low[k]);
 }
@@ -99,15 +144,23 @@ const paint = {};
 const painted = kind => paint[kind] ||= new THREE.MeshStandardMaterial(
   {color: COLOURS[kind] || COLOURS.body, roughness: 0.62, side: THREE.DoubleSide});
 
+const INKS = {spar: 0x2d323b, fork: 0x2d323b, pin: 0xd7dbe2, second: 0xd7dbe2, funnel: 0xe0a32e,
+  hole: 0xe0a32e, latch: 0x2f9e57, bolt: 0x2f9e57, winch: 0xe2542c, cone: 0xe2542c,
+  line: 0xb01e5a, pocket: 0x8659b5};
+const inks = {};
+const inkOf = name => inks[name] ||= new THREE.MeshStandardMaterial(
+  {color: INKS[name], roughness: 0.42, metalness: 0.2, side: THREE.DoubleSide});
+
 // one drone: a group with one group per module; module.userData.away is its way when taken apart
 function drone(t) {
   const whole = new THREE.Group();
   for (const m of t.modules) {
     const g = new THREE.Group();
     g.userData.away = m.away;
-    for (const [k, mirrored] of m.parts) {
-      const mesh = new THREE.Mesh(t.shapes[k], painted(m.kind));
+    for (const [k, mirrored, name] of m.parts) {
+      const mesh = new THREE.Mesh(t.shapes[k], name ? inkOf(name) : painted(m.kind));
       if (mirrored) mesh.scale.y = -1;
+      mesh.userData = {name, side: mirrored ? -1 : 1};
       g.add(mesh);
     }
     whole.add(g);
@@ -115,12 +168,16 @@ function drone(t) {
   return whole;
 }
 function takeApart(group, share) {
-  for (const g of group.children) g.position.set(...g.userData.away.map(x => x * share));
+  for (const g of group.children) {
+    g.position.set(...g.userData.away.map(x => x * share));
+    for (const m of g.children) if (m.userData.name && m.userData.name !== "spar")
+      m.position.y = m.userData.side * 0.12 * share;  // the joint slides out of its wingtip
+  }
 }
 
 const stage = new THREE.Group(); scene.add(stage);
 let now = {kind: "all"}, tags = [];
-function clear() { stage.clear(); tags.forEach(t => t.box.remove()); tags = []; }
+function clear() { stage.clear(); dock = null; tags.forEach(t => t.box.remove()); tags = []; }
 function tag(text, x, y, z) {
   const box = document.createElement("div");
   box.className = "tag"; box.textContent = text; view.appendChild(box);
@@ -182,33 +239,36 @@ function mini(t, side, place) {
   hold.scale.y = side; hold.add(turn);
   return hold;
 }
-function along(way, share) {
-  const legs = way.slice(1).map((p, k) => Math.hypot(p[0] - way[k][0], p[1] - way[k][1]));
-  let left = share * legs.reduce((a, b) => a + b, 0);
-  for (let k = 0; k < legs.length; k++) {
-    if (left <= legs[k] || k === legs.length - 1) {
-      const f = legs[k] ? Math.min(1, left / legs[k]) : 1;
-      return way[k].map((v, i) => v + f * (way[k + 1][i] - v));
-    }
-    left -= legs[k];
-  }
+// a docked mini has the carrier's cone in its pocket, not in the funnel
+function hooked(t, whole, side) {
+  const S = t.docks.sizes;
+  if (!S.pocket) return;
+  whole.traverse(m => { if (["line", "cone"].includes(m.userData.name) && m.userData.side === side)
+    m.visible = false; });
+  const g = new THREE.Group(), own = new THREE.Group();
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(S.cone, 3 * S.cone, 24), inkOf("cone"));
+  cone.rotation.x = Math.PI; cone.position.set(S.pocket[0], 1.5 * S.cone, S.pocket[1]);
+  own.position.set(...t.docks.joint); own.rotation.y = t.docks.angle;
+  own.add(cone); g.scale.y = side; g.add(own); stage.add(g);
 }
 function showDocked(t, state) {
   clear();
-  stage.add(drone(t));
+  t.group = drone(t);
+  stage.add(t.group);
   const d = t.docks, m = types[d.mini];
   d.sides.forEach((side, k) => {
-    let place = [0, 0];
-    if (k === 0 && state === "away") place = [0.8 * m.size[0], 0.9 * m.size[1]];
-    if (k === 0 && state === "docking") place = along(d.way, +$("way").value);
-    stage.add(mini(t, side, place));
+    const away = k === 0 && state === "away";
+    const held = mini(t, side, away ? [0.8 * m.size[0], 0.9 * m.size[1]] : [0, 0]);
+    stage.add(held);
+    if (k === 0 && state === "docking") startDock(t, held);
+    else if (!away) hooked(t, t.group, side);
   });
 }
 const SAYS = {
   all: "All drones at one scale, in metres. Drag to turn, scroll to come closer.",
   docked: "Docked: each mini carries its own weight on its own wing.",
   away: "One mini away: the carrier flies lopsided and holds itself level.",
-  docking: "Docking: the mini comes in from the side behind its place, then the line pulls it in.",
+  docking: "",
 };
 function show(next, keep) {
   now = next;
@@ -216,10 +276,15 @@ function show(next, keep) {
   if (now.kind === "all") showAll(now.type); else showDocked(t, now.kind);
   $("apartbox").hidden = now.kind !== "all" || !data.types.some(u => u.modules.length > 1);
   $("copiesbox").hidden = now.kind !== "all" || !data.types.some(u => u.copies > 1);
-  $("waybox").hidden = now.kind !== "docking";
+  const joined = now.kind !== "all";
+  $("whole").hidden = $("close").hidden = !joined;
+  $("insidebox").hidden = !data.types.some(u => u.modules.some(m => m.parts.some(p => p[2])));
+  $("dock").hidden = now.kind !== "docking";
   $("says").textContent = SAYS[now.kind];
   document.querySelectorAll("#views button").forEach(
     b => b.setAttribute("aria-pressed", String(b.dataset.key === now.kind + (now.type || ""))));
+  if (joined) { near = "auto"; follow = true; if (dock) pose(); aim(true); see(true); return; }
+  see(true);
   if (!keep) look(now.kind === "all" ? [-1.0, -0.35, 0.9] : [-1.0, -0.5, 0.75]);
 }
 function button(text, next) {
@@ -271,7 +336,6 @@ for (const t of data.types) {
   }
 }
 $("apart").addEventListener("input", () => show(now, true));
-$("way").addEventListener("input", () => show(now, true));
 $("copies").addEventListener("change", () => show(now));
 $("apart").addEventListener("change", () => show(now));
 function resize() {
@@ -279,11 +343,16 @@ function resize() {
   renderer.setSize(w, h);
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
+__DOCK__
+for (const t of carriers) if (t.docks.sizes.fork) words(t.docks.sizes);
+window.team = {show, set: (x, m, i) => { stopPlay(); tween = null; time = x; near = m || "auto";
+  follow = true; if (i !== undefined) $("inside").checked = i;
+  if (dock) pose(); aim(true); see(true); }};
 window.addEventListener("resize", resize);
 resize(); show({kind: "all"});
 const p = new THREE.Vector3();
-renderer.setAnimationLoop(() => {
-  controls.update(); renderer.render(scene, camera);
+renderer.setAnimationLoop(at => {
+  dockFrame(at); controls.update(); renderer.render(scene, camera);
   for (const t of tags) {
     p.copy(t.at).project(camera);
     t.box.style.left = (p.x + 1) / 2 * view.clientWidth + "px";
@@ -293,3 +362,5 @@ renderer.setAnimationLoop(() => {
 });
 </script></body></html>
 """
+
+PAGE = _PAGE.replace("__DOCK__", DOCK)

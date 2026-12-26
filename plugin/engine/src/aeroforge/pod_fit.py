@@ -72,5 +72,7 @@ def pod_y_bounds(
     if pattern != "centre":
         d = prop_diameter(req, 3 if pattern == "centre_pods" else 2)
         lo = max(lo, d / 2 + (d / 2 + margin if pattern == "centre_pods" else margin / 2))
+        # the disc clears the body too, or the hub would slide ahead of it on a long shaft (t9)
+        lo = max(lo, body_half_width_m + d / 2 + margin + number("prop_sample_pad_m"))
         hi = min(hi, req.span_max_m / 2 - d / 2 - clear)
     return lo, hi

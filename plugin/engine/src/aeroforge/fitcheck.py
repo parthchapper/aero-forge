@@ -101,6 +101,31 @@ def shaft_margin(d: Design) -> float:
     return -hits / total if total else 0.0
 
 
+def shaft_length_margin(d: Design) -> float:
+    """(cap - length) / cap of the longest propeller shaft, measured from the end of its host body
+    (a firewall inside a slim end does not count) to the hub (user, t9)."""
+    worst = np.inf
+    for p in d.propulsors:
+        start, sign = p.attach_m[0], 1.0 if p.pusher else -1.0
+        for b in d.bodies:
+            if b.name == p.host:
+                start = b.nose_m[0] + (b.length_m if p.pusher else 0.0)
+        cap = number("shaft_max_frac") * p.diameter_m
+        worst = min(worst, (cap - sign * (p.hub_m[0] - start)) / cap)
+    return float(worst) if d.propulsors else 0.0
+
+
+def every_margin(d: Design, req: Requirements) -> dict[str, float]:
+    """What the fit check holds a finished design to: invariants 5-7, propeller shafts that are
+    clear of surfaces and short, and the wingtip joint of a mini inside its wing (user)."""
+    shafts = {"shaft": shaft_margin(d), "shaft_length": shaft_length_margin(d)}
+    if req.dock_kg is None:
+        return {**fit_margins(d, req), **shafts}
+    from aeroforge.dock_joint import own_margins  # light drones never need it
+
+    return {**fit_margins(d, req), **shafts, **own_margins(d, req)}
+
+
 def fit_margins(d: Design, req: Requirements) -> dict[str, float]:
     """Normalised margins of invariants 5, 6 and 7."""
     return {"boxes": box_margin(d), "spar": spar_margin(d), "prop_clearance": prop_margin(d, req)}

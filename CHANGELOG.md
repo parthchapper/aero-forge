@@ -148,6 +148,20 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## 1.1.0 (2026-12-24)
 
+### T9: the docking joint, drawn and made to fit (t9-wip, 2026-12-26; asked for before 2.0.0)
+
+- **Spar ends meet:** the wingtip joint uses the end of the drawn spar tube (twist, camber and incidence count); before,
+  docked spars missed by 5 to 7 mm. The docking path now ends the pin's length + 1 cm out (5 cm, was 2 cm).
+- **The joint is real parts** (`dock_joint.py`, sizes in `data/dock_joint_rules.yaml`, after `Fix/docking_demo.html`) in the
+  wing modules. Mini: pin on its spar, second pin, folding fork, pocket. Carrier: funnel, second hole, latch, winch, line, cone.
+- **Refused when it does not fit:** a mini in `fit`, a carrier in the new docking check `dock_joint` (it needs the angle the
+  mini is held at). Parts stay 0.4 mm inside the skin, openings 0.2 mm (assumed). Its real weight counts when it is more
+  than planned.
+- **`team.html`** plays the docking in six steps with a close up and "see inside the wings"; `docked.html` has a Joint view,
+  "take apart" slides the joint out.
+- **Propeller shaft:** pods stand far enough out for the disc to clear the body, and a shaft longer than half the
+  propeller's diameter fails `fit` (`shaft_max_frac`, assumed). `derive` may now take 20 rounds to settle (was 10).
+
 ### Release of 1.1.0 (p7-release, 2026-12-24; design coastline-1-1-0 reviewed and accepted by the user)
 
 - **Accepted by the user:** the motor resize (`refine` and what follows it fit the motor of the 1.458 kg target, 219 W

@@ -21,7 +21,7 @@ KIND_PREFIXES = (
     ("prop", "prop"),
     *(
         (p, "internal")
-        for p in ("spar", "joiner", "hinge", "servo", "mount", "bay", "hatch", "recovery")
+        for p in ("spar", "joiner", "hinge", "servo", "mount", "bay", "hatch", "recovery", "joint")
     ),
 )
 
@@ -68,6 +68,8 @@ def _tessellate_part(name: str, solid: cq.Solid, exact_m3: float | None = None) 
     if part_kind(name) == "prop":
         # Thin blades would drive the section rule to ~0.1 mm; prop volume barely depends on it.
         tol = number("tess_prop_tolerance_frac") * diagonal_m
+    elif "joint_" in name:
+        tol = number("joint_mesh_m", "dock_joint_rules")
     else:
         tol = number("tess_tolerance_frac") * float(np.sqrt(abs(exact) / diagonal_m))
     angular = number("tess_angular_rad")

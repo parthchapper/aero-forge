@@ -9,13 +9,15 @@ from pathlib import Path
 from aeroforge.brief import load_brief
 from aeroforge.constants import number
 from aeroforge.dock_checks import Docking, State, docked_inputs, judged
-from aeroforge.models import Carries
+from aeroforge.docked import main_wing, tip_spar_m
+from aeroforge.models import Carries, Design, Requirements
 
 log = logging.getLogger(__name__)
 PAGE, WORDS, MODEL, AIR = "docked.html", "docked.md", "docked.glb", "docked.json"
 PLACE = "docked_place.json"  # the angle a mini is held at, for the team page
 MEANS = {
     "dock_shape": "the wingtips suit the joint",
+    "dock_joint": "the joint fits inside the wingtip, and its funnel catches the pin",
     "dock_docked": "the whole aircraft passes the normal checks, and the battery lasts",
     "dock_lopsided": "one mini on: little aileron, no motor at its limit",
     "dock_way_out": "the mini slides off sideways without touching anything",
@@ -97,14 +99,29 @@ def dock_pages(folder: Path) -> list[str]:
     assert req.carries is not None  # judged refuses a drone that carries nothing
     lines = words(folder.name, req.carries, results, info)
     (folder / PLACE).write_text(json.dumps({"angle_deg": info.angle_deg}), encoding="utf-8")
-    note = _page(folder, docked_inputs(d, b, req, info.angle_deg), b.payload_mass_kg)
+    whole = docked_inputs(d, b, req, info.angle_deg)
+    note = _page(folder, whole, b.payload_mass_kg, _joint(whole.design, d, req, info.angle_deg))
     lines += [note] if note else []
     text = "\n".join([f"# {folder.name} with its minis", "", *lines]) + "\n"
     (folder / WORDS).write_text(text, encoding="utf-8", newline="\n")
     return lines
 
 
-def _page(folder: Path, whole: object, payload_kg: float) -> str:
+def _joint(whole: Design, d: Design, req: Requirements, angle_deg: float) -> list[dict]:
+    """The wingtip joints as docked.html draws them; the page goes on without them."""
+    from aeroforge.dock_joint_mesh import docked_joints
+    from aeroforge.tunnel_page import b64
+
+    assert req.carries is not None
+    try:
+        parts = docked_joints(whole, d, req.carries, angle_deg)
+    except Exception as exc:
+        log.warning("the joint is not drawn: %s: %s", type(exc).__name__, exc)
+        return []
+    return [{"name": n, "pos": b64(v, "<f4"), "tri": b64(f, "<u4")} for n, (v, f) in parts]
+
+
+def _page(folder: Path, whole: object, payload_kg: float, joint: list[dict]) -> str:
     """docked.html; what is missing from it, or ''."""
     from aeroforge.geom import build_parts, exact_volumes_m3
     from aeroforge.mesh import tessellate, write_glb
@@ -122,5 +139,8 @@ def _page(folder: Path, whole: object, payload_kg: float) -> str:
     except Exception as exc:  # the page still shows the model
         log.warning("no tunnel for %s: %s: %s", name, type(exc).__name__, exc)
     data = page_data(d, tun, folder / MODEL, name, "docked")
+    if joint:
+        data["joint"] = joint
+        data["joint_at"] = [float(v) for v in tip_spar_m(main_wing(d))]
     (folder / PAGE).write_text(page_html(data), encoding="utf-8", newline="\n")
     return str(data.get("note", ""))

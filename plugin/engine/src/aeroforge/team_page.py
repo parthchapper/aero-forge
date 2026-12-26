@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from aeroforge.constants import constant
+from aeroforge.constants import constant, number
 from aeroforge.errors import SpecError
 from aeroforge.models import Carries, Design
 from aeroforge.team_mesh import rule, shapes
@@ -25,10 +25,14 @@ LINKS = (
 
 def place(d: Design, c: Carries, angle_deg: float) -> dict[str, object]:
     """How a mini sits on the right wingtip (the left one is its mirror image), and its way in."""
-    from aeroforge.dock_path import path_places
+    from aeroforge.dock_joint import carrier_joint, mini_joint
+    from aeroforge.dock_path import path_end_m, path_places
     from aeroforge.docked import dock_offset_m, main_wing, tip_spar_m
 
     joint, by = tip_spar_m(main_wing(d)), dock_offset_m(d, c.design)
+    small = mini_joint(c.design, c.air_docking).sizes
+    big = carrier_joint(d, c.design, angle_deg, c.air_docking).sizes
+    line = number("dock_line_m")
     way = [*path_places(), (0.0, 0.0)] if c.air_docking else []
     return {
         "mini": c.name,
@@ -36,6 +40,7 @@ def place(d: Design, c: Carries, angle_deg: float) -> dict[str, object]:
         "joint": [float(x) for x in joint],
         "by": [float(x) for x in by],
         "angle": float(np.radians(angle_deg)),
+        "sizes": {**small, **big, "gap": path_end_m(), "line": line},
         "way": [[float(a), float(b)] for a, b in way],
     }
 

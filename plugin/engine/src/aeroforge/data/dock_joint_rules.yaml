@@ -1,0 +1,38 @@
+# The wingtip joint of a carrier and a mini as real parts (t9; Fix/docking_demo.html is the
+# reference). Kept out of constants.yaml, so the report of a single drone stays as it was. The tubes
+# come from each design; the pin's length is dock_pin_m in constants.yaml.
+joint_skin_m: {value: 0.0004, unit: m, source: "assumed (t9): every joint part stays this far inside the outer skin"}
+joint_wall_m: {value: 0.0006, unit: m, source: "assumed (t9): wall of the funnel, of the second hole and of the pocket"}
+joint_play_m: {value: 0.0003, unit: m, source: "docking_demo.html: the funnel's bore is this much wider than the pin (radius)"}
+pin_taper: {value: 0.68, unit: "-", source: "docking_demo.html: radius at the pin's end over that at its root; the root is as thick as the mini's spar"}
+pin_glued_m: {value: 0.025, unit: m, source: "assumed (t9): length of the pin and of the funnel's plug inside their spar tubes"}
+pin_groove_m: {value: 0.008, unit: m, source: "assumed (t9): the latch's groove, from the end of the pin"}
+flare_m: {value: 0.013, unit: m, source: "docking_demo.html: depth of the funnel's wide mouth"}
+mouth_max_m: {value: 0.012, unit: m, source: "assumed (t9): largest radius of the funnel's mouth"}
+catch_m: {value: 0.002, unit: m, source: "assumed (t9): the pin's end may be this far off the middle of the funnel (the line guides it)"}
+second_pin_m: {value: 0.036, unit: m, source: "docking_demo.html: the second pin behind the first; nearer when the mini's wing is too thin there"}
+second_pin_near_m: {value: 0.014, unit: m, source: "assumed (t9): nearest place of the second pin"}
+second_pin_r_m: {value: 0.0024, unit: m, source: "docking_demo.html: radius at its root"}
+second_pin_end_r_m: {value: 0.0018, unit: m, source: "docking_demo.html: radius at its end"}
+second_pin_out_m: {value: 0.014, unit: m, source: "docking_demo.html: how far it reaches out"}
+second_pin_in_m: {value: 0.006, unit: m, source: "assumed (t9): its length inside the mini's wing"}
+fork_rod_r_m: {value: 0.00175, unit: m, source: "assumed (t9): outer tube of a fork arm; each inner one is fork_step_m thinner"}
+fork_step_m: {value: 0.00025, unit: m, source: "assumed (t9): radius lost at each tube of a telescopic arm"}
+fork_tubes_max: {value: 6, unit: count, source: "assumed (t9): most tubes one inside the other in an arm"}
+fork_reach_m: {value: 0.058, unit: m, source: "docking_demo.html: how far the open fork reaches past the pin"}
+cone_r_m: {value: 0.0062, unit: m, source: "docking_demo.html: radius of the cone on the line; less in a thin mini"}
+cone_min_r_m: {value: 0.003, unit: m, source: "assumed (t9): a smaller cone no longer pulls the line straight"}
+cone_slender: {value: 3.0, unit: "-", source: "assumed (t9): length of the cone / its radius"}
+line_r_m: {value: 0.00025, unit: m, source: "assumed (t9): radius of the line"}
+latch_m: {value: [0.009, 0.006, 0.006], unit: m, source: "docking_demo.html: body of the latch"}
+latch_bolt_r_m: {value: 0.0015, unit: m, source: "assumed (t9): radius of the latch's bolt"}
+winch_motor_m: {value: [0.005, 0.024], unit: m, source: "docking_demo.html: 24 mm long and 10 mm high, here round (radius, length), so that it can lie along a swept spar"}
+winch_drum_m: {value: [0.0048, 0.008], unit: m, source: "docking_demo.html: radius and width of the drum"}
+winch_kg: {value: 0.012, unit: kg, source: "assumed (t9): gear motor (10 g) and drum"}
+latch_kg: {value: 0.004, unit: kg, source: "assumed (t9): latch with its small servo"}
+fork_drive_kg: {value: 0.004, unit: kg, source: "assumed (t9): the small servo of the fork; it is not drawn"}
+line_kg: {value: 0.0003, unit: kg, source: "assumed (t9): one metre of line"}
+metal_kg_m3: {value: 2700, unit: kg/m3, source: "aluminium: pins, funnel, second hole, bolt"}
+plastic_kg_m3: {value: 1200, unit: kg/m3, source: "printed plastic: cone and pocket"}
+carbon_kg_m3: {value: 1600, unit: kg/m3, source: "carbon tube: the fork, counted as solid rods"}
+joint_mesh_m: {value: 0.001, unit: m, source: "assumed (t9): linear mesh tolerance of a joint part; the angular one decides for parts this small"}

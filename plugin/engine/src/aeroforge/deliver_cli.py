@@ -17,12 +17,12 @@ from aeroforge.checks import CheckReport
 from aeroforge.constants import number
 from aeroforge.critique import Critique, CritiqueError, load_critique
 from aeroforge.descriptor import contributions, median_nearest
+from aeroforge.dock_joint_geom import cad_of
 from aeroforge.errors import GeometryError, MeshError
 from aeroforge.flyable import looks_only_banner
 from aeroforge.geom import build_parts, exact_volumes_m3
-from aeroforge.hardpoints import containment_failures, hardpoints
+from aeroforge.hardpoints import hardpoints
 from aeroforge.internals import missing
-from aeroforge.internals_geom import internal_parts
 from aeroforge.looks_report import looks_rows
 from aeroforge.mesh import PartMesh, read_glb, tessellate, write_glb
 from aeroforge.mini_file import with_mini
@@ -202,8 +202,8 @@ def build_cmd(folder: Path, full: bool, finalist: str | None = None) -> tuple[Su
     for fid, design in _candidates(folder):
         try:
             items = hardpoints(design, req.recovery) if full else ()
-            parts = dict(sorted({**build_parts(design), **internal_parts(items)}.items()))
-            meshes = tessellate(parts, exact_volumes_m3(design))
+            check = (_finalist_dir(folder, fid) if fid else folder) / CHECK_FILE
+            parts, meshes, outside = cad_of(design, req if full else None, items, check)
         except (GeometryError, MeshError) as exc:
             errors.append(f"{fid}: {type(exc).__name__}: {exc}")
             continue
@@ -211,7 +211,7 @@ def build_cmd(folder: Path, full: bool, finalist: str | None = None) -> tuple[Su
             _adopt(folder, fid, design)
         _write_cad(folder, parts, meshes)
         n_panels = write_panels(folder, design)
-        absent, outside = missing(design, req.recovery, items), containment_failures(design, items)
+        absent = missing(design, req.recovery, items)
         return {
             "cmd": "build",
             "full": full,

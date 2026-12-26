@@ -8,18 +8,15 @@ from typing import Literal
 
 import numpy as np
 
-from aeroforge.airfoil import wing_outline
 from aeroforge.constants import number, numbers
-from aeroforge.models import Body, Design, Frozen, Recovery, Section, Surface, Vec3
+from aeroforge.models import Body, Design, Frozen, Recovery, Surface, Vec3
 from aeroforge.shapes import (
-    X_HAT,
     axis_z_at_x,
     in_outline,
     inside_body,
     inside_loft,
-    section_incidence_deg,
-    section_normal,
 )
+from aeroforge.wing_points import mid_half, outline, section_frame, section_point, spar_path_m
 
 Item = Literal["spar", "joiner", "hinge", "servo_tray", "mount", "bay", "hatch", "recovery"]
 IDENTITY: tuple[Vec3, Vec3, Vec3] = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
@@ -65,43 +62,6 @@ def _unit(a: np.ndarray) -> np.ndarray:
     return a / np.linalg.norm(a)
 
 
-def outline(s: Surface) -> np.ndarray:
-    """Unit-chord outline of the surface's airfoil (same for every section)."""
-    return wing_outline(
-        s.camber_frac,
-        s.camber_loc_frac,
-        s.tc,
-        int(number("airfoil_points_per_side")),
-        s.airfoil_facets,
-    )
-
-
-def mid_half(xy: np.ndarray, xc: float) -> tuple[float, float]:
-    """(camber-line y, half thickness) / chord at chord station xc."""
-    split = len(xy) // 2
-    upper, lower = xy[: split + 1][::-1], xy[split:]
-    yu = float(np.interp(xc, upper[:, 0], upper[:, 1]))
-    yl = float(np.interp(xc, lower[:, 0], lower[:, 1]))
-    return (yu + yl) / 2, (yu - yl) / 2
-
-
-def _frame(s: Surface, sec: Section) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """(leading edge, chord direction, thickness direction) of a section, incidence included."""
-    normal = section_normal(sec.cant_deg)
-    i = np.radians(section_incidence_deg(s, sec))
-    return (
-        np.asarray(sec.le_m),
-        np.cos(i) * X_HAT - np.sin(i) * normal,
-        np.sin(i) * X_HAT + np.cos(i) * normal,
-    )
-
-
-def _point(s: Surface, sec: Section, xc: float, yc: float) -> np.ndarray:
-    """Point at unit-chord (xc, yc) of a section [m] (the loft's own parametrisation)."""
-    le, cd, td = _frame(s, sec)
-    return le + sec.chord_m * (xc * cd + yc * td)
-
-
 def _station(s: Surface, f: float) -> tuple[int, float]:
     """(structural panel index, blend weight) at fraction f of the structural LE path length."""
     les = np.array([sec.le_m for sec in s.sections[: s.n_structural]])
@@ -115,7 +75,7 @@ def _blend(s: Surface, f: float, xc: float, yc: float) -> tuple[np.ndarray, floa
     """Loft point at structural fraction f and unit-chord (xc, yc) [m], and the local chord [m]."""
     k, w = _station(s, f)
     a, b = s.sections[k], s.sections[k + 1]
-    p = (1 - w) * _point(s, a, xc, yc) + w * _point(s, b, xc, yc)
+    p = (1 - w) * section_point(s, a, xc, yc) + w * section_point(s, b, xc, yc)
     return p, (1 - w) * a.chord_m + w * b.chord_m
 
 
@@ -127,14 +87,6 @@ def _ring_uv(xc: float, yc: float, r_m: float, chords: list[float]) -> list[tupl
         for c in chords
         for a in t
     ]
-
-
-def spar_path_m(s: Surface) -> list[np.ndarray]:
-    """The middle of the spar tube at each structural section [m], incidence, twist and camber
-    included; the last one is where the spar ends at the wingtip."""
-    xs = s.spar.chord_frac
-    ym = mid_half(outline(s), xs)[0]
-    return [_point(s, sec, xs, ym) for sec in s.sections[: s.n_structural]]
 
 
 def _spar_items(s: Surface) -> list[Internal]:
@@ -227,7 +179,7 @@ def _tray_in_surface(s: Surface, f: float, size: Vec3) -> Internal | None:
     if 2 * hu > back - front or not bool(in_outline(xy, u, v).all()):
         return None
     k = _station(s, f)[0]
-    _, cd, td = _frame(s, s.sections[k])
+    _, cd, td = section_frame(s, s.sections[k])
     axes = (_vec(cd), _vec(_unit(np.cross(td, cd))), _vec(td))
     return Internal(
         name=f"servo_{s.name}",

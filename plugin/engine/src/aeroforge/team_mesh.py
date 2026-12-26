@@ -8,6 +8,7 @@ import numpy as np
 import trimesh
 
 from aeroforge.constants import number
+from aeroforge.docked import main_wing
 from aeroforge.mesh import export_mesh, read_glb
 from aeroforge.models import Body, Design, Surface
 from aeroforge.split import (
@@ -25,6 +26,7 @@ from aeroforge.split import (
 
 RULES = "team_page_rules"
 OUTER = ("surface", "body", "pod", "prop")
+JOINT, SPAR = "joint_", "spar_"  # t9: what is inside the wingtips of a drone that docks
 LIFTED = {BATTERY: "battery", CAMERA: "payload"}  # what lifts out through its hatch
 Triangles = tuple[np.ndarray, np.ndarray]
 
@@ -75,7 +77,7 @@ def _cut(mesh: Triangles, at: np.ndarray, normal: np.ndarray) -> Triangles:
 
 def _plane(d: Design, part: str, share: float) -> tuple[np.ndarray, np.ndarray]:
     """The cut through a part at a share of its length: a point on it and the way outward."""
-    name = part.removesuffix("_R")
+    name = part.removesuffix("_R").removeprefix(SPAR)
     owner: Surface | Body = next(x for x in (*d.surfaces, *d.bodies) if x.name == name)
     if isinstance(owner, Body):
         nose = np.asarray(owner.nose_m, dtype=float)
@@ -154,8 +156,12 @@ def _packed(meshes: list[Triangles], centre: np.ndarray, step: float) -> list[di
 def shapes(glb: Path, d: Design, apart: bool, kg: dict[str, float]) -> dict[str, object]:
     """What the page draws of one drone: its shapes, and its modules (one when it does not come
     apart) with what they weigh, their parts and the way each goes."""
-    solid = {}
+    solid, inner = {}, {}
     for m in read_glb(glb):
+        if m.name.startswith((JOINT, SPAR)) and m.name.endswith("_R"):
+            tm = export_mesh(m, merge=True)
+            inner[m.name] = (np.asarray(tm.vertices), np.asarray(tm.faces))
+            continue
         lifted = m.name.removeprefix("bay_").removeprefix("hatch_") in LIFTED.values()
         if m.name == twin(m.name) and (m.kind in OUTER or (apart and lifted)):
             tm = export_mesh(m, merge=True)
@@ -163,7 +169,9 @@ def shapes(glb: Path, d: Design, apart: bool, kg: dict[str, float]) -> dict[str,
     ends = np.vstack([v for v, _ in solid.values()])
     ends = np.vstack([ends, ends * [1.0, -1.0, 1.0]]) if _paired(d) else ends
     low, high = ends.min(axis=0), ends.max(axis=0)
-    parts = light(solid, int(rule("team_type_faces")))
+    wing = main_wing(d).name
+    docks = any(n.startswith(JOINT) for n in inner)
+    parts = light(solid, int(rule("team_type_faces"))) | (inner if docks else {})
     sp = split(d) if apart else Split([Module(BODY, BODY, [Piece(p) for p in _outer(d)])], [])
     size = float(np.linalg.norm(high - low))
     away = _away(d, sp, size) if apart else {BODY: np.zeros(3)}
@@ -175,6 +183,8 @@ def shapes(glb: Path, d: Design, apart: bool, kg: dict[str, float]) -> dict[str,
         pieces = list(m.pieces)
         if m.kind in LIFTED:
             pieces += [Piece(f"{k}_{LIFTED[m.kind]}") for k in ("bay", "hatch")]
+        if docks:
+            pieces += _inside(wing, m.pieces, sorted(n[:-2] for n in inner if n.startswith(JOINT)))
         for p in pieces:
             key = Piece(twin(p.part), p.start, p.end)
             if key.part not in parts:
@@ -183,7 +193,9 @@ def shapes(glb: Path, d: Design, apart: bool, kg: dict[str, float]) -> dict[str,
                 known[key] = len(meshes)
                 meshes.append(piece_mesh(d, parts[key.part], p))
             if len(meshes[known[key]][1]):
-                held.append([known[key], int(p.part != key.part)])
+                label = [p.part[:-2].removeprefix(JOINT)] if p.part.startswith(JOINT) else []
+                label = ["spar"] if p.part.startswith(SPAR) else label
+                held.append([known[key], int(p.part != key.part), *label])
         g = round(1000 * kg[m.name]) if m.name in kg else None
         go = [round(float(x), 4) for x in away[m.name]]
         modules.append({"name": m.name, "kind": m.kind, "g": g, "away": go, "parts": held})
@@ -197,6 +209,16 @@ def shapes(glb: Path, d: Design, apart: bool, kg: dict[str, float]) -> dict[str,
         "meshes": _packed(meshes, middle, step),
         "modules": modules,
     }
+
+
+def _inside(wing: str, pieces: list[Piece], joints: list[str]) -> list[Piece]:
+    """The spar tubes of a module, and the wingtip joint when it holds the end of the wing."""
+    out = []
+    for p in pieces:
+        if p.part[:-2] == wing:
+            out.append(Piece(f"{SPAR}{p.part}", p.start, p.end))
+            out += [Piece(f"{n}{p.part[-2:]}") for n in joints if p.end == 1.0]
+    return out
 
 
 def _paired(d: Design) -> bool:
