@@ -8,7 +8,7 @@ from aeroforge.aero import Trim
 from aeroforge.brief import launch_speed_ms, launch_value, resolve
 from aeroforge.constants import constant, number, numbers
 from aeroforge.docked import tip_loads
-from aeroforge.fitcheck import fit_margins, shaft_margin
+from aeroforge.fitcheck import every_margin
 from aeroforge.mass import (
     BASIS_BASELINE,
     BASIS_OWN,
@@ -271,8 +271,8 @@ def check_efficiency(x: Inputs) -> CheckResult:
 
 
 def check_fit(x: Inputs) -> CheckResult:
-    """Invariants 5-7 re-measured, and propeller shafts clear of surfaces (user, step 4)."""
-    return _result("fit", {**fit_margins(x.design, x.req), "shaft": shaft_margin(x.design)}, {})
+    """Invariants 5-7 re-measured, propeller shafts, and the wingtip joint of a mini (user)."""
+    return _result("fit", every_margin(x.design, x.req), {})
 
 
 CHECKS = (

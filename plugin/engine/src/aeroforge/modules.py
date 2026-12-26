@@ -190,6 +190,8 @@ def cad_parts(d: Design, sp: Split, items: tuple[Internal, ...]) -> dict[str, li
 def plan(drone: str, d: Design, req: Requirements, payload_kg: float) -> Plan:
     """The modules of a finished drone with the forces on every joint; sizes come later, from the
     whole team."""
+    from aeroforge.dock_joint import joint_of
+    from aeroforge.docked import main_wing
     from aeroforge.hardpoints import hardpoints
     from aeroforge.tier2 import tier2
 
@@ -198,7 +200,13 @@ def plan(drone: str, d: Design, req: Requirements, payload_kg: float) -> Plan:
     sp = split(d)
     kg = module_masses(d, sp, items)
     joints = joints_of(sp, _hanging(d, sp, kg), d, req, aero)
-    return Plan(drone, sp, kg, joints, cad_parts(d, sp, hardpoints(d, req.recovery)))
+    parts = cad_parts(d, sp, hardpoints(d, req.recovery))
+    side = joint_of(d, req)
+    for name in (p.name for p in side.parts) if side is not None else ():  # t9: on the wingtips
+        for end in ("_L", "_R"):
+            held = sp.holder(f"{main_wing(d).name}{end}", 1.0).name
+            parts[held] = sorted([*parts[held], f"{name}{end}"])
+    return Plan(drone, sp, kg, joints, parts)
 
 
 def give_sizes(plans: list[Plan]) -> tuple[float, ...]:

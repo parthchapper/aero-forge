@@ -69,9 +69,9 @@ class Case:
         """How many minis are on."""
         return 2 if side == BOTH else 1
 
-    def docked_items(self, side: str) -> tuple[MassItem, ...]:
-        """The masses with the mini(s) of `side` on."""
-        by = dock_offset_m(self.design, self.mini.design)
+    def docked_items(self, side: str, angle_deg: float = 0.0) -> tuple[MassItem, ...]:
+        """The masses with the mini(s) of `side` on, held at an angle."""
+        by = dock_offset_m(self.design, self.mini.design, angle_deg=angle_deg)
         return (*self.items, mini_item(self.mini, side, by))
 
     def drone(self) -> Drone:

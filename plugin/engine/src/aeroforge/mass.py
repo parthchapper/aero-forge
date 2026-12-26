@@ -180,9 +180,11 @@ def mass_items(d: Design, req: Requirements, payload_mass_kg: float) -> tuple[Ma
         MassItem(name=PAYLOAD, mass_kg=payload_mass_kg, xyz_m=box[PAYLOAD]),
     ]
     if req.dock_kg is not None:
-        from aeroforge.docked import joint_xyz_m  # it uses this module's items
+        from aeroforge.dock_joint import joints_weigh_kg  # they use this module's items
+        from aeroforge.docked import joint_xyz_m
 
-        items.append(MassItem(name="wingtip_joints", mass_kg=req.dock_kg, xyz_m=joint_xyz_m(d)))
+        kg = joints_weigh_kg(d, req)
+        items.append(MassItem(name="wingtip_joints", mass_kg=kg, xyz_m=joint_xyz_m(d)))
     if req.modules is not None:
         from aeroforge.split import module_kg  # light drones never need it
 

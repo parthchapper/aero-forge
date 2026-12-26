@@ -17,9 +17,11 @@ from aeroforge import dock_checks, dock_path, dock_state, mini_file, team_stages
 from aeroforge.acceptance import accepted, critic_ids, feasible_first
 from aeroforge.brief import load_brief
 from aeroforge.checks import CheckReport, evaluate
+from aeroforge.constants import number
 from aeroforge.dock_checks import judged, with_docking
 from aeroforge.dock_page import words
-from aeroforge.docked import BOTH, LEFT, RIGHT, docked_design, main_wing, tip
+from aeroforge.docked import BOTH, LEFT, RIGHT, docked_design, main_wing, tip, tip_spar_m
+from aeroforge.internals import _spar_items
 from aeroforge.mass import BASIS_OWN
 from aeroforge.mini_file import with_mini, write_mini
 from aeroforge.models import Brief, Carries, Design, Requirements
@@ -92,6 +94,36 @@ def test_the_mini_sits_against_the_wingtip(one: Carrier, side: str) -> None:
     near, far = (min(ys), max(ys)) if side == RIGHT else (-max(ys), -min(ys))
     assert near == pytest.approx(end, abs=0.03) and far > end + 0.3
     assert not any(s.mirrored for s in added)
+
+
+@pytest.mark.parametrize("side", [LEFT, RIGHT, BOTH])
+@pytest.mark.parametrize("angle_deg", [-4.0, 0.0, 4.0])
+def test_the_spar_tubes_meet_at_the_joint(
+    two: Carrier, one: Carrier, side: str, angle_deg: float
+) -> None:
+    """The drawn tubes, on wings with camber, twist and incidence, at any angle of the mini."""
+    for d, _, _, req in (two, one):
+        assert req.carries is not None
+        wing, c = main_wing(d), req.carries.design
+        bent = tuple(
+            x.model_copy(update={"twist_deg": x.twist_deg - 3.0 * k})
+            for k, x in enumerate(wing.sections)
+        )
+        turned = wing.model_copy(update={"sections": bent, "incidence_deg": 2.0})
+        d = d.model_copy(update={"surfaces": tuple(turned if s is wing else s for s in d.surfaces)})
+        whole = docked_design(d, c, side, angle_deg)
+        name = f"mini_{main_wing(c).name}_in"
+        inner = next(s for s in whole.surfaces if s.name == name)
+        end, own = (np.array(_spar_items(s)[0].path_m[-1]) for s in (inner, turned))
+        assert np.allclose(own, tip_spar_m(turned), atol=1e-9)
+        own = own * ([1.0, -1.0, 1.0] if side == LEFT else [1.0, 1.0, 1.0])
+        assert np.linalg.norm(end - own) < 0.0005
+
+
+def test_the_path_ends_with_the_pin_clear_of_the_funnel() -> None:
+    ends = [out for _, out in dock_path.path_places()][-2:]
+    assert ends == [pytest.approx(number("dock_pin_m") + 0.01)] * 2
+    assert number("dock_pin_m") == 0.04
 
 
 def test_a_propeller_too_close_to_the_line_fails_the_path(

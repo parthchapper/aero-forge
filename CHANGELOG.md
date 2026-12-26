@@ -148,6 +148,33 @@ the 1.0 CHANGELOG are therefore unavailable; only what P1 found is recorded belo
 
 ## 1.1.0 (2026-12-24)
 
+### T9: the docking joint, drawn and made to fit (t9-wip, 2026-12-26; asked for before 2.0.0)
+
+- **Spar ends meet:** the wingtip joint uses the end of the drawn spar tube (twist, camber and incidence count); before,
+  docked spars missed by 5 to 7 mm. The docking path now ends the pin's length + 1 cm out (5 cm, was 2 cm).
+- **The joint is real parts** (`dock_joint.py`, sizes in `data/dock_joint_rules.yaml`, after `Fix/docking_demo.html`) in the
+  wing modules. Mini: pin on its spar, second pin, folding fork, pocket. Carrier: funnel, second hole, latch, winch, line, cone.
+- **Refused when it does not fit:** a mini in `fit`, a carrier in the new docking check `dock_joint` (it needs the angle the
+  mini is held at). Parts stay 0.4 mm inside the skin, openings 0.2 mm (assumed). Its real weight counts when it is more
+  than planned.
+- **`team.html`** plays the docking in six steps with a close up and "see inside the wings"; `docked.html` has a Joint view,
+  "take apart" slides the joint out.
+- **Propeller shaft:** pods stand far enough out for the disc to clear the body, and a shaft longer than half the
+  propeller's diameter fails `fit` (`shaft_max_frac`, assumed). `derive` may now take 20 rounds to settle (was 10).
+- **Wings thick enough for the joint:** `team-run` searches a carrier and a mini with `fam_tc` 0.135 to 0.15 (`dock_tc_min`),
+  unless the brief sets it. So a team made before this is designed again as a whole at its next `team-run`.
+
+### T9: frozen values changed (approved by the user, 2026-12-26; all 89 fields in `Fix/t9_frozen_diff.md`)
+
+| test value | what | old | new |
+|---|---|---|---|
+| `twin_boom_twin_engine` (`baseline_0.3` and `baseline_pre_step10`) | pod, out from the middle | 229.8 mm | 232.8 mm |
+| random 3 (`baseline_0.3`) | the same | 218.5 mm | 249.4 mm |
+| random 6 (it also moves 11.7 mm back as a whole) | the same | 188.2 mm | 268.8 mm |
+| random 11 (its propeller moves 345 mm back: a shorter shaft) | the same | 213.4 mm | 244.3 mm |
+| random 16 (its propeller moves 753 mm forward: a shorter shaft) | the same | 432.7 mm | 478.5 mm |
+| refine test (`test_p3_refine_engine.py`) | finalists | f00, f04 | f00, f08 |
+
 ### Release of 1.1.0 (p7-release, 2026-12-24; design coastline-1-1-0 reviewed and accepted by the user)
 
 - **Accepted by the user:** the motor resize (`refine` and what follows it fit the motor of the 1.458 kg target, 219 W

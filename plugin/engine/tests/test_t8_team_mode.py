@@ -89,8 +89,8 @@ def test_a_team_from_its_file_to_its_pages(name: str, tmp_path: Path) -> None:
     """The real stages at small budgets, one finalist of each type. (one_mini: test_t3_team_run)"""
     from aeroforge.team_finish import team_finish_cmd
 
-    # seed 5 leaves two_minis one hopeless mini, too thin for its battery hatch: nothing to build
-    seed = 6 if name == "two_minis" else 5
+    # seeds 5 and 6 leave two_minis one hopeless drone (no room for the joint, or for a hatch)
+    seed = 7 if name == "two_minis" else 5
 
     def search_short(job: Job) -> None:
         job.state.update(job.name, seed=seed)

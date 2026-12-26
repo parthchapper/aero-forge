@@ -16,13 +16,13 @@ import numpy as np
 from aeroforge.airplane import quarter_mac_x_m
 from aeroforge.constants import constant, number
 from aeroforge.docked import TipLoad, tip_loads
-from aeroforge.internals import mid_half, outline
 from aeroforge.mass import installed_power_w, spar_length_m
 from aeroforge.models import Design, Requirements, Surface
 from aeroforge.spar_sizing import side_loads_n
 from aeroforge.split import BATTERY, CAMERA, Joint, Module, Split, rule
 from aeroforge.stock import parts, power_plug, volts
 from aeroforge.trim import AeroResult
+from aeroforge.wing_points import mid_half, outline
 
 DATA_LINES = "5 V, ground, two data lines"
 

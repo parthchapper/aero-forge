@@ -12,6 +12,7 @@ import aeroforge.checks as checks
 from aeroforge.airplane import span_m
 from aeroforge.brief import resolve
 from aeroforge.constants import number
+from aeroforge.dock_joint import carrier_joint
 from aeroforge.dock_path import (
     FAR,
     bump,
@@ -83,7 +84,7 @@ def shape(x: Case) -> checks.CheckResult:
 
 def _docked_inputs(x: Case, side: str, angle_deg: float) -> checks.Inputs:
     d = docked_design(x.design, x.mini.design, side, angle_deg)
-    items = x.docked_items(side)
+    items = x.docked_items(side, angle_deg)
     kg, n = total_mass_kg(items), x.held(side)
     req = x.req.model_copy(
         update={
@@ -152,6 +153,13 @@ def stuck(x: Case, i: checks.Inputs, power_w: float) -> checks.CheckResult:
         "landing_stall": (limit - i.aero.stall_speed_ms) / limit,
     }
     return checks._result("dock_stuck", margins, {"need_wh": need})
+
+
+def joint(x: Case, angle_deg: float) -> checks.CheckResult:
+    """The carrier's side of the joint, with the mini held at its angle, stays inside the skin and
+    can catch the pin (user, t9)."""
+    j = carrier_joint(x.design, x.mini.design, angle_deg, x.mini.air_docking)
+    return checks._result("dock_joint", j.margins, {"angle_deg": angle_deg, "one_tip_kg": j.kg})
 
 
 def way_out(x: Case) -> checks.CheckResult:
@@ -240,7 +248,7 @@ def judged(
     whole = _docked_inputs(x, c.side, info.angle_deg)
     info.span_m = span_m(whole.design)
     first, power_w = docked(x, whole, alone_w)
-    results = [shape(x), first, lop, way_out(x), stuck(x, whole, power_w)]
+    results = [shape(x), joint(x, info.angle_deg), first, lop, way_out(x), stuck(x, whole, power_w)]
     if c.air_docking:
         results += docking(x, info)
     info.states.append(alone(x))
