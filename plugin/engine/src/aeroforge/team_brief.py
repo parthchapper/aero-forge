@@ -8,6 +8,7 @@ import yaml
 from pydantic import ValidationError
 
 from aeroforge.constants import number
+from aeroforge.genetable import gene_table
 from aeroforge.models import Brief
 from aeroforge.team import BRIEF_CHOICES, BRIEF_FILE, PATTERNS, Team, TeamError
 from aeroforge.team_job import JobError, mission_need
@@ -39,7 +40,7 @@ def type_brief(team: Team, folder: Path, name: str) -> tuple[Brief, list[str]]:
             notes.append(f"prop_pattern is {PATTERNS[own]} (the team's propeller count)")
         controls["prop_pattern"] = PATTERNS[own]
     if team.carried(name) or team.carriers_of(name):
-        notes += _level_tips(controls)
+        notes += _level_tips(controls) + _thick_tips(controls)
         raw["dock_kg"] = round(float(joints_kg(team, name) or 0.0), 4)
     if len(team.types) > 1:  # plan 4 T6: a team swaps and buys its parts together
         for key in ("modules", "real_parts"):
@@ -90,6 +91,18 @@ def _level_tips(controls: dict[str, object]) -> list[str]:
         if asked is not None:
             notes.append(f"{key} is {lo:g} to {hi:g}, for the wingtip joint (you asked {asked})")
     return notes
+
+
+def _thick_tips(controls: dict[str, object]) -> list[str]:
+    """Wings thick enough for the joint in the tip (t9), unless the user chose a thickness."""
+    least = number("dock_tc_min")
+    asked = controls.get("fam_tc")
+    if asked is None:
+        controls["fam_tc"] = [least, next(g.hi for g in gene_table() if g.name == "fam_tc")]
+        return []
+    if min(asked if isinstance(asked, list | tuple) else [asked]) >= least:
+        return []
+    return [f"fam_tc is {asked}, as you asked; under {least:g} the wingtip joint may not fit"]
 
 
 def joints_kg(team: Team, name: str) -> float | None:

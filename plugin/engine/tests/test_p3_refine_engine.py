@@ -1,6 +1,7 @@
-"""P3 on the real engine: refine two P1 reference finalists (f00, f04), each repaired in 2 decodes
-by a bigger battery (the energy check fails at 1.0x). Slow: about 1 minute; the stand-in world of
-test_p3_refine_cli.py covers every other path. The 10-finalist gate run is done by hand."""
+"""P3 on the real engine: refine two P1 reference finalists (f00, f08), each repaired in a few
+decodes. f08 took the place of f04, whose propeller shaft is too long to repair since t9.
+Slow: about 1 minute; the stand-in world of test_p3_refine_cli.py covers every other path.
+The 10-finalist gate run is done by hand."""
 
 import hashlib
 import json
@@ -23,7 +24,7 @@ pytestmark = pytest.mark.slow
 
 FIXTURES = Path(__file__).parent / "fixtures"
 P1_REF = FIXTURES / "p1_ref"
-IDS = ("f00", "f04")
+IDS = ("f00", "f08")
 NAMES = [g.name for g in gene_table()]
 # What refine must never change: the look (layout, body style, coarseness, airfoil facets).
 KEPT_LOOK = (
@@ -43,7 +44,7 @@ def _sha(path: Path) -> str:
 
 @pytest.fixture(scope="module")
 def refined_dir(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
-    """A design dir holding f00 and f04 of the P1 reference run, refined once for the module."""
+    """A design dir holding f00 and f08 of the P1 reference run, refined once for the module."""
     folder = tmp_path_factory.mktemp("p3_engine")
     shutil.copy(FIXTURES / "missions" / "p1_coastline.yaml", folder / "brief.yaml")
     shutil.copy(P1_REF / "requirements.json", folder / "requirements.json")

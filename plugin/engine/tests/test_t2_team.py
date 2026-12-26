@@ -118,6 +118,7 @@ def test_what_the_file_leaves_out() -> None:
 
 
 LEVEL = {k: list(v) if isinstance(v, tuple) else v for k, v in LEVEL_TIPS.items()}
+THICK = {"fam_tc": [0.135, 0.15]}  # room for the joint in the tip (t9)
 
 
 def test_a_mini_takes_the_carriers_launch_and_speed_and_the_choices_of_the_team() -> None:
@@ -129,9 +130,29 @@ def test_a_mini_takes_the_carriers_launch_and_speed_and_the_choices_of_the_team(
     assert (mini.launch, mini.cruise_speed_ms) == (lead.launch, lead.cruise_speed_ms)
     assert (mini.avionics_kg, mini.alienness) == (0.05, 0.8)
     # T5 adds the level wingtips a joint needs, to the mini and the carrier
-    assert mini.controls == {"prop_pattern": "centre"} | dict(LEVEL)
+    assert mini.controls == {"prop_pattern": "centre"} | dict(LEVEL) | THICK
     assert any("launch is catapult" in n for n in notes)
-    assert type_brief(team, folder, "carrier")[0].controls == {"prop_pattern": "pods"} | dict(LEVEL)
+    carrier = type_brief(team, folder, "carrier")[0]
+    assert carrier.controls == {"prop_pattern": "pods"} | dict(LEVEL) | THICK
+
+
+@pytest.mark.parametrize("asked", [0.1, [0.1, 0.12], 0.14])
+def test_a_thickness_the_user_chose_wins_over_the_one_for_the_joint(asked: object) -> None:
+    folder = TEAMS / "two_minis"
+    raw = yaml.safe_load((folder / "team.yaml").read_text("utf-8"))
+    raw["types"]["mini"]["controls"] = {"fam_tc": asked}
+    team = parse_team(raw)
+    mini, notes = type_brief(team, folder, "mini")
+    assert mini.controls["fam_tc"] == asked
+    assert any("may not fit" in n for n in notes) == (asked != 0.14)
+    assert type_brief(team, folder, "carrier")[0].controls["fam_tc"] == THICK["fam_tc"]
+
+
+def test_a_drone_that_never_docks_keeps_every_wing_thickness() -> None:
+    folder = TEAMS / "one_drone"
+    team = load_team(folder / "team.yaml")
+    for name in team.types:
+        assert "fam_tc" not in (type_brief(team, folder, name)[0].controls or {})
 
 
 def _plan(capsys: pytest.CaptureFixture, team: str) -> dict:
