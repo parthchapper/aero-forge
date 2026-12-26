@@ -83,7 +83,7 @@ def shape(x: Case) -> checks.CheckResult:
 
 def _docked_inputs(x: Case, side: str, angle_deg: float) -> checks.Inputs:
     d = docked_design(x.design, x.mini.design, side, angle_deg)
-    items = x.docked_items(side)
+    items = x.docked_items(side, angle_deg)
     kg, n = total_mass_kg(items), x.held(side)
     req = x.req.model_copy(
         update={

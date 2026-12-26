@@ -129,13 +129,21 @@ def _ring_uv(xc: float, yc: float, r_m: float, chords: list[float]) -> list[tupl
     ]
 
 
+def spar_path_m(s: Surface) -> list[np.ndarray]:
+    """The middle of the spar tube at each structural section [m], incidence, twist and camber
+    included; the last one is where the spar ends at the wingtip."""
+    xs = s.spar.chord_frac
+    ym = mid_half(outline(s), xs)[0]
+    return [_point(s, sec, xs, ym) for sec in s.sections[: s.n_structural]]
+
+
 def _spar_items(s: Surface) -> list[Internal]:
     """Spar tube through the structural sections plus a joiner rod at the root and each break."""
     xy, skin = outline(s), number("spar_skin_thickness_m")
     xs = s.spar.chord_frac
     ym = mid_half(xy, xs)[0]
     structural = s.sections[: s.n_structural]
-    path = [_point(s, sec, xs, ym) for sec in structural]
+    path = spar_path_m(s)
     chords = [sec.chord_m for sec in structural]
     common = {"owner": s.name, "mirrored": s.mirrored, "shape": "tube", "surface": s.name}
     items = [

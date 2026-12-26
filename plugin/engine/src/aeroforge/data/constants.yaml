@@ -466,7 +466,8 @@ dock_speed_stall_ratio: {value: 1.2, unit: "-", source: "assumed (plan4 T5): doc
 dock_power_spare: {value: 0.1, unit: "-", source: "assumed (plan4 T5): share of its power each keeps while docking"}
 dock_path_start_m: {value: 0.5, unit: m, source: "plan4 T5: the docking path is checked from this far out"}
 dock_path_behind_m: {value: 0.25, unit: m, source: "plan4 T5: the mini comes in this far behind its docked place"}
-dock_path_end_m: {value: 0.02, unit: m, source: "plan4 T5: wingtip gap at the end of the path"}
+dock_pin_m: {value: 0.04, unit: m, source: "user (2026-12-26): how far the pin of a mini reaches out of its wingtip"}
+dock_pin_clear_m: {value: 0.01, unit: m, source: "user (2026-12-26): room between the pin and the funnel at the end of the path"}
 dock_line_m: {value: 1.0, unit: m, source: "assumed (plan4 T5): length of the trailing line"}
 dock_fork_m: {value: 0.15, unit: m, source: "assumed (plan4 T5): height of the V-shaped fork"}
 dock_prop_clear_m: {value: 0.10, unit: m, source: "assumed (plan4 T5): propellers stay this far from the line and from the other aircraft"}

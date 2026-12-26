@@ -67,9 +67,14 @@ def way_out_m(p: Points) -> float:
     return best
 
 
+def path_end_m() -> float:
+    """The wingtip gap at the end of the path: the pin is still clear of the funnel."""
+    return number("dock_pin_m") + number("dock_pin_clear_m")
+
+
 def path_places() -> list[tuple[float, float]]:
     """(behind, outward) of the mini from its docked place [m]: in from the side, then forward."""
-    start, end = number("dock_path_start_m"), number("dock_path_end_m")
+    start, end = number("dock_path_start_m"), path_end_m()
     behind = number("dock_path_behind_m")
     return [(behind, start), (behind, 3 * behind / 5), (behind, end), (0.0, end)]
 
@@ -87,7 +92,7 @@ def propeller_room_m(d: Design, p: Points) -> dict[str, float]:
     to_line, to_other = [], []
     for behind, out in path_places():
         move = np.array([behind, out, 0.0])
-        if out <= number("dock_path_end_m"):  # before that, the mini has not reached the line
+        if out <= path_end_m():  # before that, the mini has not reached the line
             to_line.append(_gap_m(line, p.mini_props + move))
         to_other.append(_gap_m(p.carrier, p.mini_props + move))
         to_other.append(_gap_m(p.mini + move, p.carrier_props))

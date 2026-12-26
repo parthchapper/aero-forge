@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from aeroforge.constants import number
+from aeroforge.internals import spar_path_m
 from aeroforge.mass import MassItem
 from aeroforge.models import (
     Body,
@@ -42,8 +43,7 @@ def tip(s: Surface) -> Section:
 
 def tip_spar_m(s: Surface) -> np.ndarray:
     """Where the spar ends at the (right) wingtip: the pin and the funnel are in line with it."""
-    t = tip(s)
-    return np.asarray(t.le_m) + np.array([s.spar.chord_frac * t.chord_m, 0.0, 0.0])
+    return spar_path_m(s)[-1]
 
 
 def tip_angle_deg(s: Surface) -> float:
@@ -87,17 +87,20 @@ def flipped(part: Part) -> Part:
     return part.model_copy(update={**new, "mirrored": False})
 
 
+def _turned(s: Surface, angle_deg: float) -> Surface:
+    """A surface of a mini held at an angle. A fin does not turn with the wing."""
+    level = float(np.cos(np.radians(s.cant_deg)))
+    return s.model_copy(update={"incidence_deg": s.incidence_deg + level * angle_deg})
+
+
 def _moved(part: Part, by_m: np.ndarray, angle_deg: float) -> Part:
     """The part moved, a surface also held at the mini's angle. Bodies keep level: the angle is a
     few degrees, and only wings feel it."""
     if isinstance(part, Surface):
-        level = float(np.cos(np.radians(part.cant_deg)))  # a fin does not turn with the wing
         secs = tuple(
             c.model_copy(update={"le_m": _vec(np.asarray(c.le_m) + by_m)}) for c in part.sections
         )
-        return part.model_copy(
-            update={"sections": secs, "incidence_deg": part.incidence_deg + level * angle_deg}
-        )
+        return _turned(part, angle_deg).model_copy(update={"sections": secs})
     keys = ("nose_m",) if isinstance(part, Body) else ("hub_m", "attach_m")
     return part.model_copy(update={k: _vec(np.asarray(getattr(part, k)) + by_m) for k in keys})
 
@@ -122,10 +125,14 @@ def _halves(part: Part, pairs: frozenset[str]) -> list[Part]:
     ]
 
 
-def dock_offset_m(carrier: Design, mini: Design, gap_m: float = 0.0) -> np.ndarray:
+def dock_offset_m(
+    carrier: Design, mini: Design, gap_m: float = 0.0, angle_deg: float = 0.0
+) -> np.ndarray:
     """How far a mini moves from its own centre line to sit on the right wingtip: spar end against
-    spar end, gap_m apart."""
-    joint, own = tip_spar_m(main_wing(carrier)), tip_spar_m(main_wing(mini)) * FLIP
+    spar end, gap_m apart, with its wings held at angle_deg (they turn about their leading edge,
+    so the spar end moves with the angle)."""
+    joint = tip_spar_m(main_wing(carrier))
+    own = tip_spar_m(_turned(main_wing(mini), angle_deg)) * FLIP
     return joint - own + np.array([0.0, gap_m, 0.0])
 
 
@@ -152,7 +159,7 @@ def docked_design(
     carrier: Design, mini: Design, side: str, angle_deg: float = 0.0, gap_m: float = 0.0
 ) -> Design:
     """The whole aircraft with its mini(s) on. side: both, left or right."""
-    parts = mini_parts(mini, side, dock_offset_m(carrier, mini, gap_m), angle_deg)
+    parts = mini_parts(mini, side, dock_offset_m(carrier, mini, gap_m, angle_deg), angle_deg)
     count = 2 if side == BOTH else 1
     note = f"docked: {count} mini(s), {side}, held at {angle_deg:+.1f} deg"
     return carrier.model_copy(
