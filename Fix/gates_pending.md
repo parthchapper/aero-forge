@@ -66,6 +66,9 @@ or close; the user gates below were not waited for. Review them in any order. Co
 4. **Small servos that fit the minis.** f05 needs 1.1 kg cm, and no listed servo that strong fits it.
 5. Found by Claude, to be decided: a carrier asked for pod propellers can still be searched without pods and then has one propeller in the
    middle. `team-run` could set `pods_on` as well.
+6. **Unload the mini's docking-side wingtip while docking** (the user, 2026-12-27): aileron up on that side, and check that the other
+   aileron can balance it. Today `dock_path` only checks that the mini needs at most a third of its aileron on the way in, with both
+   ailerons moving together, and it raises the carrier's outer flaps when that is too much; the mini's own tip is never unloaded.
 
 ### T1 gate A: the full run in the cloud. PASSED by the user, 2026-12-25
 
